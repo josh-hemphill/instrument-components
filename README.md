@@ -6,7 +6,8 @@ The **0.3.0-alpha.1 API is a breaking preview**. Source-derived external drivers
 
 - [0.3 preview getting started](docs-site/docs/getting-started.md)
 - [Public-package mock example](validation/public-preview/README.md)
-- [Published documentation site](https://josh-hemphill.github.io/instrument-components/) (currently 0.1; use the preview guide above for this release)
+- [Published 0.3 preview documentation](https://josh-hemphill.github.io/instrument-components/)
+- [Stable v0.1.1 release](https://github.com/josh-hemphill/instrument-components/releases/tag/v0.1.1) and [stable source README](https://github.com/josh-hemphill/instrument-components/blob/v0.1.1/README.md)
 - [Architecture and delivery](docs/device-driver-sdk.md)
 - [Device package delivery status](docs/device-package-delivery.md)
 - [Public alpha release evidence](spec/public-release-evidence.json)
