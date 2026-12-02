@@ -1,6 +1,6 @@
 {
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:extended-sdk-0.4-r2"
+    "core-opentap:linux-x64:net8.0:followup-sdk-0.4"
   ],
   "openTapSteps": [
     {
@@ -141,7 +141,9 @@
     "SpectrumAnalyzerClearDisplay",
     "OscilloscopeReadChannelPosition",
     "OscilloscopeSetTriggerMode",
-    "DigitalIoProgramClockFrequency"
+    "DigitalIoProgramClockFrequency",
+    "OscilloscopeSetTriggerHoldoff",
+    "OscilloscopeReadTriggerHoldoff"
   ],
   "developmentSdkOnlyDisposition": "Unpublished 0.4 SDK contracts. No additional OpenTAP step or historical execution evidence is claimed; validation is specified in spec/extended-capabilities.md and current source/package proofs."
 }
