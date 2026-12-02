@@ -70,6 +70,16 @@ jobs:
           dotnet test dotnet/tests/InstrumentComponents.Runtime.Tests -c Release
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
+      - name: Select the MSVC linker for Windows Cargo consumers
+        if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import os,pathlib,shutil
+          compiler=shutil.which('cl.exe')
+          if not compiler:raise RuntimeError('MSVC compiler missing')
+          linker=pathlib.Path(compiler).with_name('link.exe')
+          if not linker.is_file():raise RuntimeError('MSVC linker missing')
+          with open(os.environ['GITHUB_ENV'],'a') as target:target.write('CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER='+str(linker)+'\n')
       - name: Source VISA SDK provider admission and native execution
         shell: bash
         run: python tools/validate-visa-driver-sdk.py --mode source --output "${{ runner.temp }}/source-visa-${{ matrix.framework }}" --framework "${{ matrix.framework }}"

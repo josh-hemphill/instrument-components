@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "instrument-api"
-version = "0.1.1"
+version = "0.4.0-alpha.1"
 
 [[package]]
 name = "instrument-synthetic-driver"
-version = "0.1.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "instrument-api",
  "tokio",
@@ -16,9 +16,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
 
 [[package]]
 name = "tokio"

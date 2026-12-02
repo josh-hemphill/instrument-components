@@ -46,6 +46,14 @@ def main():
     shim = out/'shim'
     shim.mkdir()
     env = dict(os.environ, LIB_VISA_NAME='static=instrument_visa_test', LIB_VISA_PATH=str(shim), CARGO_TARGET_DIR=str(out/'cargo-target'), DOTNET_CLI_HOME=str(out/'dotnet-home'), DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
+    if windows:
+        compiler = shutil.which('cl.exe')
+        linker = Path(compiler).with_name('link.exe') if compiler else None
+        if linker is None or not linker.is_file():
+            raise RuntimeError('Run in an x64 MSVC developer environment with cl.exe and link.exe')
+        # Git Bash prepends its unrelated /usr/bin/link.exe. Never let Cargo
+        # select that executable for the MSVC target or build-script host.
+        env['CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER'] = str(linker)
     records = []
 
     def run(label, command, cwd=out):
@@ -60,7 +68,7 @@ def main():
         return log
 
     if windows:
-        run('shim-compile', ['cl', '/nologo', '/c', out/'visa_shim.c', '/Fo'+str(shim/'visa_shim.obj')])
+        run('shim-compile', ['cl', '/nologo', '/MD', '/c', out/'visa_shim.c', '/Fo'+str(shim/'visa_shim.obj')])
         run('shim-archive', ['lib', '/nologo', '/OUT:'+str(shim/'instrument_visa_test.lib'), shim/'visa_shim.obj'])
     else:
         run('shim-compile', ['cc', '-std=c11', '-c', out/'visa_shim.c', '-o', shim/'visa_shim.o'])
