@@ -10,7 +10,7 @@ documentation = "https://docs.rs/instrument-core"
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-rust-version.workspace = true
+rust-version = "1.85"
 exclude = ["/fixtures"]
 
 [dependencies]

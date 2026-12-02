@@ -213,7 +213,13 @@ def main():
                 raise ValueError('Packaged README differs from source')
         shutil.copy2(archive, packages / archive.name)
         records.append(dict(package=name, ecosystem='NuGet', file=archive.name, sha256=sha(archive), dependencies=deps, members=z.namelist()))
-    run('visa-sdk-packed-provider', [os.sys.executable, ROOT/'tools/validate-visa-driver-sdk.py', '--mode', 'packed', '--framework', args.framework, '--output', out/'visa-sdk-provider', '--nuget-config', feed['nugetConfig']])
+    provider_config = Path(feed['nugetConfig'])
+    if args.public_registry:
+        provider_config = out/'public-provider.NuGet.Config'
+        provider_config.write_text('<configuration><packageSources><clear/><add key="public" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>')
+        env['NUGET_PACKAGES'] = str(out/'public-provider-nuget-cache')
+        env['NUGET_HTTP_CACHE_PATH'] = str(out/'public-provider-nuget-http')
+    run('visa-sdk-packed-provider', [os.sys.executable, ROOT/'tools/validate-visa-driver-sdk.py', '--mode', 'packed', '--framework', args.framework, '--output', out/'visa-sdk-provider', '--nuget-config', provider_config])
     if args.public_registry:
         for key, name in [('NUGET_PACKAGES', 'public-nuget-cache'), ('NUGET_HTTP_CACHE_PATH', 'public-nuget-http'), ('DOTNET_CLI_HOME', 'public-dotnet-home')]:
             path = out / name

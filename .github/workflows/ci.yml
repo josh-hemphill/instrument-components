@@ -116,14 +116,24 @@ jobs:
       - run: cargo test -p instrument-components --all-features
 
   msrv:
-    name: Rust 1.85 minimum
+    name: Rust 1.93 minimum for standard VISA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@1.93.0
+      - run: cargo check --workspace --all-features --locked
+
+  sdk-msrv:
+    name: Rust 1.85 neutral SDK minimum
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_ref }}
       - uses: dtolnay/rust-toolchain@1.85.0
-      - run: cargo check --workspace --all-features --locked
+      - run: cargo check -p instrument-api -p instrument-runtime -p instrument-scpi -p instrument-testkit -p instrument-components -p instrument-core --all-features --locked
 
   sibling-source:
     if: github.event_name == 'workflow_dispatch' && inputs.sibling_refs != ''

@@ -127,7 +127,13 @@ def check(index,parent=None,complete=False):
         extra_steps={row['id'] for row in additions['openTapSteps']}
         assert len(extra_steps)==len(additions['openTapSteps'])
         assert extra_steps==set(current_steps)-historical_steps,'Unreconciled added OpenTAP steps'
-        assert set(additions['operations'])==operations-set(index['operations']),'Unreconciled added neutral operations'
+        sdk_only=additions.get('developmentSdkOnlyOperations',[])
+        assert len(sdk_only)==len(set(sdk_only)) and not set(sdk_only)&set(additions['operations'])
+        assert set(additions['operations'])|set(sdk_only)==operations-set(index['operations']),'Unreconciled added neutral operations'
+        if sdk_only:
+            assert additions.get('developmentSdkOnlyDisposition'),'SDK-only additions require an explicit evidence disposition'
+            source_ops={o['id']for o in read(ROOT/'spec/driver-operations.json')['operations']if o.get('source',{}).get('path')=='spec/extended-capabilities.md'}
+            assert set(sdk_only)==source_ops,'SDK-only additions must reconcile the development contracts'
         assert len(set(additions['operations']))==len(additions['operations'])
         assert {row['targetOperation'] for row in additions['openTapSteps']}==set(additions['operations'])
         for row in additions['openTapSteps']:

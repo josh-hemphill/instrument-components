@@ -2,7 +2,8 @@
 //!
 //! Enable via the `visa` feature on `instrument-components`.
 //! Optional `tokio` feature re-exports `InstrumentTokioAdapter` for async I/O.
-//! Optional `cross-compile` feature forwards to `visa-rs/cross-compile`.
+//! `cross-compile` remains a compatibility flag; modern visa-rs compile checks
+//! require no special upstream feature. Executables still need a VISA provider.
 #[cfg(feature = "tokio")]
 pub mod async_session_opener;
 #[cfg(feature = "tokio")]

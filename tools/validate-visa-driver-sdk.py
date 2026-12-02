@@ -43,6 +43,7 @@ def main():
     shutil.copytree(fixture/'rust', rust, ignore=IGNORE)
     shutil.copytree(fixture/'dotnet', dotnet, ignore=IGNORE)
     shutil.copy2(fixture/'visa_shim.c', out/'visa_shim.c')
+    shutil.copy2(fixture/'visa_fixture.h', out/'visa_fixture.h')
     shim = out/'shim'
     shim.mkdir()
     env = dict(os.environ, LIB_VISA_NAME='static=instrument_visa_test', LIB_VISA_PATH=str(shim), CARGO_TARGET_DIR=str(out/'cargo-target'), DOTNET_CLI_HOME=str(out/'dotnet-home'), DOTNET_NOLOGO='1', DOTNET_CLI_TELEMETRY_OPTOUT='1')
@@ -64,7 +65,7 @@ def main():
         records.append(dict(label=label, command=command, exit=result.returncode, logSha256=hashlib.sha256(log.read_bytes()).hexdigest()))
         (out/'execution.json').write_text(json.dumps(records, indent=2)+'\n')
         if result.returncode:
-            raise RuntimeError(label+' failed; see '+str(log))
+            raise RuntimeError(label+' failed; see '+str(log)+'\n'+log.read_text(errors='replace')[-7000:])
         return log
 
     if windows:
@@ -81,6 +82,9 @@ def main():
     run('rust-run', cargo+['run', '--release', '--manifest-path', rust/'Cargo.toml'])
     metadata = subprocess.check_output(list(map(str, cargo+['metadata', '--manifest-path', rust/'Cargo.toml', '--format-version', '1'])), env=env, cwd=rust, text=True)
     (out/'rust-metadata.json').write_text(metadata)
+    native_bindings = {p['name']:p['version'] for p in json.loads(metadata)['packages'] if p['name'] in ['visa-rs','visa-sys']}
+    if native_bindings != {'visa-rs':'0.7.1','visa-sys':'0.2.0'}:
+        raise RuntimeError('Unexpected VISA ABI binding versions: '+str(native_bindings))
     for package in json.loads(metadata)['packages']:
         if package['name'].startswith('instrument-'):
             if args.mode == 'source':
@@ -118,7 +122,7 @@ def main():
     elif data[:6] != b'\x7fELF\x02\x01' or struct.unpack_from('<H', data, 18)[0] != 62:
         raise RuntimeError('Expected native x64 ELF')
     run('native-execute', [binary])
-    (out/'evidence.json').write_text(json.dumps(dict(mode=args.mode, framework=args.framework, rid=rid, sdkClosure=selected, binarySha256=hashlib.sha256(data).hexdigest(), commands=records), indent=2)+'\n')
+    (out/'evidence.json').write_text(json.dumps(dict(mode=args.mode, framework=args.framework, rid=rid, nativeBindings=native_bindings, fixtureSha256={name:hashlib.sha256((out/name).read_bytes()).hexdigest() for name in ['visa_shim.c','visa_fixture.h']}, sdkClosure=selected, binarySha256=hashlib.sha256(data).hexdigest(), commands=records), indent=2)+'\n')
     print('PASS '+args.mode+' VISA SDK provider Rust ABI/static IVI Native AOT '+rid+' '+args.framework)
 
 

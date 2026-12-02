@@ -28,6 +28,8 @@ with contextlib.redirect_stdout(io.StringIO()):check(index)
 rejects('lost historical step','spec/opentap-operations.json',lambda value:value['operations'].pop(0))
 rejects('unindexed new step','spec/opentap-operations.json',lambda value:value['operations'].append(dict(value['operations'][-1],id='unindexed_step')))
 rejects('lost new operation','spec/driver-operations.json',lambda value:value['operations'].pop())
+rejects('unreconciled sdk-only scope','spec/neutral-capability-additions.json',lambda value:value['developmentSdkOnlyOperations'].pop())
+rejects('missing sdk-only disposition','spec/neutral-capability-additions.json',lambda value:value.pop('developmentSdkOnlyDisposition'))
 rejects('missing new oracle','validation/neutral/additional-opentap-oracle.json',lambda value:value['cases'].pop())
 
 def remove_loaded_case(value):
@@ -41,4 +43,4 @@ def drift_source(value):
     cell=next(c for c in value['cells'] if c['id']==active)
     cell['sourceFileSha256']['dotnet/src/InstrumentComponents.OpenTap/DeviceInstrument.cs']='0'*64
 rejects('source drift despite old proof','spec/device-execution-evidence.json',drift_source)
-print('PASS six audit mutations: historical retention, exact added scope, oracle, loaded execution and source integrity')
+print('PASS eight audit mutations: historical retention, exact added scope, oracle, loaded execution and source integrity')

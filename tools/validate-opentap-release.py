@@ -17,6 +17,7 @@ def main():
     p.add_argument('--package',required=True,type=Path)
     p.add_argument('--runtime',required=True,type=Path,help='Built OpenTAP CLI runtime directory; copied before use')
     p.add_argument('--output',required=True,type=Path)
+    p.add_argument('--framework',choices=['net8.0','net9.0','net10.0'],default='net8.0')
     a=p.parse_args();out=a.output.resolve();package=a.package.resolve()
     if out==ROOT or ROOT in out.parents or out in ROOT.parents or out.exists() and any(out.iterdir()):raise ValueError('Separate empty output directory required')
     version=json.loads((ROOT/'spec/driver-sdk-release.json').read_text())['version']
@@ -46,11 +47,13 @@ def main():
     run('show',[tap,'package','show','InstrumentComponents.OpenTap'])
     if 'InstrumentComponents.OpenTap' not in run('installed-list',[tap,'package','list','-i']):raise ValueError('Installed plugin missing')
     if any(sha(runtime/name)!=expected[name] for name in required):raise ValueError('Installed DLL bytes differ from exact TapPackage')
+    env['DOTNET_ROLL_FORWARD']='Minor'
+    env['INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR']=a.framework.removeprefix('net').split('.')[0]
     app=out/'mock';app.mkdir();shutil.copy2(ROOT/'validation/opentap-release/Program.cs',app/'Program.cs');shutil.copy2(ROOT/'validation/neutral/OpaqueDevice.cs',app/'OpaqueDevice.cs')
     references=''.join('<Reference Include='+quoteattr(Path(name).stem)+'><HintPath>'+str(runtime/name).replace('&','&amp;').replace('<','&lt;')+'</HintPath></Reference>' for name in required)
-    (app/'Installed.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup><ItemGroup><PackageReference Include="OpenTAP" Version="9.32.2"/>'+references+'</ItemGroup></Project>')
+    (app/'Installed.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>'+a.framework+'</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable><TreatWarningsAsErrors>true</TreatWarningsAsErrors></PropertyGroup><ItemGroup><PackageReference Include="OpenTAP" Version="9.32.2"/>'+references+'</ItemGroup></Project>')
     output=run('managed-installed-mock-plan',['dotnet','run','--project',app/'Installed.csproj','-c','Release'],app)
     if 'PASS installed managed OpenTAP plugin discovery' not in output:raise ValueError('No managed execution marker')
-    (out/'proof.json').write_text(json.dumps(dict(mode='installed-TapPackage-managed',version=version,packageSha256=sha(package),installedDllSha256=expected,mockSourceSha256=sha(ROOT/'validation/opentap-release/Program.cs'),providerSourceSha256=sha(ROOT/'validation/neutral/OpaqueDevice.cs'),hardwareValidated=False,nativeAotClaim=False),indent=2)+'\n')
+    (out/'proof.json').write_text(json.dumps(dict(mode='installed-TapPackage-managed',framework=a.framework,actualRuntimeMajor=int(env['INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR']),version=version,packageSha256=sha(package),installedDllSha256=expected,mockSourceSha256=sha(ROOT/'validation/opentap-release/Program.cs'),providerSourceSha256=sha(ROOT/'validation/neutral/OpaqueDevice.cs'),hardwareValidated=False,nativeAotClaim=False),indent=2)+'\n')
     print('PASS managed installed TapPackage, uninstall/reinstall and saved/loaded mock lifecycle')
 if __name__=='__main__':main()

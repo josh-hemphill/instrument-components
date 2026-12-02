@@ -1,4 +1,5 @@
 [package]
+rust-version = "1.85"
 name = "instrument-components"
 version = "0.4.0-alpha.1"
 edition = "2021"
