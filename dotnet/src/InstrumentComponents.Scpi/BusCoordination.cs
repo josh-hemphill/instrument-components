@@ -7,7 +7,9 @@ public sealed record BusKey(string Provider,uint Board);
 public readonly record struct BusDeviceAddress(byte Primary,byte? Secondary=null);
 public sealed record BusBinding(Endpoint Endpoint,BusKey Bus,BusDeviceAddress Device);
 public sealed record BusSnapshot(bool Active,int Pending,ulong Generation,bool Fenced,bool Failed);
-public interface IInterfaceClear { void ClearInterface(TimeSpan remaining); }
+/// <summary>Host-supplied IFC. An unbound callback is trusted to address exactly
+/// the registered controller; standard providers expose a checked BoundBus.</summary>
+public interface IInterfaceClear { BusKey? BoundBus=>null; void ClearInterface(TimeSpan remaining); }
 /// <summary>Explicit shared controller identity. Cancellation is cooperative;
 /// interface clear waits for host I/O quiescence and never substitutes for SDC.</summary>
 public sealed class BusCoordinator
@@ -34,6 +36,7 @@ public sealed class BusCoordinator
     public void RegisterBus(BusKey key,IInterfaceClear? clear=null)
     {
         if(key is null||string.IsNullOrEmpty(key.Provider)||key.Provider.Length>128||key.Provider.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c is not('_' or '-' or '.')))throw Error(DriverErrorKind.InvalidArgument,"Invalid provider namespace");
+        if(clear?.BoundBus is {} bound&&bound!=key)throw Error(DriverErrorKind.InvalidArgument,"Interface-clear identity differs from registered bus");
         lock(_gate)if(!_boards.TryAdd(key,new(clear)))throw Error(DriverErrorKind.InvalidArgument,"Bus already registered");
     }
     internal BoardState Board(BusKey key){lock(_gate)return _boards.TryGetValue(key,out var b)?b:throw Error(DriverErrorKind.InvalidArgument,"Bus not registered");}
@@ -167,13 +170,13 @@ public sealed class CoordinatedAsyncConnector:IAsyncScpiConnector
     {
         private readonly BusCoordinator.SessionSlot _slot=new();public MessageCapabilities Capabilities=>inner.Capabilities with{ExclusiveSession=true};
         public async ValueTask<ITransactionLease?> BeginTransactionAsync(bool recovery=false,CancellationToken cancellationToken=default){BusCoordinator.CheckOpen(_slot);return BusCoordinator.Attach(await BusCoordinator.AcquireAsync(board,device,recovery,cancellationToken).ConfigureAwait(false),_slot);}
-        public async ValueTask WriteAsync(string message,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();await inner.WriteAsync(message,cancellationToken).ConfigureAwait(false);call.Success();}
-        public async ValueTask<string> QueryAsync(string message,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var body=await inner.QueryAsync(message,cancellationToken).ConfigureAwait(false);call.Success();return body;}
-        public async ValueTask<string> QueryBoundedAsync(string message,int maxBytes,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var body=await inner.QueryBoundedAsync(message,maxBytes,cancellationToken).ConfigureAwait(false);call.Success();return body;}
-        public async ValueTask<byte[]> QueryBytesAsync(string message,int maxBytes,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var body=await inner.QueryBytesAsync(message,maxBytes,cancellationToken).ConfigureAwait(false);call.Success();return body;}
-        public async ValueTask<byte> ReadStatusByteAsync(TimeSpan remaining,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var value=await inner.ReadStatusByteAsync(remaining,cancellationToken).ConfigureAwait(false);call.Success();return value;}
-        public async ValueTask DeviceClearAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start(true);await inner.DeviceClearAsync(cancellationToken).ConfigureAwait(false);call.Success(true);}
-        public async ValueTask RecoverAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start(true);await inner.RecoverAsync(cancellationToken).ConfigureAwait(false);call.Success(true);}
+        public async ValueTask WriteAsync(string message,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();await inner.WriteAsync(message,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();call.Success();}
+        public async ValueTask<string> QueryAsync(string message,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var body=await inner.QueryAsync(message,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();call.Success();return body;}
+        public async ValueTask<string> QueryBoundedAsync(string message,int maxBytes,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var body=await inner.QueryBoundedAsync(message,maxBytes,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();call.Success();return body;}
+        public async ValueTask<byte[]> QueryBytesAsync(string message,int maxBytes,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var body=await inner.QueryBytesAsync(message,maxBytes,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();call.Success();return body;}
+        public async ValueTask<byte> ReadStatusByteAsync(TimeSpan remaining,CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start();var value=await inner.ReadStatusByteAsync(remaining,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();call.Success();return value;}
+        public async ValueTask DeviceClearAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start(true);await inner.DeviceClearAsync(cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();call.Success(true);}
+        public async ValueTask RecoverAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();using var call=_slot.Current().Start(true);await inner.RecoverAsync(cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();call.Success(true);}
         public void Dispose()=>Release(true);
         public void Release(bool closeResource){lock(_slot.Gate){if(_slot.Closed)return;if(_slot.Active is not null)throw BusCoordinator.Error(DriverErrorKind.SessionClosing,"Native message operation still active");try{inner.Release(closeResource);}catch{lock(board.Gate)board.Poison[device]=true;throw;}finally{_slot.Closed=true;reservation.Dispose();}}}
     }

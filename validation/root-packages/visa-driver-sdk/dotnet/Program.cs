@@ -15,6 +15,22 @@ internal static class ProviderProof {
     private static IMessageIo Open(GpibMessageConnector source)=>source.Open(new(Candidate,ConnectionOwnership.Owned));
     private static BusCoordinator Board(IInterfaceClear? clear=null){var c=new BusCoordinator();c.RegisterBus(Key,clear);return c;}
     internal static void Run(){
+        {
+            var f=new FakeGpib();var c=Board();
+            Error(DriverErrorKind.InvalidArgument,()=>new GpibMessageConnector(_=>throw new InvalidOperationException("Opener must not run"),c,[new(Candidate.Endpoint,Key,Address)],Limit,textTermination:(TextTermination)99));
+            foreach(var bindings in new BusBinding[][] {
+                [new(new("gpib","alias"),Key,Address),new(new(" GPIB ","alias"),Key,Address)],
+                [null!], [new(null!,Key,Address)] }) {
+                Error(DriverErrorKind.InvalidArgument,()=>new GpibMessageConnector(_=>f,c,bindings,Limit));
+                Require(f.Writes.Count==0&&f.Closes==0);
+            }
+        }
+        {
+            var f=new FakeGpib{Class="INTFC"};var clear=new GpibVisaInterfaceClear(f,Key);
+            foreach(var wrong in new[]{new BusKey(Key.Provider,3),new BusKey("other-provider",2)}) {
+                var rejected=new BusCoordinator();Error(DriverErrorKind.InvalidArgument,()=>rejected.RegisterBus(wrong,clear));Require(f.Ifcs==0);
+            }
+        }
         foreach(var invalidate in new Action<FakeGpib>[] { f=>f.Board=3,f=>f.Primary=8,f=>f.Secondary=-1,f=>f.Class="INTFC",f=>f.Interface=HardwareInterfaceType.Usb }){
             var f=new FakeGpib();invalidate(f);var c=Board();var source=Connector(f,c);Error(DriverErrorKind.DriverContractViolation,()=>Open(source));Require(f.Closes==1&&f.Writes.Count==0);f.Board=2;f.Primary=7;f.Secondary=4;f.Class="INSTR";f.Interface=HardwareInterfaceType.Gpib;Open(source).Dispose();Require(f.Closes==2);
         }
@@ -34,9 +50,9 @@ internal static class ProviderProof {
         {
             var f=new FakeGpib{FailClose=true};var c=Board();var source=Connector(f,c);var io=Open(source);Error(DriverErrorKind.Transport,io.Dispose);io.Dispose();Require(f.Closes==1);using var reopened=Open(source);Error(DriverErrorKind.SessionNeedsRecovery,()=>reopened.BeginTransaction());using(var lease=reopened.BeginTransaction(true)){using var scope=lease!.Enter();reopened.DeviceClear();lease.Complete();}Require(!c.NeedsRecovery(Key,Address));
         }
-        foreach(var bad in new[]{0,1,2}){var f=new FakeGpib{Class="INTFC"};if(bad==0)f.Class="INSTR";if(bad==1)f.Board=3;if(bad==2)f.SystemController=false;Error(DriverErrorKind.InvalidArgument,()=>new GpibVisaInterfaceClear(f,2));Require(f.Ifcs==0);}
+        foreach(var bad in new[]{0,1,2}){var f=new FakeGpib{Class="INTFC"};if(bad==0)f.Class="INSTR";if(bad==1)f.Board=3;if(bad==2)f.SystemController=false;Error(DriverErrorKind.InvalidArgument,()=>new GpibVisaInterfaceClear(f,Key));Require(f.Ifcs==0);}
         {
-            var f=new FakeGpib{Class="INTFC",FailIfc=true};var clear=new GpibVisaInterfaceClear(f,2);var c=Board(clear);Error(DriverErrorKind.Transport,()=>c.AbortBus(Key,Limit));Require(c.Snapshot(Key).Failed&&f.Ifcs==1);f.FailIfc=false;c.AbortBus(Key,Limit);Require(!c.Snapshot(Key).Failed&&f.Ifcs==2&&f.Closes==0);
+            var f=new FakeGpib{Class="INTFC",FailIfc=true};var clear=new GpibVisaInterfaceClear(f,Key);var c=Board(clear);Error(DriverErrorKind.Transport,()=>c.AbortBus(Key,Limit));Require(c.Snapshot(Key).Failed&&f.Ifcs==1);f.FailIfc=false;c.AbortBus(Key,Limit);Require(!c.Snapshot(Key).Failed&&f.Ifcs==2&&f.Closes==0);
         }
         Console.WriteLine("PASS static IVI GPIB provider: passive identity admission, END/count framing, status, SDC, close retirement and explicit IFC retry; no vendor installation or hardware");
     }

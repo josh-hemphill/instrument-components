@@ -177,7 +177,7 @@ fn main() -> Result<()> {
             shim_attr(attr, value);
         }
         assert_eq!(
-            VisaInterfaceClear::open(&rm, "GPIB2::INTFC", 2, Duration::from_secs(1))
+            VisaInterfaceClear::open(&rm, "GPIB2::INTFC", key(), Duration::from_secs(1))
                 .err()
                 .unwrap()
                 .kind,
@@ -190,9 +190,29 @@ fn main() -> Result<()> {
     let clear = Arc::new(VisaInterfaceClear::open(
         &rm,
         "GPIB2::INTFC",
-        2,
+        key(),
         Duration::from_secs(1),
     )?);
+    for wrong in [
+        BusKey {
+            provider: key().provider,
+            board: 3,
+        },
+        BusKey {
+            provider: "other-provider".into(),
+            board: 2,
+        },
+    ] {
+        let rejected = BusCoordinator::default();
+        assert_eq!(
+            rejected
+                .register_bus(wrong, Some(clear.clone()))
+                .unwrap_err()
+                .kind,
+            ErrorKind::InvalidArgument
+        );
+        assert_eq!(unsafe { shim_count(2) }, 0);
+    }
     let c = board(Some(clear));
     unsafe {
         shim_fail(0, 1);

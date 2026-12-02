@@ -33,7 +33,12 @@ pub struct BusSnapshot {
     pub fenced: bool,
     pub failed: bool,
 }
+/// A custom unbound callback is trusted to address exactly the registered bus.
+/// Standard providers return their checked provider/board identity.
 pub trait InterfaceClear: Send + Sync {
+    fn bound_bus(&self) -> Option<&BusKey> {
+        None
+    }
     fn clear_interface(&self, remaining: Duration) -> Result<()>;
 }
 #[derive(Default)]
@@ -111,6 +116,16 @@ impl BusCoordinator {
                 "invalid provider namespace",
             ));
         }
+        if clear
+            .as_ref()
+            .and_then(|c| c.bound_bus())
+            .is_some_and(|bound| bound != &key)
+        {
+            return Err(error(
+                ErrorKind::InvalidArgument,
+                "interface-clear identity differs from registered bus",
+            ));
+        }
         let mut all = self.boards.lock().unwrap();
         if all.contains_key(&key) {
             return Err(error(ErrorKind::InvalidArgument, "bus already registered"));
@@ -152,7 +167,8 @@ impl BusCoordinator {
         Ok(())
     }
     /// Reserves admission before cancelling. The callback runs only after native
-    /// work drains; it must honor its supplied remaining timeout and never reenter.
+    /// work drains; callbacks must never reenter. Native IFC may ignore the I/O
+    /// timeout: admission remains fenced until return, then the deadline is checked.
     /// IFC does not clear per-device quarantine or recover device output queues.
     pub fn abort_bus(&self, key: &BusKey, timeout: Duration) -> Result<()> {
         if timeout.is_zero() || timeout > Duration::from_secs(600) {

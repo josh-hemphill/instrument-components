@@ -280,8 +280,11 @@ impl EoiPort for Port {
         }
     }
 }
-/// Host owns this passive interface resource; the callback only issues explicit IFC.
+/// Passive identity-bound interface resource; only explicit IFC is issued.
+/// VISA does not promise that its I/O timeout preempts IFC. The coordinator keeps
+/// admission fenced until native return and checks the elapsed budget afterwards.
 pub struct VisaInterfaceClear {
+    bus: BusKey,
     instrument: Instrument,
     _rm: SharedRm,
 }
@@ -289,14 +292,14 @@ impl VisaInterfaceClear {
     pub fn open(
         rm: &SharedRm,
         resource: &str,
-        expected_board: u32,
+        expected_bus: BusKey,
         time: Duration,
     ) -> Result<Self> {
         let i = open(rm, resource, time)?;
         if resource_class(&i)? != "INTFC"
             || attr_u16(&i, visa_rs::vs::VI_ATTR_GPIB_SYS_CNTRL_STATE as _)? == 0
             || attr_u16(&i, visa_rs::vs::VI_ATTR_INTF_TYPE as _)? != 1
-            || u32::from(attr_u16(&i, visa_rs::vs::VI_ATTR_INTF_NUM as _)?) != expected_board
+            || u32::from(attr_u16(&i, visa_rs::vs::VI_ATTR_INTF_NUM as _)?) != expected_bus.board
         {
             return Err(err(
                 ErrorKind::InvalidArgument,
@@ -304,12 +307,16 @@ impl VisaInterfaceClear {
             ));
         }
         Ok(Self {
+            bus: expected_bus,
             instrument: i,
             _rm: rm.clone(),
         })
     }
 }
 impl InterfaceClear for VisaInterfaceClear {
+    fn bound_bus(&self) -> Option<&BusKey> {
+        Some(&self.bus)
+    }
     fn clear_interface(&self, remaining: Duration) -> Result<()> {
         timeout(&self.instrument, remaining)?;
         native(unsafe { visa_rs::vs::viGpibSendIFC(self.instrument.as_raw_ss()) })

@@ -131,7 +131,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();Policy.Preflight(steps,io.Capabilities);
         using var transaction=await io.BeginTransactionAsync(recovery,cancellationToken).ConfigureAwait(false);using var invocation=transaction?.Enter();
         var mutated=false;
-        CatalogReply? Guard(Func<CatalogReply?> decode){try{return decode();}catch(DriverException e) when(!mutated&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){transaction?.Complete();_healthy=true;throw;}}
+        CatalogReply? Guard(Func<CatalogReply?> decode){try{return decode();}catch(DriverException e) when(!mutated&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){cancellationToken.ThrowIfCancellationRequested();transaction?.Complete();_healthy=true;throw;}}
         try {
         engine.Begin(request);CatalogReply reply=new CatalogReply.Empty();
         foreach(var step in steps) {
@@ -158,10 +158,10 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
             }
             if(value is not null)reply=value;
         }
-        cancellationToken.ThrowIfCancellationRequested();reply=reply.OwnedCopy();reply.Validate(request);_healthy=false;engine.Commit(request);try{transaction?.Complete();}catch{engine.Invalidate();throw;}_healthy=true;return reply;
+        reply=reply.OwnedCopy();reply.Validate(request);cancellationToken.ThrowIfCancellationRequested();_healthy=false;try{engine.Commit(request);cancellationToken.ThrowIfCancellationRequested();transaction?.Complete();}catch{engine.Invalidate();throw;}_healthy=true;return reply;
         }catch(DriverException e) when(!_healthy&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){throw new DriverException(DriverErrorKind.Device,"Dispatched host/decoder failure requires explicit recovery",e);}
     }
-    public async ValueTask RecoverAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();if(_closed)throw Policy.Error(DriverErrorKind.SessionClosed,"Resource closed");_healthy=false;engine.Invalidate();using var lease=await io.BeginTransactionAsync(true,cancellationToken).ConfigureAwait(false);using var invocation=lease?.Enter();await io.RecoverAsync(cancellationToken).ConfigureAwait(false);lease?.Complete();_healthy=true;}
+    public async ValueTask RecoverAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();if(_closed)throw Policy.Error(DriverErrorKind.SessionClosed,"Resource closed");_healthy=false;engine.Invalidate();using var lease=await io.BeginTransactionAsync(true,cancellationToken).ConfigureAwait(false);using var invocation=lease?.Enter();await io.RecoverAsync(cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();lease?.Complete();_healthy=true;}
     private readonly object _disposeGate=new();
     public void Dispose(){lock(_disposeGate){if(_closed)return;io.Release(ownership==ConnectionOwnership.Owned);_closed=true;}}
 }
