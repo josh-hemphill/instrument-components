@@ -47,6 +47,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
+name = "futures-timer"
+version = "3.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af43fadb8a98512d547e37b4e92e0ced13e205c061b87b4623eff01d918d6968"
+
+[[package]]
 name = "hashbrown"
 version = "0.14.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -70,11 +76,11 @@ dependencies = [
 
 [[package]]
 name = "instrument-api"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 
 [[package]]
 name = "instrument-components"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "instrument-api",
  "instrument-runtime",
@@ -84,7 +90,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-core"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "indexmap",
  "serde",
@@ -97,7 +103,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-runtime"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "instrument-api",
  "tokio",
@@ -105,14 +111,17 @@ dependencies = [
 
 [[package]]
 name = "instrument-scpi"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
+ "futures-timer",
  "instrument-api",
+ "instrument-runtime",
+ "tokio",
 ]
 
 [[package]]
 name = "instrument-testkit"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "instrument-api",
  "instrument-scpi",
@@ -120,9 +129,11 @@ dependencies = [
 
 [[package]]
 name = "instrument-visa"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
+ "instrument-api",
  "instrument-core",
+ "instrument-scpi",
  "thiserror",
  "tokio",
  "tracing",

@@ -482,7 +482,7 @@ impl DeviceHandle {
         if self.inner.close_request.load(Ordering::Acquire) != 0 {
             return Err(error(ErrorKind::SessionClosing, "close requested"));
         }
-        if session.needs_recovery {
+        if session.needs_recovery && !explicit_recovery(operation) {
             return Err(error(
                 ErrorKind::SessionNeedsRecovery,
                 "provider recovery required",
@@ -496,10 +496,15 @@ impl DeviceHandle {
         }
         let _active = Active::enter(self.id());
         let result = f(session.backend.as_deref_mut().unwrap());
+        if result.is_ok() && explicit_recovery(operation) {
+            session.needs_recovery = false;
+        }
         if let Err(e) = &result {
             if !matches!(
                 e.kind,
-                ErrorKind::InvalidArgument | ErrorKind::UnsupportedOperation
+                ErrorKind::InvalidArgument
+                    | ErrorKind::UnsupportedOperation
+                    | ErrorKind::CancelledBeforeDispatch
             ) {
                 session.needs_recovery = true;
             }
@@ -735,4 +740,14 @@ impl CatalogExecutor for DeviceHandle {
             Ok(reply)
         })
     }
+}
+
+pub(crate) fn explicit_recovery(operation: Operation) -> bool {
+    matches!(
+        operation,
+        Operation::Catalog(
+            instrument_api::catalog::CatalogOperation::DeviceClear
+                | instrument_api::catalog::CatalogOperation::AbortAndReset
+        )
+    )
 }

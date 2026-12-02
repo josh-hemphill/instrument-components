@@ -126,11 +126,11 @@ public sealed class ScpiProfile
             foreach (var p in metadata.Parameters)
             {
                 if (p.Kind != ParameterKind.OptionalNumber && !used.Contains(p.Name)) throw Invalid("Required argument ignored by plan");
-                if (p.Kind == ParameterKind.Channel && (Channels is null || Channels.Count == 0)) throw Invalid("Channel operation requires a nonempty explicit inventory");
-                if (p.Kind is ParameterKind.Boolean or ParameterKind.Symbol or ParameterKind.Waveform or ParameterKind.PowerUnit or ParameterKind.SenseMode && !tokens.ContainsKey(p.Name)) throw Invalid("Semantic arguments require wire token mapping");
+                if (p.Kind is (ParameterKind.Channel or ParameterKind.ChannelSelection) && (Channels is null || Channels.Count == 0)) throw Invalid("Channel operation requires a nonempty explicit inventory");
+                if (p.Kind is ParameterKind.Boolean or ParameterKind.Symbol or ParameterKind.Waveform or ParameterKind.PowerUnit or ParameterKind.SenseMode or ParameterKind.AmplitudeUnit or ParameterKind.SignalCoupling or ParameterKind.EdgeSlope or ParameterKind.AcquisitionMode or ParameterKind.TriggerCoupling or ParameterKind.PulseHoldMode or ParameterKind.TriggerMode && !tokens.ContainsKey(p.Name)) throw Invalid("Semantic arguments require wire token mapping");
             }
             foreach (var entry in tokens)
-                if (!parameters.TryGetValue(entry.Key, out var pk) || pk is not (ParameterKind.Boolean or ParameterKind.Symbol or ParameterKind.Waveform or ParameterKind.PowerUnit or ParameterKind.SenseMode) || entry.Value.Count == 0 || entry.Value.Any(p => !SafeToken(p.Key) || !SafeToken(p.Value))) throw Invalid("Invalid token mapping");
+                if (!parameters.TryGetValue(entry.Key, out var pk) || pk is not (ParameterKind.Boolean or ParameterKind.Symbol or ParameterKind.Waveform or ParameterKind.PowerUnit or ParameterKind.SenseMode or ParameterKind.AmplitudeUnit or ParameterKind.SignalCoupling or ParameterKind.EdgeSlope or ParameterKind.AcquisitionMode or ParameterKind.TriggerCoupling or ParameterKind.PulseHoldMode or ParameterKind.TriggerMode) || entry.Value.Count == 0 || entry.Value.Any(p => !SafeToken(p.Key) || !SafeToken(p.Value))) throw Invalid("Invalid token mapping");
             foreach (var entry in tokens) {
                 var pk=parameters[entry.Key];var domain=pk.SemanticValues();
                 if (entry.Value.Keys.Any(key => domain is not null && !domain.Contains(key) || pk == ParameterKind.Symbol && key.Any(c=>!char.IsAsciiLetterOrDigit(c) && c!='_'))) throw Invalid("Token key outside typed semantic domain");
@@ -149,6 +149,7 @@ public sealed class ScpiProfile
             if (plan.Operation == CatalogOperation.SpectrumAnalyzerWaitOpc && !plan.Steps.Any(s => s.Response == ResponseRole.Completion)) throw Invalid("Completion requires explicit completion query");
             if (!local && !shutdown && plan.Steps.Count == 0) throw Invalid("Empty operation plan");
             if (metadata.Result is ReplyKind.Quantity or ReplyKind.Boolean or ReplyKind.Samples or ReplyKind.Identity && values != 1) throw Invalid("Exactly one value query required");
+            if (metadata.Result is ReplyKind.CalibratedWaveform or ReplyKind.SpectrumTrace or ReplyKind.Amplitude) throw Invalid("Calibrated acquisition requires a procedural backend");
             if (metadata.Result == ReplyKind.Trace && (values != 1 || preambles != 1)) throw Invalid("Trace requires preamble/data queries");
             if (metadata.Result is ReplyKind.Unit or ReplyKind.Count && values != 0) throw Invalid("Unexpected value query");
             if (metadata.Result != ReplyKind.Trace && preambles != 0) throw Invalid("Unexpected preamble query");
@@ -206,6 +207,7 @@ internal sealed class Engine(ScpiProfile profile)
             {
                 var arg = args[name]; string text;
                 if (arg.Kind == ArgumentKind.Number || arg.Kind == ArgumentKind.OptionalNumber && arg.Number is not null) text = ScpiNumbers.Format(arg.Number!.Value);
+                else if (arg.Kind == ArgumentKind.ChannelSelection) { var selection = arg.SelectionValue ?? throw ContractValidation.Invalid("Missing channel selection"); if (Profile.Channels is null || selection.Channels.Any(c => !Profile.Channels.Contains(c))) throw ContractValidation.Invalid("Unknown channel in selection"); text = string.Join(",", selection.Channels.Select(c => c.ToString(CultureInfo.InvariantCulture))); }
                 else if (arg.Kind == ArgumentKind.Count) text = arg.CountValue.ToString(CultureInfo.InvariantCulture);
                 else if (arg.Kind == ArgumentKind.OptionalNumber) text = plan.Defaults!.TryGetValue(name, out var d) ? d : throw new DriverException(DriverErrorKind.UnsupportedOperation, "Profile has no default for absent argument");
                 else if (arg.Kind == ArgumentKind.Channel) { if (Profile.Channels is null || !Profile.Channels.Contains(arg.ChannelValue) || request.Operation.Describe().Kind == "DcPowerSupply" && Profile.Outputs is not null && !Profile.Outputs.Contains(new Output(OutputKind.DcPowerSupply, arg.ChannelValue))) throw ContractValidation.Invalid("Unknown physical channel"); text = arg.ChannelValue.ToString(CultureInfo.InvariantCulture); }

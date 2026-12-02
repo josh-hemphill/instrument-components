@@ -96,6 +96,71 @@ pub enum CatalogOperation {
     SwitchChannelIsClosed,
     DigitalIoReadByte,
     DigitalIoWriteByte,
+    ClearStatus,
+    DeviceClear,
+    Abort,
+    DmmConfigureVoltageDcIntegration,
+    DmmConfigureVoltageAcBandwidth,
+    DmmArmImmediate,
+    DmmReadNplc,
+    DmmReadAcBandwidth,
+    FunctionGeneratorSetAmplitudeUnit,
+    FunctionGeneratorProgramAmplitude,
+    FunctionGeneratorSetPulseWidth,
+    FunctionGeneratorSetPulseTransition,
+    FunctionGeneratorSetRampSymmetry,
+    FunctionGeneratorSetSyncOutput,
+    FunctionGeneratorSetOutputInverted,
+    FunctionGeneratorReadOffset,
+    FunctionGeneratorReadPulseWidth,
+    FunctionGeneratorReadRampSymmetry,
+    CounterConfigureInput,
+    CounterMeasureTimeInterval,
+    SwitchCloseChannels,
+    SwitchOpenChannels,
+    SwitchChannelsAreClosed,
+    DigitalIoSetClockFrequency,
+    DigitalIoReadClockFrequency,
+    DigitalIoSetClockLevel,
+    DigitalIoReadClockLevel,
+    DigitalIoSetClockEnabled,
+    DigitalIoReadClockEnabled,
+    OscilloscopeSetAcquisitionMode,
+    OscilloscopeSetAverageCount,
+    OscilloscopeSetTriggerCoupling,
+    OscilloscopeSetChannelPosition,
+    OscilloscopeSetChannelBandwidthLimit,
+    OscilloscopeSetChannelInverted,
+    OscilloscopeAutoset,
+    OscilloscopeWaitSingle,
+    OscilloscopeCaptureWaveform,
+    SpectrumAnalyzerSetStartFrequency,
+    SpectrumAnalyzerSetStopFrequency,
+    SpectrumAnalyzerSetInputImpedance,
+    SpectrumAnalyzerSetVerticalScale,
+    SpectrumAnalyzerSetSweepTime,
+    SpectrumAnalyzerSetVideoFilter,
+    SpectrumAnalyzerSetInputRange,
+    SpectrumAnalyzerSetTrackingOffset,
+    SpectrumAnalyzerSetTrackingOffsetEnabled,
+    SpectrumAnalyzerFetchTrace,
+    AbortAndReset,
+    FunctionGeneratorReadAmplitude,
+    FunctionGeneratorSetPulseDutyCycle,
+    FunctionGeneratorSetPulseHold,
+    CounterMeasureFrequencyChannel,
+    CounterMeasurePeriodChannel,
+    CounterMeasurePulseWidthChannel,
+    CounterMeasureDutyCycleChannel,
+    CounterReadTotalizeChannel,
+    CounterSetInputThreshold,
+    SpectrumAnalyzerSetFrequencyRange,
+    SpectrumAnalyzerManualPoint,
+    SpectrumAnalyzerClearTrace,
+    SpectrumAnalyzerClearDisplay,
+    OscilloscopeReadChannelPosition,
+    OscilloscopeSetTriggerMode,
+    DigitalIoProgramClockFrequency,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -115,6 +180,46 @@ pub enum PowerUnit {
 pub enum SenseMode {
     Internal,
     External,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AmplitudeUnit {
+    Vpp,
+    Vrms,
+    Dbm,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignalCoupling {
+    Ac,
+    Dc,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EdgeSlope {
+    Positive,
+    Negative,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AcquisitionMode {
+    Sample,
+    PeakDetect,
+    Average,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TriggerCoupling {
+    Ac,
+    Dc,
+    HighFrequencyReject,
+    LowFrequencyReject,
+    NoiseReject,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PulseHoldMode {
+    Width,
+    DutyCycle,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TriggerMode {
+    Auto,
+    Normal,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum CatalogRequest {
@@ -365,6 +470,198 @@ pub enum CatalogRequest {
         port: u32,
         value: u32,
     },
+    ClearStatus,
+    DeviceClear,
+    Abort,
+    DmmConfigureVoltageDcIntegration {
+        range: Option<f64>,
+        nplc: f64,
+    },
+    DmmConfigureVoltageAcBandwidth {
+        range: Option<f64>,
+        minimum_bandwidth_hz: f64,
+    },
+    DmmArmImmediate {
+        continuous: bool,
+    },
+    DmmReadNplc,
+    DmmReadAcBandwidth,
+    FunctionGeneratorSetAmplitudeUnit {
+        amplitude_unit: AmplitudeUnit,
+    },
+    FunctionGeneratorProgramAmplitude {
+        value: f64,
+        amplitude_unit: AmplitudeUnit,
+        maximum_error: f64,
+    },
+    FunctionGeneratorSetPulseWidth {
+        seconds: f64,
+    },
+    FunctionGeneratorSetPulseTransition {
+        seconds: f64,
+    },
+    FunctionGeneratorSetRampSymmetry {
+        percent: f64,
+    },
+    FunctionGeneratorSetSyncOutput {
+        enabled: bool,
+    },
+    FunctionGeneratorSetOutputInverted {
+        inverted: bool,
+    },
+    FunctionGeneratorReadOffset,
+    FunctionGeneratorReadPulseWidth,
+    FunctionGeneratorReadRampSymmetry,
+    CounterConfigureInput {
+        channel: u32,
+        level_volts: f64,
+        slope: EdgeSlope,
+        coupling: SignalCoupling,
+        low_pass_enabled: bool,
+        attenuation: f64,
+    },
+    CounterMeasureTimeInterval {
+        start_channel: u32,
+        stop_channel: u32,
+    },
+    SwitchCloseChannels {
+        channels: ChannelSelection,
+    },
+    SwitchOpenChannels {
+        channels: ChannelSelection,
+    },
+    SwitchChannelsAreClosed {
+        channels: ChannelSelection,
+    },
+    DigitalIoSetClockFrequency {
+        module: u32,
+        hz: f64,
+    },
+    DigitalIoReadClockFrequency {
+        module: u32,
+    },
+    DigitalIoSetClockLevel {
+        module: u32,
+        volts: f64,
+    },
+    DigitalIoReadClockLevel {
+        module: u32,
+    },
+    DigitalIoSetClockEnabled {
+        module: u32,
+        enabled: bool,
+    },
+    DigitalIoReadClockEnabled {
+        module: u32,
+    },
+    OscilloscopeSetAcquisitionMode {
+        mode: AcquisitionMode,
+    },
+    OscilloscopeSetAverageCount {
+        count: u32,
+    },
+    OscilloscopeSetTriggerCoupling {
+        coupling: TriggerCoupling,
+    },
+    OscilloscopeSetChannelPosition {
+        channel: u32,
+        divisions: f64,
+    },
+    OscilloscopeSetChannelBandwidthLimit {
+        channel: u32,
+        enabled: bool,
+    },
+    OscilloscopeSetChannelInverted {
+        channel: u32,
+        inverted: bool,
+    },
+    OscilloscopeAutoset {
+        settle_seconds: f64,
+    },
+    OscilloscopeWaitSingle,
+    OscilloscopeCaptureWaveform {
+        channel: u32,
+    },
+    SpectrumAnalyzerSetStartFrequency {
+        hz: f64,
+    },
+    SpectrumAnalyzerSetStopFrequency {
+        hz: f64,
+    },
+    SpectrumAnalyzerSetInputImpedance {
+        ohms: f64,
+    },
+    SpectrumAnalyzerSetVerticalScale {
+        db_per_division: f64,
+    },
+    SpectrumAnalyzerSetSweepTime {
+        seconds: f64,
+    },
+    SpectrumAnalyzerSetVideoFilter {
+        enabled: bool,
+    },
+    SpectrumAnalyzerSetInputRange {
+        range: u32,
+    },
+    SpectrumAnalyzerSetTrackingOffset {
+        hz: f64,
+    },
+    SpectrumAnalyzerSetTrackingOffsetEnabled {
+        enabled: bool,
+    },
+    SpectrumAnalyzerFetchTrace,
+    AbortAndReset,
+    FunctionGeneratorReadAmplitude,
+    FunctionGeneratorSetPulseDutyCycle {
+        percent: f64,
+    },
+    FunctionGeneratorSetPulseHold {
+        mode: PulseHoldMode,
+    },
+    CounterMeasureFrequencyChannel {
+        channel: u32,
+        gate_seconds: f64,
+    },
+    CounterMeasurePeriodChannel {
+        channel: u32,
+        gate_seconds: f64,
+    },
+    CounterMeasurePulseWidthChannel {
+        channel: u32,
+        gate_seconds: f64,
+    },
+    CounterMeasureDutyCycleChannel {
+        channel: u32,
+        gate_seconds: f64,
+    },
+    CounterReadTotalizeChannel {
+        channel: u32,
+        reset_after: bool,
+    },
+    CounterSetInputThreshold {
+        channel: u32,
+        volts: f64,
+    },
+    SpectrumAnalyzerSetFrequencyRange {
+        start_hz: f64,
+        stop_hz: f64,
+    },
+    SpectrumAnalyzerManualPoint {
+        hz: f64,
+    },
+    SpectrumAnalyzerClearTrace,
+    SpectrumAnalyzerClearDisplay,
+    OscilloscopeReadChannelPosition {
+        channel: u32,
+    },
+    OscilloscopeSetTriggerMode {
+        mode: TriggerMode,
+    },
+    DigitalIoProgramClockFrequency {
+        module: u32,
+        hz: f64,
+        maximum_error: f64,
+    },
 }
 impl CatalogRequest {
     pub fn operation(&self) -> CatalogOperation {
@@ -521,6 +818,149 @@ impl CatalogRequest {
             Self::SwitchChannelIsClosed { .. } => CatalogOperation::SwitchChannelIsClosed,
             Self::DigitalIoReadByte { .. } => CatalogOperation::DigitalIoReadByte,
             Self::DigitalIoWriteByte { .. } => CatalogOperation::DigitalIoWriteByte,
+            Self::ClearStatus => CatalogOperation::ClearStatus,
+            Self::DeviceClear => CatalogOperation::DeviceClear,
+            Self::Abort => CatalogOperation::Abort,
+            Self::DmmConfigureVoltageDcIntegration { .. } => {
+                CatalogOperation::DmmConfigureVoltageDcIntegration
+            }
+            Self::DmmConfigureVoltageAcBandwidth { .. } => {
+                CatalogOperation::DmmConfigureVoltageAcBandwidth
+            }
+            Self::DmmArmImmediate { .. } => CatalogOperation::DmmArmImmediate,
+            Self::DmmReadNplc => CatalogOperation::DmmReadNplc,
+            Self::DmmReadAcBandwidth => CatalogOperation::DmmReadAcBandwidth,
+            Self::FunctionGeneratorSetAmplitudeUnit { .. } => {
+                CatalogOperation::FunctionGeneratorSetAmplitudeUnit
+            }
+            Self::FunctionGeneratorProgramAmplitude { .. } => {
+                CatalogOperation::FunctionGeneratorProgramAmplitude
+            }
+            Self::FunctionGeneratorSetPulseWidth { .. } => {
+                CatalogOperation::FunctionGeneratorSetPulseWidth
+            }
+            Self::FunctionGeneratorSetPulseTransition { .. } => {
+                CatalogOperation::FunctionGeneratorSetPulseTransition
+            }
+            Self::FunctionGeneratorSetRampSymmetry { .. } => {
+                CatalogOperation::FunctionGeneratorSetRampSymmetry
+            }
+            Self::FunctionGeneratorSetSyncOutput { .. } => {
+                CatalogOperation::FunctionGeneratorSetSyncOutput
+            }
+            Self::FunctionGeneratorSetOutputInverted { .. } => {
+                CatalogOperation::FunctionGeneratorSetOutputInverted
+            }
+            Self::FunctionGeneratorReadOffset => CatalogOperation::FunctionGeneratorReadOffset,
+            Self::FunctionGeneratorReadPulseWidth => {
+                CatalogOperation::FunctionGeneratorReadPulseWidth
+            }
+            Self::FunctionGeneratorReadRampSymmetry => {
+                CatalogOperation::FunctionGeneratorReadRampSymmetry
+            }
+            Self::CounterConfigureInput { .. } => CatalogOperation::CounterConfigureInput,
+            Self::CounterMeasureTimeInterval { .. } => CatalogOperation::CounterMeasureTimeInterval,
+            Self::SwitchCloseChannels { .. } => CatalogOperation::SwitchCloseChannels,
+            Self::SwitchOpenChannels { .. } => CatalogOperation::SwitchOpenChannels,
+            Self::SwitchChannelsAreClosed { .. } => CatalogOperation::SwitchChannelsAreClosed,
+            Self::DigitalIoSetClockFrequency { .. } => CatalogOperation::DigitalIoSetClockFrequency,
+            Self::DigitalIoReadClockFrequency { .. } => {
+                CatalogOperation::DigitalIoReadClockFrequency
+            }
+            Self::DigitalIoSetClockLevel { .. } => CatalogOperation::DigitalIoSetClockLevel,
+            Self::DigitalIoReadClockLevel { .. } => CatalogOperation::DigitalIoReadClockLevel,
+            Self::DigitalIoSetClockEnabled { .. } => CatalogOperation::DigitalIoSetClockEnabled,
+            Self::DigitalIoReadClockEnabled { .. } => CatalogOperation::DigitalIoReadClockEnabled,
+            Self::OscilloscopeSetAcquisitionMode { .. } => {
+                CatalogOperation::OscilloscopeSetAcquisitionMode
+            }
+            Self::OscilloscopeSetAverageCount { .. } => {
+                CatalogOperation::OscilloscopeSetAverageCount
+            }
+            Self::OscilloscopeSetTriggerCoupling { .. } => {
+                CatalogOperation::OscilloscopeSetTriggerCoupling
+            }
+            Self::OscilloscopeSetChannelPosition { .. } => {
+                CatalogOperation::OscilloscopeSetChannelPosition
+            }
+            Self::OscilloscopeSetChannelBandwidthLimit { .. } => {
+                CatalogOperation::OscilloscopeSetChannelBandwidthLimit
+            }
+            Self::OscilloscopeSetChannelInverted { .. } => {
+                CatalogOperation::OscilloscopeSetChannelInverted
+            }
+            Self::OscilloscopeAutoset { .. } => CatalogOperation::OscilloscopeAutoset,
+            Self::OscilloscopeWaitSingle => CatalogOperation::OscilloscopeWaitSingle,
+            Self::OscilloscopeCaptureWaveform { .. } => {
+                CatalogOperation::OscilloscopeCaptureWaveform
+            }
+            Self::SpectrumAnalyzerSetStartFrequency { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetStartFrequency
+            }
+            Self::SpectrumAnalyzerSetStopFrequency { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetStopFrequency
+            }
+            Self::SpectrumAnalyzerSetInputImpedance { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetInputImpedance
+            }
+            Self::SpectrumAnalyzerSetVerticalScale { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetVerticalScale
+            }
+            Self::SpectrumAnalyzerSetSweepTime { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetSweepTime
+            }
+            Self::SpectrumAnalyzerSetVideoFilter { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetVideoFilter
+            }
+            Self::SpectrumAnalyzerSetInputRange { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetInputRange
+            }
+            Self::SpectrumAnalyzerSetTrackingOffset { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetTrackingOffset
+            }
+            Self::SpectrumAnalyzerSetTrackingOffsetEnabled { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetTrackingOffsetEnabled
+            }
+            Self::SpectrumAnalyzerFetchTrace => CatalogOperation::SpectrumAnalyzerFetchTrace,
+            Self::AbortAndReset => CatalogOperation::AbortAndReset,
+            Self::FunctionGeneratorReadAmplitude => {
+                CatalogOperation::FunctionGeneratorReadAmplitude
+            }
+            Self::FunctionGeneratorSetPulseDutyCycle { .. } => {
+                CatalogOperation::FunctionGeneratorSetPulseDutyCycle
+            }
+            Self::FunctionGeneratorSetPulseHold { .. } => {
+                CatalogOperation::FunctionGeneratorSetPulseHold
+            }
+            Self::CounterMeasureFrequencyChannel { .. } => {
+                CatalogOperation::CounterMeasureFrequencyChannel
+            }
+            Self::CounterMeasurePeriodChannel { .. } => {
+                CatalogOperation::CounterMeasurePeriodChannel
+            }
+            Self::CounterMeasurePulseWidthChannel { .. } => {
+                CatalogOperation::CounterMeasurePulseWidthChannel
+            }
+            Self::CounterMeasureDutyCycleChannel { .. } => {
+                CatalogOperation::CounterMeasureDutyCycleChannel
+            }
+            Self::CounterReadTotalizeChannel { .. } => CatalogOperation::CounterReadTotalizeChannel,
+            Self::CounterSetInputThreshold { .. } => CatalogOperation::CounterSetInputThreshold,
+            Self::SpectrumAnalyzerSetFrequencyRange { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetFrequencyRange
+            }
+            Self::SpectrumAnalyzerManualPoint { .. } => {
+                CatalogOperation::SpectrumAnalyzerManualPoint
+            }
+            Self::SpectrumAnalyzerClearTrace => CatalogOperation::SpectrumAnalyzerClearTrace,
+            Self::SpectrumAnalyzerClearDisplay => CatalogOperation::SpectrumAnalyzerClearDisplay,
+            Self::OscilloscopeReadChannelPosition { .. } => {
+                CatalogOperation::OscilloscopeReadChannelPosition
+            }
+            Self::OscilloscopeSetTriggerMode { .. } => CatalogOperation::OscilloscopeSetTriggerMode,
+            Self::DigitalIoProgramClockFrequency { .. } => {
+                CatalogOperation::DigitalIoProgramClockFrequency
+            }
         }
     }
     pub fn arguments(&self) -> Vec<(&'static str, Argument)> {
@@ -760,6 +1200,231 @@ impl CatalogRequest {
             Self::DigitalIoWriteByte { port, value } => vec![
                 ("port", Argument::Channel(*port)),
                 ("value", Argument::Count(*value)),
+            ],
+            Self::ClearStatus => vec![],
+            Self::DeviceClear => vec![],
+            Self::Abort => vec![],
+            Self::DmmConfigureVoltageDcIntegration { range, nplc } => vec![
+                ("range", Argument::OptionalNumber(*range)),
+                ("nplc", Argument::Number(*nplc)),
+            ],
+            Self::DmmConfigureVoltageAcBandwidth {
+                range,
+                minimum_bandwidth_hz,
+            } => vec![
+                ("range", Argument::OptionalNumber(*range)),
+                (
+                    "minimum_bandwidth_hz",
+                    Argument::Number(*minimum_bandwidth_hz),
+                ),
+            ],
+            Self::DmmArmImmediate { continuous } => {
+                vec![("continuous", Argument::Boolean(*continuous))]
+            }
+            Self::DmmReadNplc => vec![],
+            Self::DmmReadAcBandwidth => vec![],
+            Self::FunctionGeneratorSetAmplitudeUnit { amplitude_unit } => vec![(
+                "amplitude_unit",
+                Argument::Symbol(format!("{:?}", amplitude_unit)),
+            )],
+            Self::FunctionGeneratorProgramAmplitude {
+                value,
+                amplitude_unit,
+                maximum_error,
+            } => vec![
+                ("value", Argument::Number(*value)),
+                (
+                    "amplitude_unit",
+                    Argument::Symbol(format!("{:?}", amplitude_unit)),
+                ),
+                ("maximum_error", Argument::Number(*maximum_error)),
+            ],
+            Self::FunctionGeneratorSetPulseWidth { seconds } => {
+                vec![("seconds", Argument::Number(*seconds))]
+            }
+            Self::FunctionGeneratorSetPulseTransition { seconds } => {
+                vec![("seconds", Argument::Number(*seconds))]
+            }
+            Self::FunctionGeneratorSetRampSymmetry { percent } => {
+                vec![("percent", Argument::Number(*percent))]
+            }
+            Self::FunctionGeneratorSetSyncOutput { enabled } => {
+                vec![("enabled", Argument::Boolean(*enabled))]
+            }
+            Self::FunctionGeneratorSetOutputInverted { inverted } => {
+                vec![("inverted", Argument::Boolean(*inverted))]
+            }
+            Self::FunctionGeneratorReadOffset => vec![],
+            Self::FunctionGeneratorReadPulseWidth => vec![],
+            Self::FunctionGeneratorReadRampSymmetry => vec![],
+            Self::CounterConfigureInput {
+                channel,
+                level_volts,
+                slope,
+                coupling,
+                low_pass_enabled,
+                attenuation,
+            } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("level_volts", Argument::Number(*level_volts)),
+                ("slope", Argument::Symbol(format!("{:?}", slope))),
+                ("coupling", Argument::Symbol(format!("{:?}", coupling))),
+                ("low_pass_enabled", Argument::Boolean(*low_pass_enabled)),
+                ("attenuation", Argument::Number(*attenuation)),
+            ],
+            Self::CounterMeasureTimeInterval {
+                start_channel,
+                stop_channel,
+            } => vec![
+                ("start_channel", Argument::Channel(*start_channel)),
+                ("stop_channel", Argument::Channel(*stop_channel)),
+            ],
+            Self::SwitchCloseChannels { channels } => {
+                vec![("channels", Argument::ChannelSelection(channels.clone()))]
+            }
+            Self::SwitchOpenChannels { channels } => {
+                vec![("channels", Argument::ChannelSelection(channels.clone()))]
+            }
+            Self::SwitchChannelsAreClosed { channels } => {
+                vec![("channels", Argument::ChannelSelection(channels.clone()))]
+            }
+            Self::DigitalIoSetClockFrequency { module, hz } => vec![
+                ("module", Argument::Channel(*module)),
+                ("hz", Argument::Number(*hz)),
+            ],
+            Self::DigitalIoReadClockFrequency { module } => {
+                vec![("module", Argument::Channel(*module))]
+            }
+            Self::DigitalIoSetClockLevel { module, volts } => vec![
+                ("module", Argument::Channel(*module)),
+                ("volts", Argument::Number(*volts)),
+            ],
+            Self::DigitalIoReadClockLevel { module } => {
+                vec![("module", Argument::Channel(*module))]
+            }
+            Self::DigitalIoSetClockEnabled { module, enabled } => vec![
+                ("module", Argument::Channel(*module)),
+                ("enabled", Argument::Boolean(*enabled)),
+            ],
+            Self::DigitalIoReadClockEnabled { module } => {
+                vec![("module", Argument::Channel(*module))]
+            }
+            Self::OscilloscopeSetAcquisitionMode { mode } => {
+                vec![("mode", Argument::Symbol(format!("{:?}", mode)))]
+            }
+            Self::OscilloscopeSetAverageCount { count } => vec![("count", Argument::Count(*count))],
+            Self::OscilloscopeSetTriggerCoupling { coupling } => {
+                vec![("coupling", Argument::Symbol(format!("{:?}", coupling)))]
+            }
+            Self::OscilloscopeSetChannelPosition { channel, divisions } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("divisions", Argument::Number(*divisions)),
+            ],
+            Self::OscilloscopeSetChannelBandwidthLimit { channel, enabled } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("enabled", Argument::Boolean(*enabled)),
+            ],
+            Self::OscilloscopeSetChannelInverted { channel, inverted } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("inverted", Argument::Boolean(*inverted)),
+            ],
+            Self::OscilloscopeAutoset { settle_seconds } => {
+                vec![("settle_seconds", Argument::Number(*settle_seconds))]
+            }
+            Self::OscilloscopeWaitSingle => vec![],
+            Self::OscilloscopeCaptureWaveform { channel } => {
+                vec![("channel", Argument::Channel(*channel))]
+            }
+            Self::SpectrumAnalyzerSetStartFrequency { hz } => vec![("hz", Argument::Number(*hz))],
+            Self::SpectrumAnalyzerSetStopFrequency { hz } => vec![("hz", Argument::Number(*hz))],
+            Self::SpectrumAnalyzerSetInputImpedance { ohms } => {
+                vec![("ohms", Argument::Number(*ohms))]
+            }
+            Self::SpectrumAnalyzerSetVerticalScale { db_per_division } => {
+                vec![("db_per_division", Argument::Number(*db_per_division))]
+            }
+            Self::SpectrumAnalyzerSetSweepTime { seconds } => {
+                vec![("seconds", Argument::Number(*seconds))]
+            }
+            Self::SpectrumAnalyzerSetVideoFilter { enabled } => {
+                vec![("enabled", Argument::Boolean(*enabled))]
+            }
+            Self::SpectrumAnalyzerSetInputRange { range } => {
+                vec![("range", Argument::Count(*range))]
+            }
+            Self::SpectrumAnalyzerSetTrackingOffset { hz } => vec![("hz", Argument::Number(*hz))],
+            Self::SpectrumAnalyzerSetTrackingOffsetEnabled { enabled } => {
+                vec![("enabled", Argument::Boolean(*enabled))]
+            }
+            Self::SpectrumAnalyzerFetchTrace => vec![],
+            Self::AbortAndReset => vec![],
+            Self::FunctionGeneratorReadAmplitude => vec![],
+            Self::FunctionGeneratorSetPulseDutyCycle { percent } => {
+                vec![("percent", Argument::Number(*percent))]
+            }
+            Self::FunctionGeneratorSetPulseHold { mode } => {
+                vec![("mode", Argument::Symbol(format!("{:?}", mode)))]
+            }
+            Self::CounterMeasureFrequencyChannel {
+                channel,
+                gate_seconds,
+            } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("gate_seconds", Argument::Number(*gate_seconds)),
+            ],
+            Self::CounterMeasurePeriodChannel {
+                channel,
+                gate_seconds,
+            } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("gate_seconds", Argument::Number(*gate_seconds)),
+            ],
+            Self::CounterMeasurePulseWidthChannel {
+                channel,
+                gate_seconds,
+            } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("gate_seconds", Argument::Number(*gate_seconds)),
+            ],
+            Self::CounterMeasureDutyCycleChannel {
+                channel,
+                gate_seconds,
+            } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("gate_seconds", Argument::Number(*gate_seconds)),
+            ],
+            Self::CounterReadTotalizeChannel {
+                channel,
+                reset_after,
+            } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("reset_after", Argument::Boolean(*reset_after)),
+            ],
+            Self::CounterSetInputThreshold { channel, volts } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("volts", Argument::Number(*volts)),
+            ],
+            Self::SpectrumAnalyzerSetFrequencyRange { start_hz, stop_hz } => vec![
+                ("start_hz", Argument::Number(*start_hz)),
+                ("stop_hz", Argument::Number(*stop_hz)),
+            ],
+            Self::SpectrumAnalyzerManualPoint { hz } => vec![("hz", Argument::Number(*hz))],
+            Self::SpectrumAnalyzerClearTrace => vec![],
+            Self::SpectrumAnalyzerClearDisplay => vec![],
+            Self::OscilloscopeReadChannelPosition { channel } => {
+                vec![("channel", Argument::Channel(*channel))]
+            }
+            Self::OscilloscopeSetTriggerMode { mode } => {
+                vec![("mode", Argument::Symbol(format!("{:?}", mode)))]
+            }
+            Self::DigitalIoProgramClockFrequency {
+                module,
+                hz,
+                maximum_error,
+            } => vec![
+                ("module", Argument::Channel(*module)),
+                ("hz", Argument::Number(*hz)),
+                ("maximum_error", Argument::Number(*maximum_error)),
             ],
         }
     }
@@ -1086,6 +1751,280 @@ impl CatalogRequest {
                     return Err(invalid("byte value must be 0..255"));
                 }
             }
+            Self::ClearStatus => {}
+            Self::DeviceClear => {}
+            Self::Abort => {}
+            Self::DmmConfigureVoltageDcIntegration { range, nplc } => {
+                validate_number(*range, "positive")?;
+                validate_number(Some(*nplc), "positive")?;
+            }
+            Self::DmmConfigureVoltageAcBandwidth {
+                range,
+                minimum_bandwidth_hz,
+            } => {
+                validate_number(*range, "positive")?;
+                validate_number(Some(*minimum_bandwidth_hz), "positive")?;
+            }
+            Self::DmmArmImmediate { continuous } => {
+                let _ = continuous;
+            }
+            Self::DmmReadNplc => {}
+            Self::DmmReadAcBandwidth => {}
+            Self::FunctionGeneratorSetAmplitudeUnit { amplitude_unit } => {
+                let _ = amplitude_unit;
+            }
+            Self::FunctionGeneratorProgramAmplitude {
+                value,
+                amplitude_unit,
+                maximum_error,
+            } => {
+                validate_number(Some(*value), "finite")?;
+                let _ = amplitude_unit;
+                validate_number(Some(*maximum_error), "nonnegative")?;
+            }
+            Self::FunctionGeneratorSetPulseWidth { seconds } => {
+                validate_number(Some(*seconds), "positive")?;
+            }
+            Self::FunctionGeneratorSetPulseTransition { seconds } => {
+                validate_number(Some(*seconds), "positive")?;
+            }
+            Self::FunctionGeneratorSetRampSymmetry { percent } => {
+                validate_number(Some(*percent), "percent")?;
+            }
+            Self::FunctionGeneratorSetSyncOutput { enabled } => {
+                let _ = enabled;
+            }
+            Self::FunctionGeneratorSetOutputInverted { inverted } => {
+                let _ = inverted;
+            }
+            Self::FunctionGeneratorReadOffset => {}
+            Self::FunctionGeneratorReadPulseWidth => {}
+            Self::FunctionGeneratorReadRampSymmetry => {}
+            Self::CounterConfigureInput {
+                channel,
+                level_volts,
+                slope,
+                coupling,
+                low_pass_enabled,
+                attenuation,
+            } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*level_volts), "finite")?;
+                let _ = slope;
+                let _ = coupling;
+                let _ = low_pass_enabled;
+                validate_number(Some(*attenuation), "positive")?;
+            }
+            Self::CounterMeasureTimeInterval {
+                start_channel,
+                stop_channel,
+            } => {
+                if *start_channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                if *stop_channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::SwitchCloseChannels { channels } => {
+                let _ = channels;
+            }
+            Self::SwitchOpenChannels { channels } => {
+                let _ = channels;
+            }
+            Self::SwitchChannelsAreClosed { channels } => {
+                let _ = channels;
+            }
+            Self::DigitalIoSetClockFrequency { module, hz } => {
+                if *module == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*hz), "positive")?;
+            }
+            Self::DigitalIoReadClockFrequency { module } => {
+                if *module == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::DigitalIoSetClockLevel { module, volts } => {
+                if *module == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*volts), "positive")?;
+            }
+            Self::DigitalIoReadClockLevel { module } => {
+                if *module == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::DigitalIoSetClockEnabled { module, enabled } => {
+                if *module == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                let _ = enabled;
+            }
+            Self::DigitalIoReadClockEnabled { module } => {
+                if *module == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::OscilloscopeSetAcquisitionMode { mode } => {
+                let _ = mode;
+            }
+            Self::OscilloscopeSetAverageCount { count } => {
+                if *count == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::OscilloscopeSetTriggerCoupling { coupling } => {
+                let _ = coupling;
+            }
+            Self::OscilloscopeSetChannelPosition { channel, divisions } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*divisions), "finite")?;
+            }
+            Self::OscilloscopeSetChannelBandwidthLimit { channel, enabled } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                let _ = enabled;
+            }
+            Self::OscilloscopeSetChannelInverted { channel, inverted } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                let _ = inverted;
+            }
+            Self::OscilloscopeAutoset { settle_seconds } => {
+                validate_number(Some(*settle_seconds), "positive")?;
+            }
+            Self::OscilloscopeWaitSingle => {}
+            Self::OscilloscopeCaptureWaveform { channel } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::SpectrumAnalyzerSetStartFrequency { hz } => {
+                validate_number(Some(*hz), "nonnegative")?;
+            }
+            Self::SpectrumAnalyzerSetStopFrequency { hz } => {
+                validate_number(Some(*hz), "nonnegative")?;
+            }
+            Self::SpectrumAnalyzerSetInputImpedance { ohms } => {
+                validate_number(Some(*ohms), "positive")?;
+            }
+            Self::SpectrumAnalyzerSetVerticalScale { db_per_division } => {
+                validate_number(Some(*db_per_division), "positive")?;
+            }
+            Self::SpectrumAnalyzerSetSweepTime { seconds } => {
+                validate_number(Some(*seconds), "positive")?;
+            }
+            Self::SpectrumAnalyzerSetVideoFilter { enabled } => {
+                let _ = enabled;
+            }
+            Self::SpectrumAnalyzerSetInputRange { range } => {
+                if *range == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::SpectrumAnalyzerSetTrackingOffset { hz } => {
+                validate_number(Some(*hz), "finite")?;
+            }
+            Self::SpectrumAnalyzerSetTrackingOffsetEnabled { enabled } => {
+                let _ = enabled;
+            }
+            Self::SpectrumAnalyzerFetchTrace => {}
+            Self::AbortAndReset => {}
+            Self::FunctionGeneratorReadAmplitude => {}
+            Self::FunctionGeneratorSetPulseDutyCycle { percent } => {
+                validate_number(Some(*percent), "percent")?;
+            }
+            Self::FunctionGeneratorSetPulseHold { mode } => {
+                let _ = mode;
+            }
+            Self::CounterMeasureFrequencyChannel {
+                channel,
+                gate_seconds,
+            } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*gate_seconds), "positive")?;
+            }
+            Self::CounterMeasurePeriodChannel {
+                channel,
+                gate_seconds,
+            } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*gate_seconds), "positive")?;
+            }
+            Self::CounterMeasurePulseWidthChannel {
+                channel,
+                gate_seconds,
+            } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*gate_seconds), "positive")?;
+            }
+            Self::CounterMeasureDutyCycleChannel {
+                channel,
+                gate_seconds,
+            } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*gate_seconds), "positive")?;
+            }
+            Self::CounterReadTotalizeChannel {
+                channel,
+                reset_after,
+            } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                let _ = reset_after;
+            }
+            Self::CounterSetInputThreshold { channel, volts } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*volts), "nonnegative")?;
+            }
+            Self::SpectrumAnalyzerSetFrequencyRange { start_hz, stop_hz } => {
+                validate_number(Some(*start_hz), "nonnegative")?;
+                validate_number(Some(*stop_hz), "positive")?;
+            }
+            Self::SpectrumAnalyzerManualPoint { hz } => {
+                validate_number(Some(*hz), "nonnegative")?;
+            }
+            Self::SpectrumAnalyzerClearTrace => {}
+            Self::SpectrumAnalyzerClearDisplay => {}
+            Self::OscilloscopeReadChannelPosition { channel } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::OscilloscopeSetTriggerMode { mode } => {
+                let _ = mode;
+            }
+            Self::DigitalIoProgramClockFrequency {
+                module,
+                hz,
+                maximum_error,
+            } => {
+                if *module == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*hz), "positive")?;
+                validate_number(Some(*maximum_error), "nonnegative")?;
+            }
         }
         Ok(())
     }
@@ -1185,6 +2124,73 @@ impl CatalogRequest {
             Self::SwitchChannelIsClosed { .. } => (ReplyKind::Boolean, Unit::Unknown),
             Self::DigitalIoReadByte { .. } => (ReplyKind::Count, Unit::Count),
             Self::DigitalIoWriteByte { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::ClearStatus => (ReplyKind::Unit, Unit::Unknown),
+            Self::DeviceClear => (ReplyKind::Unit, Unit::Unknown),
+            Self::Abort => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmConfigureVoltageDcIntegration { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmConfigureVoltageAcBandwidth { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmArmImmediate { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmReadNplc => (ReplyKind::Quantity, Unit::PowerLineCycle),
+            Self::DmmReadAcBandwidth => (ReplyKind::Quantity, Unit::Hertz),
+            Self::FunctionGeneratorSetAmplitudeUnit { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorProgramAmplitude { .. } => (ReplyKind::Amplitude, Unit::Unknown),
+            Self::FunctionGeneratorSetPulseWidth { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorSetPulseTransition { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorSetRampSymmetry { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorSetSyncOutput { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorSetOutputInverted { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorReadOffset => (ReplyKind::Quantity, Unit::Volt),
+            Self::FunctionGeneratorReadPulseWidth => (ReplyKind::Quantity, Unit::Second),
+            Self::FunctionGeneratorReadRampSymmetry => (ReplyKind::Quantity, Unit::Percent),
+            Self::CounterConfigureInput { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::CounterMeasureTimeInterval { .. } => (ReplyKind::Quantity, Unit::Second),
+            Self::SwitchCloseChannels { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SwitchOpenChannels { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SwitchChannelsAreClosed { .. } => (ReplyKind::Boolean, Unit::Unknown),
+            Self::DigitalIoSetClockFrequency { .. } => (ReplyKind::Quantity, Unit::Hertz),
+            Self::DigitalIoReadClockFrequency { .. } => (ReplyKind::Quantity, Unit::Hertz),
+            Self::DigitalIoSetClockLevel { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DigitalIoReadClockLevel { .. } => (ReplyKind::Quantity, Unit::Volt),
+            Self::DigitalIoSetClockEnabled { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DigitalIoReadClockEnabled { .. } => (ReplyKind::Boolean, Unit::Unknown),
+            Self::OscilloscopeSetAcquisitionMode { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeSetAverageCount { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeSetTriggerCoupling { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeSetChannelPosition { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeSetChannelBandwidthLimit { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeSetChannelInverted { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeAutoset { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeWaitSingle => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeCaptureWaveform { .. } => (ReplyKind::CalibratedWaveform, Unit::Volt),
+            Self::SpectrumAnalyzerSetStartFrequency { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetStopFrequency { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetInputImpedance { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetVerticalScale { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetSweepTime { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetVideoFilter { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetInputRange { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetTrackingOffset { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetTrackingOffsetEnabled { .. } => {
+                (ReplyKind::Unit, Unit::Unknown)
+            }
+            Self::SpectrumAnalyzerFetchTrace => (ReplyKind::SpectrumTrace, Unit::Dbm),
+            Self::AbortAndReset => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorReadAmplitude => (ReplyKind::Amplitude, Unit::Unknown),
+            Self::FunctionGeneratorSetPulseDutyCycle { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::FunctionGeneratorSetPulseHold { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::CounterMeasureFrequencyChannel { .. } => (ReplyKind::Quantity, Unit::Hertz),
+            Self::CounterMeasurePeriodChannel { .. } => (ReplyKind::Quantity, Unit::Second),
+            Self::CounterMeasurePulseWidthChannel { .. } => (ReplyKind::Quantity, Unit::Second),
+            Self::CounterMeasureDutyCycleChannel { .. } => (ReplyKind::Quantity, Unit::Percent),
+            Self::CounterReadTotalizeChannel { .. } => (ReplyKind::Count, Unit::Count),
+            Self::CounterSetInputThreshold { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetFrequencyRange { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerManualPoint { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerClearTrace => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerClearDisplay => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeReadChannelPosition { .. } => (ReplyKind::Quantity, Unit::Division),
+            Self::OscilloscopeSetTriggerMode { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DigitalIoProgramClockFrequency { .. } => (ReplyKind::Quantity, Unit::Hertz),
         }
     }
     pub fn configured_unit(&self) -> Option<Unit> {
@@ -1207,6 +2213,8 @@ impl CatalogRequest {
                 PowerUnit::Watt => Unit::Watt,
                 PowerUnit::Dbm => Unit::Dbm,
             }),
+            Self::DmmConfigureVoltageDcIntegration { .. } => Some(Unit::Volt),
+            Self::DmmConfigureVoltageAcBandwidth { .. } => Some(Unit::Volt),
             _ => None,
         }
     }
@@ -1311,6 +2319,48 @@ impl<E: CatalogExecutor + ?Sized> Dmm<'_, E> {
     }
     pub fn shutdown(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::Shutdown)?.into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn configure_voltage_dc_integration(&self, range: Option<f64>, nplc: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmConfigureVoltageDcIntegration { range, nplc })?
+            .into_unit()
+    }
+    pub fn configure_voltage_ac_bandwidth(
+        &self,
+        range: Option<f64>,
+        minimum_bandwidth_hz: f64,
+    ) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmConfigureVoltageAcBandwidth {
+                range,
+                minimum_bandwidth_hz,
+            })?
+            .into_unit()
+    }
+    pub fn arm_immediate(&self, continuous: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmArmImmediate { continuous })?
+            .into_unit()
+    }
+    pub fn read_nplc(&self) -> Result<Quantity> {
+        self.0.invoke(CatalogRequest::DmmReadNplc)?.into_quantity()
+    }
+    pub fn read_ac_bandwidth(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::DmmReadAcBandwidth)?
+            .into_quantity()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -1467,6 +2517,71 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncDmm<'_, E> {
             .await?
             .into_unit()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn configure_voltage_dc_integration(
+        &self,
+        range: Option<f64>,
+        nplc: f64,
+    ) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmConfigureVoltageDcIntegration { range, nplc })
+            .await?
+            .into_unit()
+    }
+    pub async fn configure_voltage_ac_bandwidth(
+        &self,
+        range: Option<f64>,
+        minimum_bandwidth_hz: f64,
+    ) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmConfigureVoltageAcBandwidth {
+                range,
+                minimum_bandwidth_hz,
+            })
+            .await?
+            .into_unit()
+    }
+    pub async fn arm_immediate(&self, continuous: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmArmImmediate { continuous })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_nplc(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::DmmReadNplc)
+            .await?
+            .into_quantity()
+    }
+    pub async fn read_ac_bandwidth(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::DmmReadAcBandwidth)
+            .await?
+            .into_quantity()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
 }
 pub struct DcPowerSupply<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> DcPowerSupply<'_, E> {
@@ -1535,6 +2650,18 @@ impl<E: CatalogExecutor + ?Sized> DcPowerSupply<'_, E> {
     }
     pub fn shutdown(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::Shutdown)?.into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -1625,6 +2752,30 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncDcPowerSupply<'_, E> {
             .await?
             .into_unit()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
 }
 pub struct FunctionGenerator<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> FunctionGenerator<'_, E> {
@@ -1693,6 +2844,92 @@ impl<E: CatalogExecutor + ?Sized> FunctionGenerator<'_, E> {
     }
     pub fn shutdown(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::Shutdown)?.into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn set_amplitude_unit(&self, amplitude_unit: AmplitudeUnit) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetAmplitudeUnit { amplitude_unit })?
+            .into_unit()
+    }
+    pub fn program_amplitude(
+        &self,
+        value: f64,
+        amplitude_unit: AmplitudeUnit,
+        maximum_error: f64,
+    ) -> Result<AmplitudeReading> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorProgramAmplitude {
+                value,
+                amplitude_unit,
+                maximum_error,
+            })?
+            .into_amplitude()
+    }
+    pub fn set_pulse_width(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetPulseWidth { seconds })?
+            .into_unit()
+    }
+    pub fn set_pulse_transition(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetPulseTransition { seconds })?
+            .into_unit()
+    }
+    pub fn set_ramp_symmetry(&self, percent: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetRampSymmetry { percent })?
+            .into_unit()
+    }
+    pub fn set_sync_output(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetSyncOutput { enabled })?
+            .into_unit()
+    }
+    pub fn set_output_inverted(&self, inverted: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetOutputInverted { inverted })?
+            .into_unit()
+    }
+    pub fn read_offset(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorReadOffset)?
+            .into_quantity()
+    }
+    pub fn read_pulse_width(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorReadPulseWidth)?
+            .into_quantity()
+    }
+    pub fn read_ramp_symmetry(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorReadRampSymmetry)?
+            .into_quantity()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
+    }
+    pub fn read_amplitude(&self) -> Result<AmplitudeReading> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorReadAmplitude)?
+            .into_amplitude()
+    }
+    pub fn set_pulse_duty_cycle(&self, percent: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetPulseDutyCycle { percent })?
+            .into_unit()
+    }
+    pub fn set_pulse_hold(&self, mode: PulseHoldMode) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::FunctionGeneratorSetPulseHold { mode })?
+            .into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -1783,6 +3020,117 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncFunctionGenerator<'_, E> {
             .await?
             .into_unit()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn set_amplitude_unit(&self, amplitude_unit: AmplitudeUnit) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetAmplitudeUnit { amplitude_unit })
+            .await?
+            .into_unit()
+    }
+    pub async fn program_amplitude(
+        &self,
+        value: f64,
+        amplitude_unit: AmplitudeUnit,
+        maximum_error: f64,
+    ) -> Result<AmplitudeReading> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorProgramAmplitude {
+                value,
+                amplitude_unit,
+                maximum_error,
+            })
+            .await?
+            .into_amplitude()
+    }
+    pub async fn set_pulse_width(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetPulseWidth { seconds })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_pulse_transition(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetPulseTransition { seconds })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_ramp_symmetry(&self, percent: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetRampSymmetry { percent })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_sync_output(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetSyncOutput { enabled })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_output_inverted(&self, inverted: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetOutputInverted { inverted })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_offset(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorReadOffset)
+            .await?
+            .into_quantity()
+    }
+    pub async fn read_pulse_width(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorReadPulseWidth)
+            .await?
+            .into_quantity()
+    }
+    pub async fn read_ramp_symmetry(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorReadRampSymmetry)
+            .await?
+            .into_quantity()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
+    pub async fn read_amplitude(&self) -> Result<AmplitudeReading> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorReadAmplitude)
+            .await?
+            .into_amplitude()
+    }
+    pub async fn set_pulse_duty_cycle(&self, percent: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetPulseDutyCycle { percent })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_pulse_hold(&self, mode: PulseHoldMode) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::FunctionGeneratorSetPulseHold { mode })
+            .await?
+            .into_unit()
+    }
 }
 pub struct Oscilloscope<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> Oscilloscope<'_, E> {
@@ -1865,6 +3213,73 @@ impl<E: CatalogExecutor + ?Sized> Oscilloscope<'_, E> {
     }
     pub fn shutdown(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::Shutdown)?.into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn set_acquisition_mode(&self, mode: AcquisitionMode) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetAcquisitionMode { mode })?
+            .into_unit()
+    }
+    pub fn set_average_count(&self, count: u32) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetAverageCount { count })?
+            .into_unit()
+    }
+    pub fn set_trigger_coupling(&self, coupling: TriggerCoupling) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetTriggerCoupling { coupling })?
+            .into_unit()
+    }
+    pub fn set_channel_position(&self, channel: u32, divisions: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetChannelPosition { channel, divisions })?
+            .into_unit()
+    }
+    pub fn set_channel_bandwidth_limit(&self, channel: u32, enabled: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetChannelBandwidthLimit { channel, enabled })?
+            .into_unit()
+    }
+    pub fn set_channel_inverted(&self, channel: u32, inverted: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetChannelInverted { channel, inverted })?
+            .into_unit()
+    }
+    pub fn autoset(&self, settle_seconds: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeAutoset { settle_seconds })?
+            .into_unit()
+    }
+    pub fn wait_single(&self) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeWaitSingle)?
+            .into_unit()
+    }
+    pub fn capture_waveform(&self, channel: u32) -> Result<CalibratedWaveform> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeCaptureWaveform { channel })?
+            .into_calibrated_waveform()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
+    }
+    pub fn read_channel_position(&self, channel: u32) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeReadChannelPosition { channel })?
+            .into_quantity()
+    }
+    pub fn set_trigger_mode(&self, mode: TriggerMode) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetTriggerMode { mode })?
+            .into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -1976,6 +3391,96 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncOscilloscope<'_, E> {
             .await?
             .into_unit()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn set_acquisition_mode(&self, mode: AcquisitionMode) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetAcquisitionMode { mode })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_average_count(&self, count: u32) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetAverageCount { count })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_trigger_coupling(&self, coupling: TriggerCoupling) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetTriggerCoupling { coupling })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_channel_position(&self, channel: u32, divisions: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetChannelPosition { channel, divisions })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_channel_bandwidth_limit(&self, channel: u32, enabled: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetChannelBandwidthLimit { channel, enabled })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_channel_inverted(&self, channel: u32, inverted: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetChannelInverted { channel, inverted })
+            .await?
+            .into_unit()
+    }
+    pub async fn autoset(&self, settle_seconds: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeAutoset { settle_seconds })
+            .await?
+            .into_unit()
+    }
+    pub async fn wait_single(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeWaitSingle)
+            .await?
+            .into_unit()
+    }
+    pub async fn capture_waveform(&self, channel: u32) -> Result<CalibratedWaveform> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeCaptureWaveform { channel })
+            .await?
+            .into_calibrated_waveform()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
+    pub async fn read_channel_position(&self, channel: u32) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeReadChannelPosition { channel })
+            .await?
+            .into_quantity()
+    }
+    pub async fn set_trigger_mode(&self, mode: TriggerMode) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetTriggerMode { mode })
+            .await?
+            .into_unit()
+    }
 }
 pub struct Switch<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> Switch<'_, E> {
@@ -2022,6 +3527,33 @@ impl<E: CatalogExecutor + ?Sized> Switch<'_, E> {
         self.0
             .invoke(CatalogRequest::SwitchChannelIsClosed { channel })?
             .into_boolean()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn close_channels(&self, channels: ChannelSelection) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SwitchCloseChannels { channels })?
+            .into_unit()
+    }
+    pub fn open_channels(&self, channels: ChannelSelection) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SwitchOpenChannels { channels })?
+            .into_unit()
+    }
+    pub fn channels_are_closed(&self, channels: ChannelSelection) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::SwitchChannelsAreClosed { channels })?
+            .into_boolean()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2088,6 +3620,48 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncSwitch<'_, E> {
             .await?
             .into_boolean()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn close_channels(&self, channels: ChannelSelection) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SwitchCloseChannels { channels })
+            .await?
+            .into_unit()
+    }
+    pub async fn open_channels(&self, channels: ChannelSelection) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SwitchOpenChannels { channels })
+            .await?
+            .into_unit()
+    }
+    pub async fn channels_are_closed(&self, channels: ChannelSelection) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::SwitchChannelsAreClosed { channels })
+            .await?
+            .into_boolean()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
 }
 pub struct Counter<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> Counter<'_, E> {
@@ -2131,6 +3705,91 @@ impl<E: CatalogExecutor + ?Sized> Counter<'_, E> {
     }
     pub fn shutdown(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::Shutdown)?.into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn configure_input(
+        &self,
+        channel: u32,
+        level_volts: f64,
+        slope: EdgeSlope,
+        coupling: SignalCoupling,
+        low_pass_enabled: bool,
+        attenuation: f64,
+    ) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::CounterConfigureInput {
+                channel,
+                level_volts,
+                slope,
+                coupling,
+                low_pass_enabled,
+                attenuation,
+            })?
+            .into_unit()
+    }
+    pub fn measure_time_interval(&self, start_channel: u32, stop_channel: u32) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::CounterMeasureTimeInterval {
+                start_channel,
+                stop_channel,
+            })?
+            .into_quantity()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
+    }
+    pub fn measure_frequency_channel(&self, channel: u32, gate_seconds: f64) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::CounterMeasureFrequencyChannel {
+                channel,
+                gate_seconds,
+            })?
+            .into_quantity()
+    }
+    pub fn measure_period_channel(&self, channel: u32, gate_seconds: f64) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::CounterMeasurePeriodChannel {
+                channel,
+                gate_seconds,
+            })?
+            .into_quantity()
+    }
+    pub fn measure_pulse_width_channel(&self, channel: u32, gate_seconds: f64) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::CounterMeasurePulseWidthChannel {
+                channel,
+                gate_seconds,
+            })?
+            .into_quantity()
+    }
+    pub fn measure_duty_cycle_channel(&self, channel: u32, gate_seconds: f64) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::CounterMeasureDutyCycleChannel {
+                channel,
+                gate_seconds,
+            })?
+            .into_quantity()
+    }
+    pub fn read_totalize_channel(&self, channel: u32, reset_after: bool) -> Result<u32> {
+        self.0
+            .invoke(CatalogRequest::CounterReadTotalizeChannel {
+                channel,
+                reset_after,
+            })?
+            .into_count()
+    }
+    pub fn set_input_threshold(&self, channel: u32, volts: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::CounterSetInputThreshold { channel, volts })?
+            .into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2191,6 +3850,131 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncCounter<'_, E> {
             .await?
             .into_unit()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn configure_input(
+        &self,
+        channel: u32,
+        level_volts: f64,
+        slope: EdgeSlope,
+        coupling: SignalCoupling,
+        low_pass_enabled: bool,
+        attenuation: f64,
+    ) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::CounterConfigureInput {
+                channel,
+                level_volts,
+                slope,
+                coupling,
+                low_pass_enabled,
+                attenuation,
+            })
+            .await?
+            .into_unit()
+    }
+    pub async fn measure_time_interval(
+        &self,
+        start_channel: u32,
+        stop_channel: u32,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::CounterMeasureTimeInterval {
+                start_channel,
+                stop_channel,
+            })
+            .await?
+            .into_quantity()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
+    pub async fn measure_frequency_channel(
+        &self,
+        channel: u32,
+        gate_seconds: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::CounterMeasureFrequencyChannel {
+                channel,
+                gate_seconds,
+            })
+            .await?
+            .into_quantity()
+    }
+    pub async fn measure_period_channel(
+        &self,
+        channel: u32,
+        gate_seconds: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::CounterMeasurePeriodChannel {
+                channel,
+                gate_seconds,
+            })
+            .await?
+            .into_quantity()
+    }
+    pub async fn measure_pulse_width_channel(
+        &self,
+        channel: u32,
+        gate_seconds: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::CounterMeasurePulseWidthChannel {
+                channel,
+                gate_seconds,
+            })
+            .await?
+            .into_quantity()
+    }
+    pub async fn measure_duty_cycle_channel(
+        &self,
+        channel: u32,
+        gate_seconds: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::CounterMeasureDutyCycleChannel {
+                channel,
+                gate_seconds,
+            })
+            .await?
+            .into_quantity()
+    }
+    pub async fn read_totalize_channel(&self, channel: u32, reset_after: bool) -> Result<u32> {
+        self.0
+            .invoke_async(CatalogRequest::CounterReadTotalizeChannel {
+                channel,
+                reset_after,
+            })
+            .await?
+            .into_count()
+    }
+    pub async fn set_input_threshold(&self, channel: u32, volts: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::CounterSetInputThreshold { channel, volts })
+            .await?
+            .into_unit()
+    }
 }
 pub struct PowerMeter<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> PowerMeter<'_, E> {
@@ -2237,6 +4021,18 @@ impl<E: CatalogExecutor + ?Sized> PowerMeter<'_, E> {
     }
     pub fn shutdown(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::Shutdown)?.into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2295,6 +4091,30 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncPowerMeter<'_, E> {
     pub async fn shutdown(&self) -> Result<()> {
         self.0
             .invoke_async(CatalogRequest::Shutdown)
+            .await?
+            .into_unit()
+    }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
             .await?
             .into_unit()
     }
@@ -2371,6 +4191,88 @@ impl<E: CatalogExecutor + ?Sized> SpectrumAnalyzer<'_, E> {
     }
     pub fn shutdown(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::Shutdown)?.into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn set_start_frequency(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetStartFrequency { hz })?
+            .into_unit()
+    }
+    pub fn set_stop_frequency(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetStopFrequency { hz })?
+            .into_unit()
+    }
+    pub fn set_input_impedance(&self, ohms: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetInputImpedance { ohms })?
+            .into_unit()
+    }
+    pub fn set_vertical_scale(&self, db_per_division: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetVerticalScale { db_per_division })?
+            .into_unit()
+    }
+    pub fn set_sweep_time(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetSweepTime { seconds })?
+            .into_unit()
+    }
+    pub fn set_video_filter(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetVideoFilter { enabled })?
+            .into_unit()
+    }
+    pub fn set_input_range(&self, range: u32) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetInputRange { range })?
+            .into_unit()
+    }
+    pub fn set_tracking_offset(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetTrackingOffset { hz })?
+            .into_unit()
+    }
+    pub fn set_tracking_offset_enabled(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetTrackingOffsetEnabled { enabled })?
+            .into_unit()
+    }
+    pub fn fetch_trace(&self) -> Result<SpectrumTrace> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerFetchTrace)?
+            .into_spectrum_trace()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
+    }
+    pub fn set_frequency_range(&self, start_hz: f64, stop_hz: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetFrequencyRange { start_hz, stop_hz })?
+            .into_unit()
+    }
+    pub fn manual_point(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerManualPoint { hz })?
+            .into_unit()
+    }
+    pub fn clear_trace(&self) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerClearTrace)?
+            .into_unit()
+    }
+    pub fn clear_display(&self) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerClearDisplay)?
+            .into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2467,6 +4369,114 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncSpectrumAnalyzer<'_, E> {
             .await?
             .into_unit()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn set_start_frequency(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetStartFrequency { hz })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_stop_frequency(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetStopFrequency { hz })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_input_impedance(&self, ohms: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetInputImpedance { ohms })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_vertical_scale(&self, db_per_division: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetVerticalScale { db_per_division })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_sweep_time(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetSweepTime { seconds })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_video_filter(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetVideoFilter { enabled })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_input_range(&self, range: u32) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetInputRange { range })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_tracking_offset(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetTrackingOffset { hz })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_tracking_offset_enabled(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetTrackingOffsetEnabled { enabled })
+            .await?
+            .into_unit()
+    }
+    pub async fn fetch_trace(&self) -> Result<SpectrumTrace> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerFetchTrace)
+            .await?
+            .into_spectrum_trace()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
+    pub async fn set_frequency_range(&self, start_hz: f64, stop_hz: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetFrequencyRange { start_hz, stop_hz })
+            .await?
+            .into_unit()
+    }
+    pub async fn manual_point(&self, hz: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerManualPoint { hz })
+            .await?
+            .into_unit()
+    }
+    pub async fn clear_trace(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerClearTrace)
+            .await?
+            .into_unit()
+    }
+    pub async fn clear_display(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerClearDisplay)
+            .await?
+            .into_unit()
+    }
 }
 pub struct DataAcquisition<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> DataAcquisition<'_, E> {
@@ -2485,6 +4495,18 @@ impl<E: CatalogExecutor + ?Sized> DataAcquisition<'_, E> {
         self.0
             .invoke(CatalogRequest::DataAcquisitionMeasureVoltageDc { channel, range })?
             .into_quantity()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2514,6 +4536,30 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncDataAcquisition<'_, E> {
             .invoke_async(CatalogRequest::DataAcquisitionMeasureVoltageDc { channel, range })
             .await?
             .into_quantity()
+    }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
     }
 }
 pub struct RfSignalGenerator<'a, E: ?Sized>(pub &'a E);
@@ -2546,6 +4592,18 @@ impl<E: CatalogExecutor + ?Sized> RfSignalGenerator<'_, E> {
         self.0
             .invoke(CatalogRequest::RfSignalGeneratorOutputStateQuery)?
             .into_boolean()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2591,6 +4649,30 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncRfSignalGenerator<'_, E> {
             .await?
             .into_boolean()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
 }
 pub struct RfReceiver<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> RfReceiver<'_, E> {
@@ -2614,6 +4696,18 @@ impl<E: CatalogExecutor + ?Sized> RfReceiver<'_, E> {
         self.0
             .invoke(CatalogRequest::RfReceiverMeasurePower)?
             .into_quantity()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2650,6 +4744,30 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncRfReceiver<'_, E> {
             .await?
             .into_quantity()
     }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
 }
 pub struct DigitalIo<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> DigitalIo<'_, E> {
@@ -2673,6 +4791,62 @@ impl<E: CatalogExecutor + ?Sized> DigitalIo<'_, E> {
         self.0
             .invoke(CatalogRequest::DigitalIoWriteByte { port, value })?
             .into_unit()
+    }
+    pub fn clear_status(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::ClearStatus)?.into_unit()
+    }
+    pub fn device_clear(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::DeviceClear)?.into_unit()
+    }
+    pub fn abort(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::Abort)?.into_unit()
+    }
+    pub fn set_clock_frequency(&self, module: u32, hz: f64) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::DigitalIoSetClockFrequency { module, hz })?
+            .into_quantity()
+    }
+    pub fn read_clock_frequency(&self, module: u32) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::DigitalIoReadClockFrequency { module })?
+            .into_quantity()
+    }
+    pub fn set_clock_level(&self, module: u32, volts: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DigitalIoSetClockLevel { module, volts })?
+            .into_unit()
+    }
+    pub fn read_clock_level(&self, module: u32) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::DigitalIoReadClockLevel { module })?
+            .into_quantity()
+    }
+    pub fn set_clock_enabled(&self, module: u32, enabled: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DigitalIoSetClockEnabled { module, enabled })?
+            .into_unit()
+    }
+    pub fn read_clock_enabled(&self, module: u32) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::DigitalIoReadClockEnabled { module })?
+            .into_boolean()
+    }
+    pub fn abort_and_reset(&self) -> Result<()> {
+        self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
+    }
+    pub fn program_clock_frequency(
+        &self,
+        module: u32,
+        hz: f64,
+        maximum_error: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::DigitalIoProgramClockFrequency {
+                module,
+                hz,
+                maximum_error,
+            })?
+            .into_quantity()
     }
 }
 #[cfg(feature = "async")]
@@ -2708,6 +4882,81 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncDigitalIo<'_, E> {
             .invoke_async(CatalogRequest::DigitalIoWriteByte { port, value })
             .await?
             .into_unit()
+    }
+    pub async fn clear_status(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::ClearStatus)
+            .await?
+            .into_unit()
+    }
+    pub async fn device_clear(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DeviceClear)
+            .await?
+            .into_unit()
+    }
+    pub async fn abort(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::Abort)
+            .await?
+            .into_unit()
+    }
+    pub async fn set_clock_frequency(&self, module: u32, hz: f64) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::DigitalIoSetClockFrequency { module, hz })
+            .await?
+            .into_quantity()
+    }
+    pub async fn read_clock_frequency(&self, module: u32) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::DigitalIoReadClockFrequency { module })
+            .await?
+            .into_quantity()
+    }
+    pub async fn set_clock_level(&self, module: u32, volts: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DigitalIoSetClockLevel { module, volts })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_clock_level(&self, module: u32) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::DigitalIoReadClockLevel { module })
+            .await?
+            .into_quantity()
+    }
+    pub async fn set_clock_enabled(&self, module: u32, enabled: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DigitalIoSetClockEnabled { module, enabled })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_clock_enabled(&self, module: u32) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::DigitalIoReadClockEnabled { module })
+            .await?
+            .into_boolean()
+    }
+    pub async fn abort_and_reset(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
+    pub async fn program_clock_frequency(
+        &self,
+        module: u32,
+        hz: f64,
+        maximum_error: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::DigitalIoProgramClockFrequency {
+                module,
+                hz,
+                maximum_error,
+            })
+            .await?
+            .into_quantity()
     }
 }
 impl CatalogOperation {
@@ -3702,6 +5951,763 @@ impl CatalogOperation {
                 result: ReplyKind::Unit,
                 unit: Unit::Unknown,
             },
+            Self::ClearStatus => OperationMetadata {
+                kind: "Common",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DeviceClear => OperationMetadata {
+                kind: "Common",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::Abort => OperationMetadata {
+                kind: "Common",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmConfigureVoltageDcIntegration => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "range",
+                        kind: ParameterKind::OptionalNumber,
+                        constraint: "positive",
+                    },
+                    ParameterSpec {
+                        name: "nplc",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmConfigureVoltageAcBandwidth => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "range",
+                        kind: ParameterKind::OptionalNumber,
+                        constraint: "positive",
+                    },
+                    ParameterSpec {
+                        name: "minimum_bandwidth_hz",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmArmImmediate => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![ParameterSpec {
+                    name: "continuous",
+                    kind: ParameterKind::Boolean,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmReadNplc => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::PowerLineCycle,
+            },
+            Self::DmmReadAcBandwidth => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Hertz,
+            },
+            Self::FunctionGeneratorSetAmplitudeUnit => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "amplitude_unit",
+                    kind: ParameterKind::AmplitudeUnit,
+                    constraint: "enum",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorProgramAmplitude => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "value",
+                        kind: ParameterKind::Number,
+                        constraint: "finite",
+                    },
+                    ParameterSpec {
+                        name: "amplitude_unit",
+                        kind: ParameterKind::AmplitudeUnit,
+                        constraint: "enum",
+                    },
+                    ParameterSpec {
+                        name: "maximum_error",
+                        kind: ParameterKind::Number,
+                        constraint: "nonnegative",
+                    },
+                ],
+                result: ReplyKind::Amplitude,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorSetPulseWidth => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "seconds",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorSetPulseTransition => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "seconds",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorSetRampSymmetry => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "percent",
+                    kind: ParameterKind::Number,
+                    constraint: "percent",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorSetSyncOutput => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "enabled",
+                    kind: ParameterKind::Boolean,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorSetOutputInverted => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "inverted",
+                    kind: ParameterKind::Boolean,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorReadOffset => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Volt,
+            },
+            Self::FunctionGeneratorReadPulseWidth => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::FunctionGeneratorReadRampSymmetry => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Percent,
+            },
+            Self::CounterConfigureInput => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "level_volts",
+                        kind: ParameterKind::Number,
+                        constraint: "finite",
+                    },
+                    ParameterSpec {
+                        name: "slope",
+                        kind: ParameterKind::EdgeSlope,
+                        constraint: "enum",
+                    },
+                    ParameterSpec {
+                        name: "coupling",
+                        kind: ParameterKind::SignalCoupling,
+                        constraint: "enum",
+                    },
+                    ParameterSpec {
+                        name: "low_pass_enabled",
+                        kind: ParameterKind::Boolean,
+                        constraint: "none",
+                    },
+                    ParameterSpec {
+                        name: "attenuation",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::CounterMeasureTimeInterval => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "start_channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "stop_channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::SwitchCloseChannels => OperationMetadata {
+                kind: "Switch",
+                parameters: vec![ParameterSpec {
+                    name: "channels",
+                    kind: ParameterKind::ChannelSelection,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SwitchOpenChannels => OperationMetadata {
+                kind: "Switch",
+                parameters: vec![ParameterSpec {
+                    name: "channels",
+                    kind: ParameterKind::ChannelSelection,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SwitchChannelsAreClosed => OperationMetadata {
+                kind: "Switch",
+                parameters: vec![ParameterSpec {
+                    name: "channels",
+                    kind: ParameterKind::ChannelSelection,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::DigitalIoSetClockFrequency => OperationMetadata {
+                kind: "DigitalIo",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "module",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "hz",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Hertz,
+            },
+            Self::DigitalIoReadClockFrequency => OperationMetadata {
+                kind: "DigitalIo",
+                parameters: vec![ParameterSpec {
+                    name: "module",
+                    kind: ParameterKind::Channel,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::Quantity,
+                unit: Unit::Hertz,
+            },
+            Self::DigitalIoSetClockLevel => OperationMetadata {
+                kind: "DigitalIo",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "module",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "volts",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DigitalIoReadClockLevel => OperationMetadata {
+                kind: "DigitalIo",
+                parameters: vec![ParameterSpec {
+                    name: "module",
+                    kind: ParameterKind::Channel,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::Quantity,
+                unit: Unit::Volt,
+            },
+            Self::DigitalIoSetClockEnabled => OperationMetadata {
+                kind: "DigitalIo",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "module",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "enabled",
+                        kind: ParameterKind::Boolean,
+                        constraint: "none",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DigitalIoReadClockEnabled => OperationMetadata {
+                kind: "DigitalIo",
+                parameters: vec![ParameterSpec {
+                    name: "module",
+                    kind: ParameterKind::Channel,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetAcquisitionMode => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "mode",
+                    kind: ParameterKind::AcquisitionMode,
+                    constraint: "enum",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetAverageCount => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "count",
+                    kind: ParameterKind::Count,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetTriggerCoupling => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "coupling",
+                    kind: ParameterKind::TriggerCoupling,
+                    constraint: "enum",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetChannelPosition => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "divisions",
+                        kind: ParameterKind::Number,
+                        constraint: "finite",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetChannelBandwidthLimit => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "enabled",
+                        kind: ParameterKind::Boolean,
+                        constraint: "none",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetChannelInverted => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "inverted",
+                        kind: ParameterKind::Boolean,
+                        constraint: "none",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeAutoset => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "settle_seconds",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeWaitSingle => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeCaptureWaveform => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "channel",
+                    kind: ParameterKind::Channel,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::CalibratedWaveform,
+                unit: Unit::Volt,
+            },
+            Self::SpectrumAnalyzerSetStartFrequency => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "hz",
+                    kind: ParameterKind::Number,
+                    constraint: "nonnegative",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetStopFrequency => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "hz",
+                    kind: ParameterKind::Number,
+                    constraint: "nonnegative",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetInputImpedance => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "ohms",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetVerticalScale => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "db_per_division",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetSweepTime => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "seconds",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetVideoFilter => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "enabled",
+                    kind: ParameterKind::Boolean,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetInputRange => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "range",
+                    kind: ParameterKind::Count,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetTrackingOffset => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "hz",
+                    kind: ParameterKind::Number,
+                    constraint: "finite",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetTrackingOffsetEnabled => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "enabled",
+                    kind: ParameterKind::Boolean,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerFetchTrace => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![],
+                result: ReplyKind::SpectrumTrace,
+                unit: Unit::Dbm,
+            },
+            Self::AbortAndReset => OperationMetadata {
+                kind: "Common",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorReadAmplitude => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![],
+                result: ReplyKind::Amplitude,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorSetPulseDutyCycle => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "percent",
+                    kind: ParameterKind::Number,
+                    constraint: "percent",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::FunctionGeneratorSetPulseHold => OperationMetadata {
+                kind: "FunctionGenerator",
+                parameters: vec![ParameterSpec {
+                    name: "mode",
+                    kind: ParameterKind::PulseHoldMode,
+                    constraint: "enum",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::CounterMeasureFrequencyChannel => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "gate_seconds",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Hertz,
+            },
+            Self::CounterMeasurePeriodChannel => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "gate_seconds",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::CounterMeasurePulseWidthChannel => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "gate_seconds",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::CounterMeasureDutyCycleChannel => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "gate_seconds",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Percent,
+            },
+            Self::CounterReadTotalizeChannel => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "reset_after",
+                        kind: ParameterKind::Boolean,
+                        constraint: "none",
+                    },
+                ],
+                result: ReplyKind::Count,
+                unit: Unit::Count,
+            },
+            Self::CounterSetInputThreshold => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "volts",
+                        kind: ParameterKind::Number,
+                        constraint: "nonnegative",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetFrequencyRange => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "start_hz",
+                        kind: ParameterKind::Number,
+                        constraint: "nonnegative",
+                    },
+                    ParameterSpec {
+                        name: "stop_hz",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerManualPoint => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "hz",
+                    kind: ParameterKind::Number,
+                    constraint: "nonnegative",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerClearTrace => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerClearDisplay => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeReadChannelPosition => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "channel",
+                    kind: ParameterKind::Channel,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::Quantity,
+                unit: Unit::Division,
+            },
+            Self::OscilloscopeSetTriggerMode => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "mode",
+                    kind: ParameterKind::TriggerMode,
+                    constraint: "enum",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DigitalIoProgramClockFrequency => OperationMetadata {
+                kind: "DigitalIo",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "module",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "hz",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                    ParameterSpec {
+                        name: "maximum_error",
+                        kind: ParameterKind::Number,
+                        constraint: "nonnegative",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Hertz,
+            },
         }
     }
 }
@@ -3712,6 +6718,19 @@ impl ParameterKind {
             Self::Waveform => Some(&["Sine", "Square", "Ramp", "Pulse", "Noise", "Dc"]),
             Self::PowerUnit => Some(&["Watt", "Dbm"]),
             Self::SenseMode => Some(&["Internal", "External"]),
+            Self::AmplitudeUnit => Some(&["Vpp", "Vrms", "Dbm"]),
+            Self::SignalCoupling => Some(&["Ac", "Dc"]),
+            Self::EdgeSlope => Some(&["Positive", "Negative"]),
+            Self::AcquisitionMode => Some(&["Sample", "PeakDetect", "Average"]),
+            Self::TriggerCoupling => Some(&[
+                "Ac",
+                "Dc",
+                "HighFrequencyReject",
+                "LowFrequencyReject",
+                "NoiseReject",
+            ]),
+            Self::PulseHoldMode => Some(&["Width", "DutyCycle"]),
+            Self::TriggerMode => Some(&["Auto", "Normal"]),
             _ => None,
         }
     }

@@ -76,10 +76,10 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
         try
         {
             _state.Check(); ct.ThrowIfCancellationRequested();
-            if (RecoveryRequired) throw Error(DriverErrorKind.SessionNeedsRecovery, "Recovery required.");
+            if (RecoveryRequired && !DeviceHandle.ExplicitRecovery(operation)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Recovery required.");
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, "Operation unavailable.");
             owner = new(this, Context.Value); Context.Value = owner; Volatile.Write(ref _state.Active, 1);
-            try { return await action(_backend!, ct).ConfigureAwait(false); }
+            try { var result=await action(_backend!, ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();if(DeviceHandle.ExplicitRecovery(operation))Volatile.Write(ref _state.Recovery,0);return result; }
             catch (Exception e) { if (AsyncControl.Uncertain(e)) Volatile.Write(ref _state.Recovery, 1); throw; }
         }
         finally { if (owner is not null) { Volatile.Write(ref owner.Active, false); Context.Value = owner.Previous; } Volatile.Write(ref _state.Active, 0); _gate.Release(); }

@@ -9,7 +9,7 @@ public enum DriverErrorKind
     InvalidArgument, DuplicateDriver, IncompatibleContract, DriverNotFound,
     AmbiguousDriver, UnsupportedOperation, UnsupportedExecutionMode,
     DriverContractViolation, Transport, Timeout, Parse, Device,
-    SessionNeedsRecovery, SessionClosing, SessionClosed, Shutdown,
+    SessionNeedsRecovery, SessionClosing, SessionClosed, Shutdown, Cancelled, CancelledBeforeDispatch,
 }
 
 public sealed class DriverException(DriverErrorKind kind, string message, Exception? inner = null)

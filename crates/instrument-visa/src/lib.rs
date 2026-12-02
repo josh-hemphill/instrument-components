@@ -27,3 +27,6 @@ pub use async_session_opener::VisaAsyncSessionOpener;
 pub use async_transport::VisaAsyncTransport;
 #[cfg(feature = "tokio")]
 pub use visa_rs::InstrumentTokioAdapter;
+
+#[cfg(feature = "driver-sdk")]
+pub mod message_connector;

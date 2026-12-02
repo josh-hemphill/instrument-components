@@ -27,6 +27,8 @@ pub enum ErrorKind {
     SessionClosing,
     SessionClosed,
     Shutdown,
+    Cancelled,
+    CancelledBeforeDispatch,
 }
 
 /// Protocol-neutral failure. Provider diagnostics may add context to the message.

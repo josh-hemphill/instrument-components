@@ -114,7 +114,9 @@ impl Control {
 fn uncertain(e: &DriverError) -> bool {
     !matches!(
         e.kind,
-        ErrorKind::InvalidArgument | ErrorKind::UnsupportedOperation
+        ErrorKind::InvalidArgument
+            | ErrorKind::UnsupportedOperation
+            | ErrorKind::CancelledBeforeDispatch
     )
 }
 fn validate_support(

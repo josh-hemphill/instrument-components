@@ -1,14 +1,21 @@
 [package]
+rust-version = "1.85"
 name = "instrument-scpi"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 description = "Explicit-profile SCPI implementation for vendor-neutral Instrument Components contracts"
 repository = "https://github.com/josh-hemphill/instrument-components"
 
 [dependencies]
-instrument-api = { path = "../instrument-api", version = "=0.3.0-alpha.1" }
+instrument-api = { path = "../instrument-api", version = "=0.4.0-alpha.1" }
+
+futures-timer = { version = "3", optional = true }
 
 [features]
 default = []
-async = ["instrument-api/async"]
+async = ["instrument-api/async", "dep:futures-timer"]
+
+[dev-dependencies]
+tokio = { version="1", features=["rt-multi-thread","macros","sync","time"] }
+instrument-runtime = { path="../instrument-runtime",version="=0.4.0-alpha.1",features=["async"] }

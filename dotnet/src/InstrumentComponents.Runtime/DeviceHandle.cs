@@ -51,13 +51,13 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         try
         {
             CheckLifecycle();
-            if (_needsRecovery) throw Error(DriverErrorKind.SessionNeedsRecovery, "Provider recovery required.");
+            if (_needsRecovery && !ExplicitRecovery(operation)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Provider recovery required.");
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, operation.ToString());
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
-            try { return action(_backend!); }
+            try { var result=action(_backend!);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
             catch (Exception ex)
             {
-                if (ex is not DriverException { Kind: DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation }) _needsRecovery = true;
+                if (ex is not DriverException { Kind: DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation or DriverErrorKind.CancelledBeforeDispatch }) _needsRecovery = true;
                 throw;
             }
             finally { Volatile.Write(ref _operationThread, 0); }
@@ -65,6 +65,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         finally { Monitor.Exit(_gate); }
     }
 
+    internal static bool ExplicitRecovery(Operation operation)=>operation is Operation.CatalogDeviceClear or Operation.CatalogAbortAndReset;
     public Drivers.Catalog.CatalogReply Invoke(Drivers.Catalog.CatalogRequest request) {
         request.Validate(); return Run(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), b => {
             var reply = Capability(b.Catalog).Invoke(request); reply = reply.OwnedCopy(); reply.Validate(request); return reply;

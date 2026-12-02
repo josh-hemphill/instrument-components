@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Qualify standard core/VISA/OpenTAP package archives from explicit SDK feeds.
 
-Rust VISA is compile checked without loading a VISA provider. OpenTAP and its
+Rust VISA defaults and Tokio are compile checked; the driver-SDK adapter executes with a private static ABI shim and static IVI Native AOT doubles. OpenTAP and its
 VISA host are managed software; their package-only mock plan has no AOT claim.
 No external device repository or physical instrument is used by this gate.
 """
@@ -194,7 +194,7 @@ def main():
     shutil.copy2(root / 'dotnet/README.md', staged_dotnet / 'README.md')
     shutil.copy2(root / 'dotnet/DriverSdk.Package.targets', staged_dotnet / 'DriverSdk.Package.targets')
     expected_dependencies = {
-        'InstrumentComponents.Visa': {'InstrumentComponents': '[' + VERSION + ']', 'IviFoundation.Visa': '8.0.2'},
+        'InstrumentComponents.Visa': {'InstrumentComponents': '[' + VERSION + ']', 'InstrumentComponents.Scpi': '[' + VERSION + ']', 'IviFoundation.Visa': '8.0.2'},
         'InstrumentComponents.OpenTap': {'InstrumentComponents': '[' + VERSION + ']', 'OpenTAP': '9.32.2'},
         'InstrumentComponents.OpenTap.Visa': {'InstrumentComponents.Scpi': '[' + VERSION + ']', 'InstrumentComponents.OpenTap': '[' + VERSION + ']', 'InstrumentComponents.Visa': '[' + VERSION + ']'},
     }
@@ -213,6 +213,7 @@ def main():
                 raise ValueError('Packaged README differs from source')
         shutil.copy2(archive, packages / archive.name)
         records.append(dict(package=name, ecosystem='NuGet', file=archive.name, sha256=sha(archive), dependencies=deps, members=z.namelist()))
+    run('visa-sdk-packed-provider', [os.sys.executable, ROOT/'tools/validate-visa-driver-sdk.py', '--mode', 'packed', '--framework', args.framework, '--output', out/'visa-sdk-provider', '--nuget-config', feed['nugetConfig']])
     if args.public_registry:
         for key, name in [('NUGET_PACKAGES', 'public-nuget-cache'), ('NUGET_HTTP_CACHE_PATH', 'public-nuget-http'), ('DOTNET_CLI_HOME', 'public-dotnet-home')]:
             path = out / name

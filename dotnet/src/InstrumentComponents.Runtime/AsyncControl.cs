@@ -53,7 +53,7 @@ internal sealed class AsyncControl
         await wait.WaitAsync(ct).ConfigureAwait(false);
         if (shutdown && !requested) throw Error(DriverErrorKind.Shutdown, "First close did not request shutdown.");
     }
-    internal static bool Uncertain(Exception e) => e is not DriverException { Kind: DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation };
+    internal static bool Uncertain(Exception e) => e is not DriverException { Kind: DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation or DriverErrorKind.CancelledBeforeDispatch };
     internal static void ValidateRange(double? range)
     { if (range.HasValue && (!double.IsFinite(range.Value) || range.Value <= 0)) throw Error(DriverErrorKind.InvalidArgument, "Invalid range."); }
     internal static void ValidateVoltage(uint channel, double volts)

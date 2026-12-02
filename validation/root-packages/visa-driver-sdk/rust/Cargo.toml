@@ -1,0 +1,10 @@
+[package]
+name="visa-driver-sdk-proof"
+version="0.0.0"
+edition="2021"
+publish=false
+[workspace]
+[dependencies]
+instrument-visa={version="=0.4.0-alpha.1",features=["driver-sdk"]}
+instrument-scpi="=0.4.0-alpha.1"
+instrument-api="=0.4.0-alpha.1"
