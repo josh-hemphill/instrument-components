@@ -186,6 +186,16 @@ impl Profile {
                 return Err(invalid("addressed clear requires a procedural backend"));
             }
             let metadata = plan.operation.metadata();
+            if (metadata.result == ReplyKind::Count
+                && plan.operation != CatalogOperation::DcPowerSupplyChannelCount)
+                || matches!(
+                    plan.operation,
+                    CatalogOperation::OscilloscopeWaitSingle | CatalogOperation::DmmArmImmediate
+                )
+            {
+                return Err(invalid("operation requires a procedural backend"));
+            }
+
             if indexed.contains_key(&plan.operation) || plan.steps.len() > 32 {
                 return Err(invalid("duplicate operation or excessive plan length"));
             }

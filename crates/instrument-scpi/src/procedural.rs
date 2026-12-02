@@ -330,6 +330,18 @@ impl<E: Engine> CatalogBackend for Device<E> {
                 ));
             }
             let steps = self.engine.prepare(&request)?;
+            if (recovery
+                || matches!(
+                    request,
+                    CatalogRequest::DeviceClear | CatalogRequest::AbortAndReset
+                ))
+                && !matches!(steps.first(), Some(Step::DeviceClear))
+            {
+                return Err(error(
+                    ErrorKind::DriverContractViolation,
+                    "recovery requires an unconditional first addressed clear",
+                ));
+            }
             preflight(&steps, self.io.capabilities())?;
             let mut transaction = self.io.begin_transaction(recovery)?;
             let context = transaction.as_ref().and_then(|t| t.context());
@@ -596,6 +608,18 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                 ));
             }
             let steps = self.engine.prepare(&request)?;
+            if (recovery
+                || matches!(
+                    request,
+                    CatalogRequest::DeviceClear | CatalogRequest::AbortAndReset
+                ))
+                && !matches!(steps.first(), Some(Step::DeviceClear))
+            {
+                return Err(error(
+                    ErrorKind::DriverContractViolation,
+                    "recovery requires an unconditional first addressed clear",
+                ));
+            }
             preflight(&steps, self.io.capabilities())?;
             let mut transaction = self.io.begin_transaction(recovery).await?;
             let context = transaction.as_ref().and_then(|t| t.context());

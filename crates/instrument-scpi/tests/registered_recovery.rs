@@ -323,3 +323,106 @@ async fn explicit_recovery_admission_and_failed_clear_preserve_fault_in_all_fron
     }
     Ok(())
 }
+
+#[derive(Clone, Copy)]
+enum FalseClear {
+    Text,
+    Empty,
+    Conditional,
+    Late,
+}
+struct FalseRecovery(FalseClear);
+impl Engine for FalseRecovery {
+    type Check = ();
+    fn operations(&self) -> BTreeSet<Operation> {
+        [
+            CatalogOperation::SwitchOpenAll,
+            CatalogOperation::DeviceClear,
+            CatalogOperation::AbortAndReset,
+        ]
+        .into_iter()
+        .map(Operation::Catalog)
+        .collect()
+    }
+    fn prepare(&self, r: &CatalogRequest) -> Result<Vec<Step<()>>> {
+        if matches!(r, CatalogRequest::SwitchOpenAll) {
+            return Ok(vec![Step::Query("fail".into(), ())]);
+        }
+        Ok(match self.0 {
+            FalseClear::Text => vec![Step::Write("*CLS".into())],
+            FalseClear::Empty => vec![],
+            FalseClear::Conditional => vec![Step::When {
+                condition: (),
+                step: Box::new(Step::DeviceClear),
+            }],
+            FalseClear::Late => vec![Step::Write("reset".into()), Step::DeviceClear],
+        })
+    }
+    fn should_run(&self, _: &()) -> Result<bool> {
+        Ok(false)
+    }
+    fn decode(&self, _: (), _: &str) -> Result<Option<CatalogReply>> {
+        Ok(None)
+    }
+}
+#[tokio::test]
+async fn false_or_skippable_procedural_clear_never_recovers_uncoordinated_io() -> Result<()> {
+    for plan in [
+        FalseClear::Text,
+        FalseClear::Empty,
+        FalseClear::Conditional,
+        FalseClear::Late,
+    ] {
+        for request in [CatalogRequest::DeviceClear, CatalogRequest::AbortAndReset] {
+            let state = Arc::new(State::default());
+            state.fail_read.store(true, Ordering::SeqCst);
+            let mut d = procedural::Device::new(
+                FalseRecovery(plan),
+                Box::new(Io(state.clone())),
+                ConnectionOwnership::Owned,
+            );
+            assert_eq!(
+                d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err().kind,
+                ErrorKind::Transport
+            );
+            assert_eq!(
+                d.invoke(request.clone()).unwrap_err().kind,
+                ErrorKind::DriverContractViolation
+            );
+            assert_eq!(
+                d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err().kind,
+                ErrorKind::SessionNeedsRecovery
+            );
+            d.close()?;
+            assert_eq!(*state.events.lock().unwrap(), vec!["fail", "close"]);
+            let state = Arc::new(State::default());
+            state.fail_read.store(true, Ordering::SeqCst);
+            let mut d = procedural::AsyncDevice::new(
+                FalseRecovery(plan),
+                Box::new(Io(state.clone())),
+                ConnectionOwnership::Owned,
+            );
+            assert_eq!(
+                d.invoke_async(CatalogRequest::SwitchOpenAll)
+                    .await
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::Transport
+            );
+            assert_eq!(
+                d.invoke_async(request).await.unwrap_err().kind,
+                ErrorKind::DriverContractViolation
+            );
+            assert_eq!(
+                d.invoke_async(CatalogRequest::SwitchOpenAll)
+                    .await
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::SessionNeedsRecovery
+            );
+            d.close()?;
+            assert_eq!(*state.events.lock().unwrap(), vec!["fail", "close"]);
+        }
+    }
+    Ok(())
+}

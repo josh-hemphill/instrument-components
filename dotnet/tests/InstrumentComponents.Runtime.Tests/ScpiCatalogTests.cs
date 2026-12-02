@@ -17,6 +17,14 @@ public sealed class ScpiCatalogTests
             Assert.Equal(DriverErrorKind.DriverContractViolation,Assert.Throws<DriverException>(()=>new ScpiProfile("synthetic.false-recovery",null,null,[plan])).Kind);
         }
     }
+    [Fact]
+    public void StaticPlansCannotFabricateCountsOrOwnedAcquisitionState()
+    {
+        foreach(var (op,command,key) in new[]{(CatalogOperation.DigitalIoReadByte,"READ {port}",(string?)null),(CatalogOperation.CounterReadTotalizeChannel,"READ {channel},{reset_after}","reset_after"),(CatalogOperation.OscilloscopeWaitSingle,"WAIT",null),(CatalogOperation.DmmArmImmediate,"ARM {continuous}","continuous")}){
+            var tokens=new Dictionary<string,IReadOnlyDictionary<string,string>>();if(key is not null)tokens[key]=new Dictionary<string,string>{{"true","ON"},{"false","OFF"}};
+            Assert.Equal(DriverErrorKind.DriverContractViolation,Assert.Throws<DriverException>(()=>new ScpiProfile("synthetic.false-value",[1],[],[new(op,[new(command)],Tokens:tokens)])).Kind);
+        }
+    }
     private static DeviceCandidate Candidate => new(new("scpi", "fixture"), new());
     [Fact]
     public async Task AllTypedOperationsAgreeAcrossFourFrontends()

@@ -79,7 +79,7 @@ public sealed class MessageDevice(IMessageEngine engine,IMessageIo io,Connection
         if(!_healthy&&!recovery)throw Policy.Error(DriverErrorKind.SessionNeedsRecovery,"Explicit addressed recovery required");
         request.Validate();
         if(!Operations.Contains(request.Operation.Runtime()))throw Policy.Error(DriverErrorKind.UnsupportedOperation,"Operation unavailable on selected host/device");
-        var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();Policy.Preflight(steps,io.Capabilities);
+        var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();if((recovery||request is DeviceClearRequest or AbortAndResetRequest)&&(steps.Length==0||steps[0] is not {Action:MessageAction.DeviceClear,When:null}))throw Policy.Error(DriverErrorKind.DriverContractViolation,"Recovery requires an unconditional first addressed clear");Policy.Preflight(steps,io.Capabilities);
         using var transaction=io.BeginTransaction(recovery);using var invocation=transaction?.Enter();
         var mutated=false;
         CatalogReply? Guard(Func<CatalogReply?> decode){try{return decode();}catch(DriverException e) when(!mutated&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){transaction?.Complete();_healthy=true;throw;}}
@@ -128,7 +128,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         if(!_healthy&&!recovery)throw Policy.Error(DriverErrorKind.SessionNeedsRecovery,"Explicit addressed recovery required");
         request.Validate();
         if(!Operations.Contains(request.Operation.Runtime()))throw Policy.Error(DriverErrorKind.UnsupportedOperation,"Operation unavailable on selected host/device");
-        var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();Policy.Preflight(steps,io.Capabilities);
+        var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();if((recovery||request is DeviceClearRequest or AbortAndResetRequest)&&(steps.Length==0||steps[0] is not {Action:MessageAction.DeviceClear,When:null}))throw Policy.Error(DriverErrorKind.DriverContractViolation,"Recovery requires an unconditional first addressed clear");Policy.Preflight(steps,io.Capabilities);
         using var transaction=await io.BeginTransactionAsync(recovery,cancellationToken).ConfigureAwait(false);using var invocation=transaction?.Enter();
         var mutated=false;
         CatalogReply? Guard(Func<CatalogReply?> decode){cancellationToken.ThrowIfCancellationRequested();try{return decode();}catch(DriverException e) when(!mutated&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){cancellationToken.ThrowIfCancellationRequested();transaction?.Complete();_healthy=true;throw;}}

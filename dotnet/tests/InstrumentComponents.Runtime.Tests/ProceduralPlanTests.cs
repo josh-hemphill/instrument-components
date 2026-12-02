@@ -6,6 +6,19 @@ using InstrumentComponents.TestKit;
 namespace InstrumentComponents.Runtime.Tests;
 public sealed class ProceduralPlanTests
 {
+    private sealed class FalseRecovery(IReadOnlyList<MessageStep> clear):IMessageEngine {
+        public IReadOnlySet<Operation> Operations=>new HashSet<Operation>{Operation.CatalogSwitchOpenAll,Operation.CatalogDeviceClear,Operation.CatalogAbortAndReset};
+        public IReadOnlyList<MessageStep> Prepare(CatalogRequest r)=>r is SwitchOpenAllRequest?[new("fail?",_=>null)]:clear;
+    }
+    [Theory][InlineData(false)][InlineData(true)]
+    public async Task FalseOrSkippableClearCannotRecoverUncoordinatedSession(bool native){
+        foreach(var clear in new IReadOnlyList<MessageStep>[] {[],[new("*CLS")],[new("",Action:MessageAction.DeviceClear,When:()=>false)],[new("reset"),new("",Action:MessageAction.DeviceClear)]})
+        foreach(var recovery in new CatalogRequest[]{new DeviceClearRequest(),new AbortAndResetRequest()}){
+            var script=new Script([new ScriptStep("query","fail?",Failure:DriverErrorKind.Transport),ScriptStep.Close()],new(256,AddressedClear:true));var engine=new FalseRecovery(clear);
+            if(native){var d=new AsyncMessageDevice(engine,await script.OpenAsync(Context),ConnectionOwnership.Owned);Assert.Equal(DriverErrorKind.Transport,(await Assert.ThrowsAsync<DriverException>(()=>d.InvokeAsync(new SwitchOpenAllRequest()).AsTask())).Kind);Assert.Equal(DriverErrorKind.DriverContractViolation,(await Assert.ThrowsAsync<DriverException>(()=>d.InvokeAsync(recovery).AsTask())).Kind);Assert.Equal(DriverErrorKind.SessionNeedsRecovery,(await Assert.ThrowsAsync<DriverException>(()=>d.InvokeAsync(new SwitchOpenAllRequest()).AsTask())).Kind);d.Dispose();}
+            else{var d=new MessageDevice(engine,script.Open(Context),ConnectionOwnership.Owned);Assert.Equal(DriverErrorKind.Transport,Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest())).Kind);Assert.Equal(DriverErrorKind.DriverContractViolation,Assert.Throws<DriverException>(()=>d.Invoke(recovery)).Kind);Assert.Equal(DriverErrorKind.SessionNeedsRecovery,Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest())).Kind);d.Dispose();}script.AssertComplete();
+        }
+    }
     private sealed class Plan(IReadOnlyList<MessageStep> steps):IMessageEngine {
         public IReadOnlySet<Operation> Operations=>new HashSet<Operation>{Operation.CatalogSwitchOpenAll};
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)=>steps;

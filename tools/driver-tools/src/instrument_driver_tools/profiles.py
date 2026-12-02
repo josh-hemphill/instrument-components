@@ -46,6 +46,7 @@ def validate(data, schema_path=None):
         plans = {}
         for plan in profile['plans']:
             name = plan['operation']; op = metadata[name]
+            if (op['result']=='count' and name!='DcPowerSupplyChannelCount') or name in ('OscilloscopeWaitSingle','DmmArmImmediate'):raise ValueError('Operation requires a procedural backend')
             if name in ('DeviceClear', 'AbortAndReset'):raise ValueError('Addressed clear requires a procedural backend')
             if name in plans:
                 raise ValueError('Duplicate operation')

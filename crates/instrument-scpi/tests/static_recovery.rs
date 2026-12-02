@@ -34,3 +34,47 @@ fn text_plans_cannot_claim_addressed_recovery() {
         }
     }
 }
+
+#[test]
+fn static_plans_cannot_fabricate_counts_or_owned_acquisition_state() {
+    for (op, command, semantic) in [
+        (CatalogOperation::DigitalIoReadByte, "READ {port}", None),
+        (
+            CatalogOperation::CounterReadTotalizeChannel,
+            "READ {channel},{reset_after}",
+            Some("reset_after"),
+        ),
+        (CatalogOperation::OscilloscopeWaitSingle, "WAIT", None),
+        (
+            CatalogOperation::DmmArmImmediate,
+            "ARM {continuous}",
+            Some("continuous"),
+        ),
+    ] {
+        let mut plan = Plan::new(
+            op,
+            vec![Step {
+                command: command.into(),
+                response: ResponseRole::Write,
+                when: None,
+            }],
+        );
+        if let Some(key) = semantic {
+            plan.tokens.insert(
+                key.into(),
+                [("true".into(), "ON".into()), ("false".into(), "OFF".into())].into(),
+            );
+        }
+        assert_eq!(
+            Profile::new(
+                "synthetic.false-value",
+                Some(vec![1]),
+                Some(vec![]),
+                vec![plan]
+            )
+            .unwrap_err()
+            .kind,
+            ErrorKind::DriverContractViolation
+        );
+    }
+}

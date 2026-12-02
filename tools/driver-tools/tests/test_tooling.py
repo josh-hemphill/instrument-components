@@ -33,7 +33,10 @@ class ToolingTests(unittest.TestCase):
     def test_schema_vocabulary_tracks_catalog_and_channel_selection_generates(self):
         schema=json.loads((ROOT/'tools/driver-tools/src/instrument_driver_tools/schemas/profiles.schema.json').read_text())
         plans=schema['properties']['profiles']['items']['properties']['plans']
-        self.assertEqual(set(plans['items']['properties']['operation']['enum']),{o['id'] for o in catalogue()['operations']} - {'DeviceClear','AbortAndReset'})
+        allowed=set(plans['items']['properties']['operation']['enum'])
+        self.assertLessEqual(allowed,{o['id'] for o in catalogue()['operations']})
+        self.assertLessEqual({'SwitchCloseChannels','SwitchOpenChannels','SwitchChannelsAreClosed','OscilloscopeSetTriggerHoldoff','OscilloscopeReadTriggerHoldoff'},allowed)
+        self.assertFalse(allowed & {'DeviceClear','AbortAndReset','CounterReadTotalizeChannel','DigitalIoReadByte','OscilloscopeWaitSingle','DmmArmImmediate'})
         self.assertGreaterEqual(plans['maxItems'],len(catalogue()['operations']))
         for units in [plans['items']['properties']['unit'],plans['items']['properties']['choices']['items']['properties']['unit']]:
             self.assertEqual(set(units['enum']),{None,*catalogue()['units']})
@@ -44,7 +47,7 @@ class ToolingTests(unittest.TestCase):
             self.assertIn('SwitchCloseChannels',(out/'profiles.rs').read_text())
             self.assertIn('SwitchChannelsAreClosed',(out/'GeneratedProfiles.cs').read_text())
     def test_text_recovery_plans_rejected_before_emission(self):
-        for name in ['DeviceClear','AbortAndReset']:
+        for name in ['DeviceClear','AbortAndReset','CounterReadTotalizeChannel','DigitalIoReadByte','OscilloscopeWaitSingle','DmmArmImmediate']:
             for choices in [False,True]:
                 data=copy.deepcopy(self.profiles);plan={'operation':name,'steps':[{'command':'*CLS','response':'Write'}]}
                 if choices:plan.update(choices=[{'presence':{},'steps':plan['steps']}],steps=[])
