@@ -939,5 +939,53 @@ ScriptStep::Query(":TEST:DmmMeasureVoltageDc? 2.5".into(), Ok("9.9e37".into())),
 ScriptStep::Close(Ok(())),
 ],
 expected: Some(CatalogReply::Quantity(Quantity { value: 9.9e+37, unit: Unit::Volt, status: MeasurementStatus::Valid })), expected_error: None },
+CatalogCase { id: "SCPI-followup-SwitchCloseChannels-139", calls: vec![
+CatalogRequest::SwitchCloseChannels { channels: ChannelSelection::new(vec![2, 1]).expect("validated fixture") },
+], script: vec![
+ScriptStep::Write(":TEST:CLOSE (@2,1)".into()),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "SCPI-followup-SwitchOpenChannels-140", calls: vec![
+CatalogRequest::SwitchOpenChannels { channels: ChannelSelection::new(vec![1, 2]).expect("validated fixture") },
+], script: vec![
+ScriptStep::Write(":TEST:OPEN (@1,2)".into()),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "SCPI-followup-SwitchChannelsAreClosed-141", calls: vec![
+CatalogRequest::SwitchChannelsAreClosed { channels: ChannelSelection::new(vec![2, 1]).expect("validated fixture") },
+], script: vec![
+ScriptStep::Query(":TEST:CLOSED? (@2,1)".into(), Ok("1".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Boolean(true)), expected_error: None },
+CatalogCase { id: "SCPI-followup-OscilloscopeSetTriggerHoldoff-142", calls: vec![
+CatalogRequest::OscilloscopeSetTriggerHoldoff { seconds: 0.001 },
+], script: vec![
+ScriptStep::Write(":TEST:HOLD 1e-3".into()),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
+CatalogCase { id: "SCPI-followup-OscilloscopeReadTriggerHoldoff-143", calls: vec![
+CatalogRequest::OscilloscopeReadTriggerHoldoff,
+], script: vec![
+ScriptStep::Query(":TEST:HOLD?".into(), Ok("0.001".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Quantity(Quantity { value: 0.001, unit: Unit::Second, status: MeasurementStatus::Valid })), expected_error: None },
+CatalogCase { id: "SCPI-followup-SwitchCloseChannels-144", calls: vec![
+CatalogRequest::SwitchCloseChannels { channels: ChannelSelection::new(vec![1, 3]).expect("validated fixture") },
+], script: vec![
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::InvalidArgument) },
+CatalogCase { id: "SCPI-followup-SwitchChannelsAreClosed-145", calls: vec![
+CatalogRequest::SwitchChannelsAreClosed { channels: ChannelSelection::new(vec![1, 2]).expect("validated fixture") },
+], script: vec![
+ScriptStep::Query(":TEST:CLOSED? (@1,2)".into(), Ok("1,1".into())),
+ScriptStep::Close(Ok(())),
+],
+expected: None, expected_error: Some(ErrorKind::Parse) },
 ] }
 }

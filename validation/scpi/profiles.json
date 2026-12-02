@@ -1055,6 +1055,51 @@
           "steps": [],
           "tokens": {},
           "defaults": {}
+        },
+        {
+          "operation": "SwitchCloseChannels",
+          "steps": [
+            {
+              "command": ":TEST:CLOSE (@{channels})",
+              "response": "Write"
+            }
+          ]
+        },
+        {
+          "operation": "SwitchOpenChannels",
+          "steps": [
+            {
+              "command": ":TEST:OPEN (@{channels})",
+              "response": "Write"
+            }
+          ]
+        },
+        {
+          "operation": "SwitchChannelsAreClosed",
+          "steps": [
+            {
+              "command": ":TEST:CLOSED? (@{channels})",
+              "response": "Value"
+            }
+          ]
+        },
+        {
+          "operation": "OscilloscopeSetTriggerHoldoff",
+          "steps": [
+            {
+              "command": ":TEST:HOLD {seconds}",
+              "response": "Write"
+            }
+          ]
+        },
+        {
+          "operation": "OscilloscopeReadTriggerHoldoff",
+          "steps": [
+            {
+              "command": ":TEST:HOLD?",
+              "response": "Value"
+            }
+          ]
         }
       ],
       "scheme": "scpi",
