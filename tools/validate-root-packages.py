@@ -239,9 +239,13 @@ def main():
         (managed / 'NuGet.Config').write_text('<configuration><packageSources><clear/><add key="public" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>', encoding='utf-8')
     else:
         shutil.copy2(feed['nugetConfig'], managed / 'NuGet.Config')
-    run('managed-package-only-plan', ['dotnet', 'run', '--project', managed / 'Root.csproj', '-c', 'Release'])
+    # An MSVC developer environment sets Platform=x64, changing MSBuild's
+    # default bin layout. Use one explicit output for execution and retention.
+    managed_output = out/'managed-output'
+    run('managed-package-only-build', ['dotnet', 'build', managed/'Root.csproj', '-c', 'Release', '--output', managed_output])
+    run('managed-package-only-plan', ['dotnet', managed_output/'Root.dll'])
     for name in ['Root.dll', 'Root.deps.json', 'Root.runtimeconfig.json', 'Root.exe' if os.name == 'nt' else 'Root']:
-        retain_binary('managed-package-only-plan', managed / 'bin/Release' / args.framework / name, 'managed-output')
+        retain_binary('managed-package-only-plan', managed_output/name, 'managed-output')
     consumer_sources = {}
     for label, directory in [('core', core), ('visa', visa), ('managed', managed)]:
         for path in directory.rglob('*'):
