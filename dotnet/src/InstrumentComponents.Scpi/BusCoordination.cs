@@ -39,7 +39,7 @@ public sealed class BusCoordinator
         if(clear?.BoundBus is {} bound&&bound!=key)throw Error(DriverErrorKind.InvalidArgument,"Interface-clear identity differs from registered bus");
         lock(_gate)if(!_boards.TryAdd(key,new(clear)))throw Error(DriverErrorKind.InvalidArgument,"Bus already registered");
     }
-    internal BoardState Board(BusKey key){lock(_gate)return _boards.TryGetValue(key,out var b)?b:throw Error(DriverErrorKind.InvalidArgument,"Bus not registered");}
+    internal BoardState Board(BusKey key){if(key is null)throw Error(DriverErrorKind.InvalidArgument,"Bus key is required");lock(_gate)return _boards.TryGetValue(key,out var b)?b:throw Error(DriverErrorKind.InvalidArgument,"Bus not registered");}
     public BusSnapshot Snapshot(BusKey key){var b=Board(key);lock(b.Gate)return new(b.Active,b.Queue.Count,b.Generation,b.Fenced,b.Failed);}
     public bool NeedsRecovery(BusKey key,BusDeviceAddress device){var b=Board(key);lock(b.Gate)return b.Failed||b.Poison.GetValueOrDefault(device);}
     public void CancelBus(BusKey key){var b=Board(key);lock(b.Gate){b.Generation=checked(b.Generation+1);b.Queue.Clear();}b.Notify();}

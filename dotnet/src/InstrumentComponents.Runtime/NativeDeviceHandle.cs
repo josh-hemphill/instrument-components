@@ -115,7 +115,7 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
         {
             _state.Check(); cancellationToken.ThrowIfCancellationRequested(); if (!RecoveryRequired) return;
             owner = new(this, Context.Value); Context.Value = owner;
-            await _backend!.RecoverAsync(cancellationToken).ConfigureAwait(false); Volatile.Write(ref _state.Recovery, 0);
+            await _backend!.RecoverAsync(cancellationToken).ConfigureAwait(false); cancellationToken.ThrowIfCancellationRequested(); Volatile.Write(ref _state.Recovery, 0);
         }
         finally { if (owner is not null) { Volatile.Write(ref owner.Active, false); Context.Value = owner.Previous; } _gate.Release(); }
     }

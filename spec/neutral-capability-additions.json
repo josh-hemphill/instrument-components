@@ -1,6 +1,6 @@
 {
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:extended-sdk-0.4"
+    "core-opentap:linux-x64:net8.0:extended-sdk-0.4-r2"
   ],
   "openTapSteps": [
     {

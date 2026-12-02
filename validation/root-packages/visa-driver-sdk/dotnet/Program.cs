@@ -20,7 +20,7 @@ internal static class ProviderProof {
             Error(DriverErrorKind.InvalidArgument,()=>new GpibMessageConnector(_=>throw new InvalidOperationException("Opener must not run"),c,[new(Candidate.Endpoint,Key,Address)],Limit,textTermination:(TextTermination)99));
             foreach(var bindings in new BusBinding[][] {
                 [new(new("gpib","alias"),Key,Address),new(new(" GPIB ","alias"),Key,Address)],
-                [null!], [new(null!,Key,Address)] }) {
+                [null!], [new(null!,Key,Address)], [new(Candidate.Endpoint,null!,Address)] }) {
                 Error(DriverErrorKind.InvalidArgument,()=>new GpibMessageConnector(_=>f,c,bindings,Limit));
                 Require(f.Writes.Count==0&&f.Closes==0);
             }

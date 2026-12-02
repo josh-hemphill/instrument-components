@@ -131,7 +131,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();Policy.Preflight(steps,io.Capabilities);
         using var transaction=await io.BeginTransactionAsync(recovery,cancellationToken).ConfigureAwait(false);using var invocation=transaction?.Enter();
         var mutated=false;
-        CatalogReply? Guard(Func<CatalogReply?> decode){try{return decode();}catch(DriverException e) when(!mutated&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){cancellationToken.ThrowIfCancellationRequested();transaction?.Complete();_healthy=true;throw;}}
+        CatalogReply? Guard(Func<CatalogReply?> decode){cancellationToken.ThrowIfCancellationRequested();try{return decode();}catch(DriverException e) when(!mutated&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){cancellationToken.ThrowIfCancellationRequested();transaction?.Complete();_healthy=true;throw;}}
         try {
         engine.Begin(request);CatalogReply reply=new CatalogReply.Empty();
         foreach(var step in steps) {
@@ -139,21 +139,21 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
             cancellationToken.ThrowIfCancellationRequested();if(step.Action!=MessageAction.Settle)_healthy=false;CatalogReply? value=null;
             if(step.MutatesState||step.Action==MessageAction.DeviceClear||step.Action==MessageAction.Message&&step.Decode is null&&step.DecodeBytes is null)mutated=true;
             switch(step.Action) {
-                case MessageAction.ReadStatus:var oneStart=Stopwatch.GetTimestamp();var one=await io.ReadStatusByteAsync(step.Duration,cancellationToken).ConfigureAwait(false);if(Stopwatch.GetElapsedTime(oneStart)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");value=Guard(()=>step.DecodeBytes!([one]));break;
+                case MessageAction.ReadStatus:var oneStart=Stopwatch.GetTimestamp();var one=await io.ReadStatusByteAsync(step.Duration,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();if(Stopwatch.GetElapsedTime(oneStart)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");value=Guard(()=>step.DecodeBytes!([one]));break;
                 case MessageAction.DeviceClear:await io.DeviceClearAsync(cancellationToken).ConfigureAwait(false);break;
                 case MessageAction.Settle:if(transaction is not null)await transaction.SettleAsync(step.Duration,cancellationToken).ConfigureAwait(false);else await Task.Delay(step.Duration,cancellationToken).ConfigureAwait(false);break;
                 case MessageAction.PollStatus:
                     var start=Stopwatch.GetTimestamp();
                     while(true) {
                         if(Stopwatch.GetElapsedTime(start)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Status completion deadline exceeded");
-                        var remaining=step.Duration-Stopwatch.GetElapsedTime(start);if(remaining<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Status completion deadline exceeded");var status=await io.ReadStatusByteAsync(remaining,cancellationToken).ConfigureAwait(false);if(Stopwatch.GetElapsedTime(start)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");if(Policy.Ready(status,step))break;
+                        var remaining=step.Duration-Stopwatch.GetElapsedTime(start);if(remaining<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Status completion deadline exceeded");var status=await io.ReadStatusByteAsync(remaining,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();if(Stopwatch.GetElapsedTime(start)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");if(Policy.Ready(status,step))break;
                         if(transaction is not null)await transaction.SettleAsync(TimeSpan.FromMilliseconds(2),cancellationToken).ConfigureAwait(false);else await Task.Delay(2,cancellationToken).ConfigureAwait(false);
                     }
                     break;
                 default:
-                    if(step.DecodeBytes is not null){var bytes=await io.QueryBytesAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);value=Guard(()=>Policy.Decode(step,bytes));}
+                    if(step.DecodeBytes is not null){var bytes=await io.QueryBytesAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();value=Guard(()=>Policy.Decode(step,bytes));}
                     else if(step.Decode is null)await io.WriteAsync(step.Message,cancellationToken).ConfigureAwait(false);
-                    else {var body=step.EndOfMessage?Policy.EoiText(await io.QueryBytesAsync(step.Message,step.MaxBytes+2,cancellationToken).ConfigureAwait(false),step.MaxBytes):await io.QueryBoundedAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);Policy.CheckBody(body,step);value=Guard(()=>step.Decode(body));}
+                    else {string body;if(step.EndOfMessage){var bytes=await io.QueryBytesAsync(step.Message,step.MaxBytes+2,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();body=Policy.EoiText(bytes,step.MaxBytes);}else{body=await io.QueryBoundedAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();}Policy.CheckBody(body,step);value=Guard(()=>step.Decode(body));}
                     break;
             }
             if(value is not null)reply=value;
