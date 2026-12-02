@@ -179,6 +179,12 @@ impl Profile {
         }
         let mut indexed = BTreeMap::new();
         for plan in plans {
+            if matches!(
+                plan.operation,
+                CatalogOperation::DeviceClear | CatalogOperation::AbortAndReset
+            ) {
+                return Err(invalid("addressed clear requires a procedural backend"));
+            }
             let metadata = plan.operation.metadata();
             if indexed.contains_key(&plan.operation) || plan.steps.len() > 32 {
                 return Err(invalid("duplicate operation or excessive plan length"));

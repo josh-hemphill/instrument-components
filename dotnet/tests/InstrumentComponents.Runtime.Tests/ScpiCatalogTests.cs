@@ -6,6 +6,17 @@ using GeneratedDrivers;
 namespace InstrumentComponents.Runtime.Tests;
 public sealed class ScpiCatalogTests
 {
+    [Fact]
+    public void TextPlansCannotClaimAddressedRecovery()
+    {
+        foreach(var operation in new[]{CatalogOperation.DeviceClear,CatalogOperation.AbortAndReset})
+        foreach(var choices in new[]{false,true})
+        {
+            var steps=new Step[]{new("*CLS")};
+            var plan=choices?new Plan(operation,[],Choices:[new PlanChoice(new Dictionary<string,bool>(),steps)]):new Plan(operation,steps);
+            Assert.Equal(DriverErrorKind.DriverContractViolation,Assert.Throws<DriverException>(()=>new ScpiProfile("synthetic.false-recovery",null,null,[plan])).Kind);
+        }
+    }
     private static DeviceCandidate Candidate => new(new("scpi", "fixture"), new());
     [Fact]
     public async Task AllTypedOperationsAgreeAcrossFourFrontends()

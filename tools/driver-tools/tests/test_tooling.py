@@ -30,6 +30,26 @@ class ToolingTests(unittest.TestCase):
         self.assertGreater(checked,0)
         for operation in ['DmmMeasureVoltageDc','DcPowerSupplyChannelCount']:
             data=copy.deepcopy(self.profiles);data['profiles'][0].update(channels=[],outputs=[],plans=[copy.deepcopy(next(p for p in source['plans'] if p['operation']==operation))]);validate(data)
+    def test_schema_vocabulary_tracks_catalog_and_channel_selection_generates(self):
+        schema=json.loads((ROOT/'tools/driver-tools/src/instrument_driver_tools/schemas/profiles.schema.json').read_text())
+        plans=schema['properties']['profiles']['items']['properties']['plans']
+        self.assertEqual(set(plans['items']['properties']['operation']['enum']),{o['id'] for o in catalogue()['operations']} - {'DeviceClear','AbortAndReset'})
+        self.assertGreaterEqual(plans['maxItems'],len(catalogue()['operations']))
+        for units in [plans['items']['properties']['unit'],plans['items']['properties']['choices']['items']['properties']['unit']]:
+            self.assertEqual(set(units['enum']),{None,*catalogue()['units']})
+        with tempfile.TemporaryDirectory() as temp:
+            data=copy.deepcopy(self.profiles);profile=data['profiles'][0];profile.update(channels=[1001,8911],outputs=None,plans=[{'operation':name,'steps':[{'command':command,'response':role}]}for name,command,role in [('SwitchCloseChannels',':ROUT:CLOS (@{channels})','Write'),('SwitchOpenChannels',':ROUT:OPEN (@{channels})','Write'),('SwitchChannelsAreClosed',':ROUT:CLOS? (@{channels})','Value')]])
+            validate(data);folder=Path(temp);inp=folder/'input.json';inp.write_text(json.dumps(data));out=folder/'generated'
+            main(['generate','--input',str(inp),'--output-dir',str(out),'--contract-major','1'])
+            self.assertIn('SwitchCloseChannels',(out/'profiles.rs').read_text())
+            self.assertIn('SwitchChannelsAreClosed',(out/'GeneratedProfiles.cs').read_text())
+    def test_text_recovery_plans_rejected_before_emission(self):
+        for name in ['DeviceClear','AbortAndReset']:
+            for choices in [False,True]:
+                data=copy.deepcopy(self.profiles);plan={'operation':name,'steps':[{'command':'*CLS','response':'Write'}]}
+                if choices:plan.update(choices=[{'presence':{},'steps':plan['steps']}],steps=[])
+                data['profiles'][0].update(outputs=None,plans=[plan])
+                with self.assertRaises(Exception):validate(data)
     def test_bundle_has_semantic_contract_without_private_source_paths(self):
         source=json.loads((ROOT/'spec/driver-operations.json').read_text(encoding='utf-8'))
         source['operations']=[{k:v for k,v in op.items() if k!='source'} for op in source['operations']]

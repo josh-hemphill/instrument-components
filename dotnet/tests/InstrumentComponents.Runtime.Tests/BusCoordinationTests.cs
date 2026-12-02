@@ -66,6 +66,26 @@ public sealed class BusCoordinationTests
         var events=h.Events.ToList();Assert.True(events.IndexOf("alpha:end")<events.IndexOf("beta:begin"));
     }
     [Fact]
+    public async Task IndependentRegistriesAndMixedFrontendsShareOnePhysicalBoardGate()
+    {
+        var c=Coordinator();var h=new Host();using var cleanup=h.Blocked;
+        var bindings=new[]{Binding("alpha",0,1),Binding("beta",0,2),Binding("delta",0,3),Binding("gamma",1,1)};
+        var profile=new ScpiProfile("synthetic.shared-board",null,null,[new(CatalogOperation.SwitchOpenAll,[new("begin"),new("query?",ResponseRole.Completion),new("end")])]);
+        DriverRegistry Registry(bool native=false)=>new([native?new AsyncScpiFactory(profile,"scpi",new CoordinatedAsyncConnector(h,c,bindings)):new ScpiFactory(profile,"scpi",new CoordinatedConnector(h,c,bindings))]);
+        DeviceCandidate Candidate(string name)=>new(new("scpi",name),new());
+        var select=new DriverSelection(AllowStandardScpi:true);
+        using var alpha=Registry().Open(Candidate("alpha"),select);
+        await using var beta=await Registry(true).OpenNativeAsync(Candidate("beta"),select);
+        await using var delta=await Registry().OpenWorkerAsync(Candidate("delta"),select);
+        using var gamma=Registry().Open(Candidate("gamma"),select);
+        var first=Task.Run(()=>alpha.Invoke(new SwitchOpenAllRequest()));h.Blocked.Entered();
+        var native=beta.InvokeAsync(new SwitchOpenAllRequest());Wait(()=>c.Snapshot(Key()).Pending==1);
+        var worker=delta.InvokeAsync(new SwitchOpenAllRequest());Wait(()=>c.Snapshot(Key()).Pending==2);
+        gamma.Invoke(new SwitchOpenAllRequest());Assert.DoesNotContain(h.Events,e=>e.StartsWith("beta:")||e.StartsWith("delta:"));
+        h.Blocked.Release();await first;await native;await worker;
+        var events=h.Events.ToList();Assert.True(events.IndexOf("alpha:end")<events.IndexOf("beta:begin"));Assert.True(events.IndexOf("beta:end")<events.IndexOf("delta:begin"));
+    }
+    [Fact]
     public async Task BusCancellationRejectsQueuedTrafficAndAliasesUntilConfirmedAddressedRecovery()
     {
         var c=Coordinator();var h=new Host();using var cleanup=h.Blocked;var source=Source(c,h);

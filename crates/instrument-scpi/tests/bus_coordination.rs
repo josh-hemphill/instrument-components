@@ -509,3 +509,164 @@ fn close_failure_retires_once_releases_alias_and_requires_addressed_recovery() {
     alias.close().unwrap();
     assert_eq!(h.closes.load(std::sync::atomic::Ordering::SeqCst), 2);
 }
+
+#[cfg(feature = "async")]
+struct ReadyAsyncIo(Io);
+#[cfg(feature = "async")]
+impl AsyncConnector for Source {
+    fn open<'a>(&'a self, c: &'a OpenContext<'_>) -> DriverFuture<'a, Box<dyn AsyncMessageIo>> {
+        // Native test traffic uses beta, a nonblocking synthetic endpoint.
+        Box::pin(async move {
+            Ok(Box::new(ReadyAsyncIo(Io {
+                host: self.0.clone(),
+                name: c.candidate.endpoint.address.clone(),
+            })) as Box<dyn AsyncMessageIo>)
+        })
+    }
+}
+#[cfg(feature = "async")]
+impl AsyncMessageIo for ReadyAsyncIo {
+    fn capabilities(&self) -> MessageCapabilities {
+        self.0.capabilities()
+    }
+    fn write<'a>(&'a mut self, m: &'a str) -> DriverFuture<'a, ()> {
+        Box::pin(async move { self.0.write(m) })
+    }
+    fn query<'a>(&'a mut self, m: &'a str) -> DriverFuture<'a, String> {
+        Box::pin(async move {
+            assert_ne!(self.0.name, "alpha");
+            self.0.query(m)
+        })
+    }
+    fn close(&mut self) -> Result<()> {
+        self.0.close()
+    }
+}
+#[cfg(feature = "async")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn independent_registries_mix_sync_native_and_worker_on_one_board() -> Result<()> {
+    use instrument_runtime::*;
+    let c = coordinator(None);
+    let h = Arc::new(Host::default());
+    let profile = Profile::new(
+        "synthetic.shared-board",
+        None,
+        None,
+        vec![instrument_scpi::Plan::new(
+            CatalogOperation::SwitchOpenAll,
+            vec![
+                instrument_scpi::Step {
+                    command: "begin".into(),
+                    response: ResponseRole::Write,
+                    when: None,
+                },
+                instrument_scpi::Step {
+                    command: "query?".into(),
+                    response: ResponseRole::Completion,
+                    when: None,
+                },
+                instrument_scpi::Step {
+                    command: "end".into(),
+                    response: ResponseRole::Write,
+                    when: None,
+                },
+            ],
+        )],
+    )?;
+    let registry = || {
+        DriverRegistry::new(vec![Arc::new(
+            ScpiFactory::new(
+                profile.clone(),
+                "scpi",
+                Arc::new(CoordinatedConnector::new(
+                    Arc::new(Source(h.clone())),
+                    c.clone(),
+                    vec![
+                        binding("alpha", 0, 1),
+                        binding("beta", 0, 2),
+                        binding("delta", 0, 3),
+                        binding("gamma", 1, 1),
+                    ],
+                )?),
+            )
+            .with_native_connector(Arc::new(CoordinatedAsyncConnector::new(
+                Arc::new(Source(h.clone())),
+                c.clone(),
+                vec![binding("beta", 0, 2)],
+            )?)),
+        ) as Arc<dyn DriverFactory>])
+    };
+    let candidate = |name: &str| Candidate {
+        endpoint: Endpoint {
+            scheme: "scpi".into(),
+            address: name.into(),
+        },
+        identity: Identity::default(),
+    };
+    let selection = Selection {
+        allow_standard_scpi: true,
+        ..Default::default()
+    };
+    let required = BTreeSet::new();
+    let alpha = registry()?.open(
+        &candidate("alpha"),
+        &selection,
+        &required,
+        ExecutionMode::Sync,
+        ConnectionOwnership::Owned,
+    )?;
+    let beta = registry()?
+        .open_native(
+            &candidate("beta"),
+            &selection,
+            &required,
+            ConnectionOwnership::Owned,
+        )
+        .await?;
+    let delta = registry()?
+        .open_worker(
+            &candidate("delta"),
+            &selection,
+            &required,
+            ConnectionOwnership::Owned,
+        )
+        .await?;
+    let gamma = registry()?.open(
+        &candidate("gamma"),
+        &selection,
+        &required,
+        ExecutionMode::Sync,
+        ConnectionOwnership::Owned,
+    )?;
+    let first = std::thread::spawn(move || alpha.invoke(CatalogRequest::SwitchOpenAll));
+    h.blocked.entered();
+    let native = tokio::spawn(async move {
+        let result = beta.invoke_async(CatalogRequest::SwitchOpenAll).await;
+        beta.close(false).await?;
+        result
+    });
+    wait(|| c.snapshot(&key(0)).unwrap().pending == 1);
+    let worker = tokio::spawn(async move {
+        let result = delta.invoke_async(CatalogRequest::SwitchOpenAll).await;
+        delta.close(false).await?;
+        result
+    });
+    wait(|| c.snapshot(&key(0)).unwrap().pending == 2);
+    gamma.invoke(CatalogRequest::SwitchOpenAll)?;
+    gamma.close(false)?;
+    assert!(!h
+        .events
+        .lock()
+        .unwrap()
+        .iter()
+        .any(|e| e.starts_with("beta:") || e.starts_with("delta:")));
+    h.blocked.release();
+    first.join().unwrap()?;
+    native.await.unwrap()?;
+    worker.await.unwrap()?;
+    let events = h.events.lock().unwrap();
+    let index = |s: &str| events.iter().position(|e| e == s).unwrap();
+    assert!(index("alpha:end") < index("beta:begin"));
+    assert!(index("beta:end") < index("delta:begin"));
+    Ok(())
+}

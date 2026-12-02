@@ -3034,6 +3034,38 @@
         "symbol": "DigitalIoProgramClockFrequency",
         "line": 111
       }
+    },
+    {
+      "id": "OscilloscopeSetTriggerHoldoff",
+      "kind": "Oscilloscope",
+      "method": "set_trigger_holdoff",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/extended-capabilities.md",
+        "symbol": "set_trigger_holdoff",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeReadTriggerHoldoff",
+      "kind": "Oscilloscope",
+      "method": "read_trigger_holdoff",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Second",
+      "source": {
+        "path": "spec/extended-capabilities.md",
+        "symbol": "read_trigger_holdoff",
+        "line": 1
+      }
     }
   ],
   "removedStructuralSymbols": [

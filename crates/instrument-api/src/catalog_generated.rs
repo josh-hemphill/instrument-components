@@ -161,6 +161,8 @@ pub enum CatalogOperation {
     OscilloscopeReadChannelPosition,
     OscilloscopeSetTriggerMode,
     DigitalIoProgramClockFrequency,
+    OscilloscopeSetTriggerHoldoff,
+    OscilloscopeReadTriggerHoldoff,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -662,6 +664,10 @@ pub enum CatalogRequest {
         hz: f64,
         maximum_error: f64,
     },
+    OscilloscopeSetTriggerHoldoff {
+        seconds: f64,
+    },
+    OscilloscopeReadTriggerHoldoff,
 }
 impl CatalogRequest {
     pub fn operation(&self) -> CatalogOperation {
@@ -960,6 +966,12 @@ impl CatalogRequest {
             Self::OscilloscopeSetTriggerMode { .. } => CatalogOperation::OscilloscopeSetTriggerMode,
             Self::DigitalIoProgramClockFrequency { .. } => {
                 CatalogOperation::DigitalIoProgramClockFrequency
+            }
+            Self::OscilloscopeSetTriggerHoldoff { .. } => {
+                CatalogOperation::OscilloscopeSetTriggerHoldoff
+            }
+            Self::OscilloscopeReadTriggerHoldoff => {
+                CatalogOperation::OscilloscopeReadTriggerHoldoff
             }
         }
     }
@@ -1426,6 +1438,10 @@ impl CatalogRequest {
                 ("hz", Argument::Number(*hz)),
                 ("maximum_error", Argument::Number(*maximum_error)),
             ],
+            Self::OscilloscopeSetTriggerHoldoff { seconds } => {
+                vec![("seconds", Argument::Number(*seconds))]
+            }
+            Self::OscilloscopeReadTriggerHoldoff => vec![],
         }
     }
     pub fn validate(&self) -> Result<()> {
@@ -2025,6 +2041,10 @@ impl CatalogRequest {
                 validate_number(Some(*hz), "positive")?;
                 validate_number(Some(*maximum_error), "nonnegative")?;
             }
+            Self::OscilloscopeSetTriggerHoldoff { seconds } => {
+                validate_number(Some(*seconds), "positive")?;
+            }
+            Self::OscilloscopeReadTriggerHoldoff => {}
         }
         Ok(())
     }
@@ -2191,6 +2211,8 @@ impl CatalogRequest {
             Self::OscilloscopeReadChannelPosition { .. } => (ReplyKind::Quantity, Unit::Division),
             Self::OscilloscopeSetTriggerMode { .. } => (ReplyKind::Unit, Unit::Unknown),
             Self::DigitalIoProgramClockFrequency { .. } => (ReplyKind::Quantity, Unit::Hertz),
+            Self::OscilloscopeSetTriggerHoldoff { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeReadTriggerHoldoff => (ReplyKind::Quantity, Unit::Second),
         }
     }
     pub fn configured_unit(&self) -> Option<Unit> {
@@ -3281,6 +3303,16 @@ impl<E: CatalogExecutor + ?Sized> Oscilloscope<'_, E> {
             .invoke(CatalogRequest::OscilloscopeSetTriggerMode { mode })?
             .into_unit()
     }
+    pub fn set_trigger_holdoff(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetTriggerHoldoff { seconds })?
+            .into_unit()
+    }
+    pub fn read_trigger_holdoff(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeReadTriggerHoldoff)?
+            .into_quantity()
+    }
 }
 #[cfg(feature = "async")]
 pub struct AsyncOscilloscope<'a, E: ?Sized>(pub &'a E);
@@ -3480,6 +3512,18 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncOscilloscope<'_, E> {
             .invoke_async(CatalogRequest::OscilloscopeSetTriggerMode { mode })
             .await?
             .into_unit()
+    }
+    pub async fn set_trigger_holdoff(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetTriggerHoldoff { seconds })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_trigger_holdoff(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeReadTriggerHoldoff)
+            .await?
+            .into_quantity()
     }
 }
 pub struct Switch<'a, E: ?Sized>(pub &'a E);
@@ -6707,6 +6751,22 @@ impl CatalogOperation {
                 ],
                 result: ReplyKind::Quantity,
                 unit: Unit::Hertz,
+            },
+            Self::OscilloscopeSetTriggerHoldoff => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "seconds",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeReadTriggerHoldoff => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
             },
         }
     }

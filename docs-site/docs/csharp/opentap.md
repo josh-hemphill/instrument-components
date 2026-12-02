@@ -9,3 +9,5 @@ Use `VisaScpiConnector` from the optional `InstrumentComponents.OpenTap.Visa` co
 Quantity-bearing results publish their actual units, including Unknown. Sample rows also carry a Unit column; fixed nondefault argument/value/unit oracles cover every step directly and after a saved TapPlan is reloaded and executed. Typed overload results produce Verdict.Fail. Ordinary measurements use the configured limits. Operation parameters follow the SDK domains. Round-trip TapPlan and all-step opaque-backend tests run without hardware.
 
 The OpenTAP host is validated separately from the Native AOT SDK consumer and is not claimed to be AOT compatible. Build the pack with the repository's OpenTAP packaging command after the .NET tests pass; deploy the selected external driver assemblies as part of the host application.
+
+For the new stateful operations, follow [the extended SDK integration plan](extended-capability-migration.md). The existing default VISA provider is text-only; use a host-composed coordinated GPIB provider before enabling raw waveform/spectrum and addressed-recovery capabilities. Newly generated SDK requests are not automatically new OpenTAP UI steps.

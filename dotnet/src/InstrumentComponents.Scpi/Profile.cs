@@ -105,6 +105,7 @@ public sealed class ScpiProfile
         {
             var plan = Freeze(original);
             var tokens=plan.Tokens!;var defaults=plan.Defaults!;
+            if (plan.Operation is CatalogOperation.DeviceClear or CatalogOperation.AbortAndReset) throw Invalid("Addressed clear requires a procedural backend");
             var metadata = plan.Operation.Describe(); var parameters = metadata.Parameters.ToDictionary(p => p.Name, p => p.Kind, StringComparer.Ordinal);
             if (indexed.ContainsKey(plan.Operation) || plan.Steps.Count > 32) throw Invalid("Duplicate operation or excessive plan length");
             if (plan.Choices is { Count: > 0 }) {
