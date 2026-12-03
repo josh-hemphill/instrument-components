@@ -53,9 +53,34 @@ def validate_output_location(output, source, helper, sdk):
 
 
 def package_readme_source(root, name):
-    # Plugin packages deliberately share their current integration guide; the
-    # standards transport retains the general SDK README.
-    return root / ('dotnet/src/InstrumentComponents.OpenTap/README.md' if name in ['InstrumentComponents.OpenTap', 'InstrumentComponents.OpenTap.Visa'] else 'dotnet/README.md')
+    """Resolve the payload's literal packed README, including historical layouts."""
+    root = Path(root).resolve()
+    project = root / 'dotnet/src' / name / (name + '.csproj')
+    document = ET.parse(project).getroot()
+    declared = [element.text for element in document.findall('.//{*}PackageReadmeFile')]
+    if len(declared) != 1 or not declared[0] or '$' in declared[0]:
+        raise ValueError('Expected one literal PackageReadmeFile: ' + name)
+    expected = declared[0].replace('\\', '/').lstrip('/')
+    candidates = []
+    for item in document.findall('.//{*}None'):
+        pack = item.get('Pack', item.findtext('{*}Pack', 'false'))
+        if pack.lower() != 'true':
+            continue
+        source = item.get('Include', item.get('Update', ''))
+        destination = item.get('PackagePath', item.findtext('{*}PackagePath', '')).replace('\\', '/')
+        if not source or any(token in source + destination for token in ['$', '*', '?', ';']):
+            raise ValueError('README requires literal packed paths: ' + name)
+        filename = Path(source.replace('\\', '/')).name
+        packed = (destination + filename if not destination or destination.endswith('/') else destination).lstrip('/')
+        if packed != expected:
+            continue
+        path = (project.parent / source.replace('\\', '/')).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise ValueError('README source must be a file inside the payload: ' + name)
+        candidates.append(path)
+    if len(candidates) != 1:
+        raise ValueError('Expected exactly one matching packed README: ' + name)
+    return candidates[0]
 
 
 def main():

@@ -10,12 +10,28 @@ MODULE=runpy.run_path(str(ROOT/'tools/validate-root-packages.py'))
 CAPTURE=MODULE['execute_logged']
 
 class MetadataTests(unittest.TestCase):
-    def test_readme_policy_is_package_specific_and_contents_must_match(self):
+    def test_readme_policy_resolves_current_and_historical_payload_declarations(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
-            expected={'InstrumentComponents.Visa':'dotnet/README.md','InstrumentComponents.OpenTap':'dotnet/src/InstrumentComponents.OpenTap/README.md','InstrumentComponents.OpenTap.Visa':'dotnet/src/InstrumentComponents.OpenTap/README.md'}
-            for name,path in expected.items():
-                self.assertEqual(MODULE['package_readme_source'](root,name),root/path)
+            shared=root/'dotnet/README.md';shared.parent.mkdir(parents=True);shared.write_text('historical SDK')
+            plugin=root/'dotnet/src/InstrumentComponents.OpenTap/README.md';plugin.parent.mkdir(parents=True);plugin.write_text('current plugin')
+            for name,include,expected in [('InstrumentComponents.Visa','../../README.md',shared),('InstrumentComponents.OpenTap','README.md',plugin),('InstrumentComponents.OpenTap.Visa','../InstrumentComponents.OpenTap/README.md',plugin),('InstrumentComponents.OpenTap','../../README.md',shared),('InstrumentComponents.OpenTap.Visa','../../README.md',shared)]:
+                project=root/'dotnet/src'/name/(name+'.csproj');project.parent.mkdir(parents=True,exist_ok=True)
+                for attribute in ['Include','Update']:
+                    project.write_text('<Project><PropertyGroup><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup><ItemGroup><None '+attribute+'="'+include.replace('/','\\')+'" Pack="true" PackagePath="\\"/></ItemGroup></Project>')
+                    self.assertEqual(MODULE['package_readme_source'](root,name),expected)
+            project.write_text('<Project><PackageReadmeFile>README.md</PackageReadmeFile></Project>')
+            with self.assertRaises(ValueError):MODULE['package_readme_source'](root,name)
+    def test_readme_refuses_ambiguous_or_outside_payload_paths(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)/'payload';project=root/'dotnet/src/Example/Example.csproj';project.parent.mkdir(parents=True)
+            source=project.parent/'README.md';source.write_text('source')
+            prefix='<Project><PackageReadmeFile>README.md</PackageReadmeFile><ItemGroup>'
+            entry='<None Include="README.md" Pack="true" PackagePath="/"/>'
+            project.write_text(prefix+entry+entry+'</ItemGroup></Project>')
+            with self.assertRaises(ValueError):MODULE['package_readme_source'](root,'Example')
+            project.write_text(prefix+'<None Include="../../../../outside.md" Pack="true" PackagePath="README.md"/></ItemGroup></Project>')
+            with self.assertRaises(ValueError):MODULE['package_readme_source'](root,'Example')
     def test_output_protects_checkouts_and_preserves_sdk_sidecar(self):
         with tempfile.TemporaryDirectory() as directory:
             base=Path(directory);source=base/'payload';helper=base/'helper';sdk=base/'sdk'

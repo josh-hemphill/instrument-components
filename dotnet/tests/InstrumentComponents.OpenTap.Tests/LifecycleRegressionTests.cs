@@ -123,6 +123,13 @@ public sealed class LifecycleRegressionTests
         resource.AttachDevice(b.OpenHandle(),true);resource.Open();Assert.Throws<DriverException>(()=>executor.Invoke(new ResetRequest()));Assert.Empty(b.Calls);Assert.IsType<ShutdownRequest>(Assert.Single(a.Calls));resource.Close();
         var limited=new OpaqueDevice();limited.Supported.Remove(Operation.CatalogReset);resource.AttachDevice(limited.OpenHandle(),true);resource.Open();Assert.Throws<DriverException>(()=>resource.CaptureExecutor([CatalogOperation.Shutdown,CatalogOperation.Reset]));Assert.Empty(limited.Calls);resource.Close();
     }
+    [Fact]
+    public void DeferredPreflightEnumerationCanCloseWithoutAResourceLockDeadlock()
+    {
+        var device=new OpaqueDevice();var resource=new DmmInstrument();resource.AttachDevice(device.OpenHandle(),true);resource.Open();
+        IEnumerable<CatalogOperation> Deferred() { var close=Task.Run(resource.Close);Assert.True(close.Wait(TimeSpan.FromSeconds(5)));yield return CatalogOperation.Reset; }
+        Assert.Throws<DriverException>(()=>resource.CaptureExecutor(Deferred()));Assert.False(resource.IsConnected);Assert.Equal(1,device.Closes);Assert.Empty(device.Calls);
+    }
     private sealed class PresentingProvider : IOpenTapDeviceProvider, IOpenTapPresentationProvider
     {
         internal OpaqueDevice Device = new();

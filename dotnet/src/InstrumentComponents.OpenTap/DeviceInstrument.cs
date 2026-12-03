@@ -13,18 +13,18 @@ public abstract class DeviceInstrument : Instrument
     private bool _changingLifecycle;
     private sealed record AttachedSettings(OpenTapHandleBinding Binding, string Address, string Driver);
     private AttachedSettings? _attachedSettings;
-    private bool AttachedSettingsChanged(OpenTapHandleBinding binding) => _attachedSettings is {} attached && ReferenceEquals(attached.Binding, binding) && (attached.Address != VisaAddress || attached.Driver != DriverId);
-    private void RequireAttachedSettings() { if (_binding is {} binding && AttachedSettingsChanged(binding)) throw new InvalidOperationException("Attached handle settings changed; replace the handle before commissioning or opening."); }
+    private bool AttachedSettingsChanged(OpenTapHandleBinding binding, string address, string driver) => _attachedSettings is {} attached && ReferenceEquals(attached.Binding, binding) && (attached.Address != address || attached.Driver != driver);
+    private void RequireAttachedSettings(string address, string driver) { if (_binding is {} binding && AttachedSettingsChanged(binding,address,driver)) throw new InvalidOperationException("Attached handle settings changed; replace the handle before commissioning or opening."); }
     private OpenTapHandleBinding? _binding; private bool _ownsHandle;
     private sealed record BoundPresentation(string Address, string Driver, OpenTapDevicePresentation Value);
     private BoundPresentation? _presentation;
-    private void SetPresentation(OpenTapDevicePresentation value) => Volatile.Write(ref _presentation, new(VisaAddress, DriverId, value));
+    private void SetPresentation(OpenTapDevicePresentation value, string address, string driver) => Volatile.Write(ref _presentation, new(address, driver, value));
     [System.ComponentModel.Browsable(false)] public OpenTapDevicePresentation? Presentation
     {
         get {
             var binding = Volatile.Read(ref _binding);
-            if (binding is not null) return !IsConnected && AttachedSettingsChanged(binding) ? null : binding.Presentation;
             var address = VisaAddress; var driver = DriverId;
+            if (binding is not null) return !IsConnected && AttachedSettingsChanged(binding,address,driver) ? null : binding.Presentation;
             var current = Volatile.Read(ref _presentation);
             if (current is not null && current.Address == address && current.Driver == driver) return current.Value;
             if (!string.IsNullOrWhiteSpace(address) && OpenTapDevices.Provider is IOpenTapPresentationProvider provider)
@@ -50,7 +50,7 @@ public abstract class DeviceInstrument : Instrument
     public void AttachPresentation(OpenTapDevicePresentation presentation)
     {
         ArgumentNullException.ThrowIfNull(presentation);
-        ChangeLifecycle(() => { if (IsConnected) throw new InvalidOperationException("Attach commissioning presentation before Open."); RequireAttachedSettings(); SetPresentation(presentation); if (_binding is {} binding) binding.Presentation = presentation; });
+        ChangeLifecycle(() => { if (IsConnected) throw new InvalidOperationException("Attach commissioning presentation before Open."); var address=VisaAddress;var driver=DriverId;RequireAttachedSettings(address,driver); SetPresentation(presentation,address,driver); if (_binding is {} binding) binding.Presentation = presentation; });
     }
     public void RequireOperations(IEnumerable<CatalogOperation> operations)
     {
@@ -87,9 +87,9 @@ public abstract class DeviceInstrument : Instrument
         ArgumentNullException.ThrowIfNull(handle);
         ChangeLifecycle(() => {
             if(IsConnected)throw new InvalidOperationException("Close the resource before replacing its device handle.");
-            Release();var presentation = Volatile.Read(ref _presentation);
-            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;_attachedSettings=new(_binding,VisaAddress,DriverId);
-            if(presentation is not null && presentation.Address == VisaAddress && presentation.Driver == DriverId) _binding.Presentation=presentation.Value;
+            Release();var presentation = Volatile.Read(ref _presentation);var address=VisaAddress;var driver=DriverId;
+            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;_attachedSettings=new(_binding,address,driver);
+            if(presentation is not null && presentation.Address == address && presentation.Driver == driver) _binding.Presentation=presentation.Value;
         });
     }
     /// <summary>Attach a genuine native async handle. Its real cancellation token is used; borrowed ownership is retained.</summary>
@@ -98,16 +98,16 @@ public abstract class DeviceInstrument : Instrument
         ArgumentNullException.ThrowIfNull(handle);
         ChangeLifecycle(() => {
             if(IsConnected)throw new InvalidOperationException("Close the resource before replacing its device handle.");
-            Release();var presentation = Volatile.Read(ref _presentation);
-            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;_attachedSettings=new(_binding,VisaAddress,DriverId);
-            if(presentation is not null && presentation.Address == VisaAddress && presentation.Driver == DriverId) _binding.Presentation=presentation.Value;
+            Release();var presentation = Volatile.Read(ref _presentation);var address=VisaAddress;var driver=DriverId;
+            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;_attachedSettings=new(_binding,address,driver);
+            if(presentation is not null && presentation.Address == address && presentation.Driver == driver) _binding.Presentation=presentation.Value;
         });
     }
     public override void Open() => ChangeLifecycle(OpenCore);
     private void OpenCore()
     {
         if(IsConnected)return;
-        RequireAttachedSettings();
+        RequireAttachedSettings(VisaAddress,DriverId);
         try {
             if(_binding is null) {
                 var address = VisaAddress; var driver = DriverId; var timeout = IoTimeoutMilliseconds;
@@ -179,14 +179,13 @@ public abstract class DeviceInstrument : Instrument
     {
         ArgumentNullException.ThrowIfNull(operations);
         Volatile.Read(ref _binding)?.RejectActiveLifecycleChange();
-        lock (_lifecycleGate)
-        {
-            var binding=RequireBinding();
-            foreach(var operation in operations)
-                if(!Enum.IsDefined(operation)||binding.ClosingRequested||!binding.Operations.Contains(operation.Runtime()))
-                    throw new DriverException(DriverErrorKind.UnsupportedOperation,"Selected device does not support "+operation);
-            return binding;
-        }
+        OpenTapHandleBinding binding;
+        lock (_lifecycleGate) binding=RequireBinding();
+        // Arbitrary host iterators must never run while the lifecycle gate is held.
+        foreach(var operation in operations)
+            if(!Enum.IsDefined(operation)||binding.ClosingRequested||!binding.Operations.Contains(operation.Runtime()))
+                throw new DriverException(DriverErrorKind.UnsupportedOperation,"Selected device does not support "+operation);
+        return binding;
     }
     /// <summary>Capture immutable provenance from the same binding used for this request.</summary>
     public OpenTapExecutionResult ExecuteForResult(CatalogRequest request)
