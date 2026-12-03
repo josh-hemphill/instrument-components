@@ -3056,6 +3056,178 @@
         "unit": "Volt",
         "status": "Valid"
       }
+    },
+    {
+      "id": "SCPI-followup-SwitchCloseChannels-139",
+      "calls": [
+        {
+          "operation": "SwitchCloseChannels",
+          "arguments": {
+            "channels": [
+              2,
+              1
+            ]
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":TEST:CLOSE (@2,1)"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "SCPI-followup-SwitchOpenChannels-140",
+      "calls": [
+        {
+          "operation": "SwitchOpenChannels",
+          "arguments": {
+            "channels": [
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":TEST:OPEN (@1,2)"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "SCPI-followup-SwitchChannelsAreClosed-141",
+      "calls": [
+        {
+          "operation": "SwitchChannelsAreClosed",
+          "arguments": {
+            "channels": [
+              2,
+              1
+            ]
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": ":TEST:CLOSED? (@2,1)",
+          "response": "1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "boolean",
+        "value": true
+      }
+    },
+    {
+      "id": "SCPI-followup-OscilloscopeSetTriggerHoldoff-142",
+      "calls": [
+        {
+          "operation": "OscilloscopeSetTriggerHoldoff",
+          "arguments": {
+            "seconds": 0.001
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "write",
+          "message": ":TEST:HOLD 1e-3"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "SCPI-followup-OscilloscopeReadTriggerHoldoff-143",
+      "calls": [
+        {
+          "operation": "OscilloscopeReadTriggerHoldoff",
+          "arguments": {}
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": ":TEST:HOLD?",
+          "response": "0.001"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expected": {
+        "kind": "quantity",
+        "value": 0.001,
+        "unit": "Second"
+      }
+    },
+    {
+      "id": "SCPI-followup-SwitchCloseChannels-144",
+      "calls": [
+        {
+          "operation": "SwitchCloseChannels",
+          "arguments": {
+            "channels": [
+              1,
+              3
+            ]
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "InvalidArgument"
+    },
+    {
+      "id": "SCPI-followup-SwitchChannelsAreClosed-145",
+      "calls": [
+        {
+          "operation": "SwitchChannelsAreClosed",
+          "arguments": {
+            "channels": [
+              1,
+              2
+            ]
+          }
+        }
+      ],
+      "script": [
+        {
+          "kind": "query",
+          "message": ":TEST:CLOSED? (@1,2)",
+          "response": "1,1"
+        },
+        {
+          "kind": "close"
+        }
+      ],
+      "expectedError": "Parse"
     }
   ]
 }

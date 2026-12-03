@@ -418,6 +418,7 @@ fn execute_job(
         *stage = Stage::Running;
     }
     state.common.active.store(true, Ordering::Release);
+    let explicit_recovery_action = job.action.operation().is_some_and(crate::explicit_recovery);
     let mut dispatched = false;
     let result = (|| {
         state.common.check()?;
@@ -433,7 +434,7 @@ fn execute_job(
             }
             return Ok(Value::Unit);
         }
-        if state.common.recovery.load(Ordering::Acquire) {
+        if state.common.recovery.load(Ordering::Acquire) && !explicit_recovery_action {
             return Err(error(ErrorKind::SessionNeedsRecovery, "recovery required"));
         }
         if !operations.contains(&job.action.operation().unwrap()) {
@@ -501,6 +502,10 @@ fn execute_job(
     // completed result does not make protocol state uncertain.
     // Preflight lifecycle errors never dispatch. A lifecycle error from a provider
     // after dispatch is uncertain, just like any other dispatched provider failure.
+    if dispatched && explicit_recovery_action && result.is_ok() && *stage != Stage::AbandonedRunning
+    {
+        state.common.recovery.store(false, Ordering::Release);
+    }
     if dispatched
         && (*stage == Stage::AbandonedRunning
             || result.as_ref().err().map(uncertain).unwrap_or(false))

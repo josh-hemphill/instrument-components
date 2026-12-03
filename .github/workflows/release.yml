@@ -218,6 +218,10 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      - if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

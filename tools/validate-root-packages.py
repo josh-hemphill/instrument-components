@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Qualify standard core/VISA/OpenTAP package archives from explicit SDK feeds.
 
-Rust VISA is compile checked without loading a VISA provider. OpenTAP and its
+Rust VISA defaults and Tokio are compile checked; the driver-SDK adapter executes with a private static ABI shim and static IVI Native AOT doubles. OpenTAP and its
 VISA host are managed software; their package-only mock plan has no AOT claim.
 No external device repository or physical instrument is used by this gate.
 """
@@ -194,7 +194,7 @@ def main():
     shutil.copy2(root / 'dotnet/README.md', staged_dotnet / 'README.md')
     shutil.copy2(root / 'dotnet/DriverSdk.Package.targets', staged_dotnet / 'DriverSdk.Package.targets')
     expected_dependencies = {
-        'InstrumentComponents.Visa': {'InstrumentComponents': '[' + VERSION + ']', 'IviFoundation.Visa': '8.0.2'},
+        'InstrumentComponents.Visa': {'InstrumentComponents': '[' + VERSION + ']', 'InstrumentComponents.Scpi': '[' + VERSION + ']', 'IviFoundation.Visa': '8.0.2'},
         'InstrumentComponents.OpenTap': {'InstrumentComponents': '[' + VERSION + ']', 'OpenTAP': '9.32.2'},
         'InstrumentComponents.OpenTap.Visa': {'InstrumentComponents.Scpi': '[' + VERSION + ']', 'InstrumentComponents.OpenTap': '[' + VERSION + ']', 'InstrumentComponents.Visa': '[' + VERSION + ']'},
     }
@@ -213,6 +213,13 @@ def main():
                 raise ValueError('Packaged README differs from source')
         shutil.copy2(archive, packages / archive.name)
         records.append(dict(package=name, ecosystem='NuGet', file=archive.name, sha256=sha(archive), dependencies=deps, members=z.namelist()))
+    provider_config = Path(feed['nugetConfig'])
+    if args.public_registry:
+        provider_config = out/'public-provider.NuGet.Config'
+        provider_config.write_text('<configuration><packageSources><clear/><add key="public" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>')
+        env['NUGET_PACKAGES'] = str(out/'public-provider-nuget-cache')
+        env['NUGET_HTTP_CACHE_PATH'] = str(out/'public-provider-nuget-http')
+    run('visa-sdk-packed-provider', [os.sys.executable, ROOT/'tools/validate-visa-driver-sdk.py', '--mode', 'packed', '--framework', args.framework, '--output', out/'visa-sdk-provider', '--nuget-config', provider_config])
     if args.public_registry:
         for key, name in [('NUGET_PACKAGES', 'public-nuget-cache'), ('NUGET_HTTP_CACHE_PATH', 'public-nuget-http'), ('DOTNET_CLI_HOME', 'public-dotnet-home')]:
             path = out / name
@@ -232,9 +239,13 @@ def main():
         (managed / 'NuGet.Config').write_text('<configuration><packageSources><clear/><add key="public" value="https://api.nuget.org/v3/index.json"/></packageSources></configuration>', encoding='utf-8')
     else:
         shutil.copy2(feed['nugetConfig'], managed / 'NuGet.Config')
-    run('managed-package-only-plan', ['dotnet', 'run', '--project', managed / 'Root.csproj', '-c', 'Release'])
+    # An MSVC developer environment sets Platform=x64, changing MSBuild's
+    # default bin layout. Use one explicit output for execution and retention.
+    managed_output = out/'managed-output'
+    run('managed-package-only-build', ['dotnet', 'build', managed/'Root.csproj', '-c', 'Release', '--output', managed_output])
+    run('managed-package-only-plan', ['dotnet', managed_output/'Root.dll'])
     for name in ['Root.dll', 'Root.deps.json', 'Root.runtimeconfig.json', 'Root.exe' if os.name == 'nt' else 'Root']:
-        retain_binary('managed-package-only-plan', managed / 'bin/Release' / args.framework / name, 'managed-output')
+        retain_binary('managed-package-only-plan', managed_output/name, 'managed-output')
     consumer_sources = {}
     for label, directory in [('core', core), ('visa', visa), ('managed', managed)]:
         for path in directory.rglob('*'):

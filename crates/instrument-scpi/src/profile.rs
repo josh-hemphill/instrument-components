@@ -179,7 +179,23 @@ impl Profile {
         }
         let mut indexed = BTreeMap::new();
         for plan in plans {
+            if matches!(
+                plan.operation,
+                CatalogOperation::DeviceClear | CatalogOperation::AbortAndReset
+            ) {
+                return Err(invalid("addressed clear requires a procedural backend"));
+            }
             let metadata = plan.operation.metadata();
+            if (metadata.result == ReplyKind::Count
+                && plan.operation != CatalogOperation::DcPowerSupplyChannelCount)
+                || matches!(
+                    plan.operation,
+                    CatalogOperation::OscilloscopeWaitSingle | CatalogOperation::DmmArmImmediate
+                )
+            {
+                return Err(invalid("operation requires a procedural backend"));
+            }
+
             if indexed.contains_key(&plan.operation) || plan.steps.len() > 32 {
                 return Err(invalid("duplicate operation or excessive plan length"));
             }
@@ -251,8 +267,10 @@ impl Profile {
                 {
                     return Err(invalid("required argument ignored by plan"));
                 }
-                if parameter.kind == ParameterKind::Channel
-                    && channels.as_ref().is_none_or(Vec::is_empty)
+                if matches!(
+                    parameter.kind,
+                    ParameterKind::Channel | ParameterKind::ChannelSelection
+                ) && channels.as_ref().is_none_or(Vec::is_empty)
                 {
                     return Err(invalid(
                         "channel operations require a nonempty explicit inventory",
@@ -268,6 +286,13 @@ impl Profile {
                             | ParameterKind::Waveform
                             | ParameterKind::PowerUnit
                             | ParameterKind::SenseMode
+                            | ParameterKind::AmplitudeUnit
+                            | ParameterKind::SignalCoupling
+                            | ParameterKind::EdgeSlope
+                            | ParameterKind::AcquisitionMode
+                            | ParameterKind::TriggerCoupling
+                            | ParameterKind::PulseHoldMode
+                            | ParameterKind::TriggerMode
                     )
                 ) || map.is_empty()
                     || map
@@ -295,6 +320,13 @@ impl Profile {
                         | ParameterKind::Waveform
                         | ParameterKind::PowerUnit
                         | ParameterKind::SenseMode
+                        | ParameterKind::AmplitudeUnit
+                        | ParameterKind::SignalCoupling
+                        | ParameterKind::EdgeSlope
+                        | ParameterKind::AcquisitionMode
+                        | ParameterKind::TriggerCoupling
+                        | ParameterKind::PulseHoldMode
+                        | ParameterKind::TriggerMode
                 ) && !plan.tokens.contains_key(parameter.name)
                 {
                     return Err(invalid(
@@ -324,6 +356,14 @@ impl Profile {
                         return Err(invalid("numeric default violates argument constraint"));
                     }
                 }
+            }
+            if matches!(
+                metadata.result,
+                ReplyKind::CalibratedWaveform | ReplyKind::SpectrumTrace | ReplyKind::Amplitude
+            ) {
+                return Err(invalid(
+                    "calibrated acquisition requires a procedural backend",
+                ));
             }
             let local = plan.operation == CatalogOperation::DcPowerSupplyChannelCount;
             let shutdown = plan.operation == CatalogOperation::Shutdown;
@@ -679,6 +719,25 @@ impl Engine {
             for name in placeholders(&step.command)? {
                 let arg = &args[name.as_str()];
                 let text = match arg {
+                    Argument::ChannelSelection(selection) => {
+                        if !selection.channels().iter().all(|c| {
+                            self.profile
+                                .channels
+                                .as_ref()
+                                .is_some_and(|all| all.contains(c))
+                        }) {
+                            return Err(fail(
+                                ErrorKind::InvalidArgument,
+                                "unknown channel in selection",
+                            ));
+                        }
+                        selection
+                            .channels()
+                            .iter()
+                            .map(u32::to_string)
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    }
                     Argument::Number(v) | Argument::OptionalNumber(Some(v)) => format_number(*v)?,
                     Argument::Count(v) => v.to_string(),
                     Argument::OptionalNumber(None) => {
@@ -755,6 +814,12 @@ impl Engine {
     ) -> Result<CatalogReply> {
         let raw = value.unwrap_or_default();
         let reply = match prepared.kind {
+            ReplyKind::CalibratedWaveform | ReplyKind::SpectrumTrace | ReplyKind::Amplitude => {
+                return Err(fail(
+                    ErrorKind::UnsupportedOperation,
+                    "calibrated acquisition requires a procedural backend",
+                ))
+            }
             ReplyKind::Unit => CatalogReply::Unit,
             ReplyKind::Count => CatalogReply::Count(
                 self.profile

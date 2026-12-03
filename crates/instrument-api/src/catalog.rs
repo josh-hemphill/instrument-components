@@ -6,6 +6,9 @@ mod generated {
     include!("catalog_generated.rs");
 }
 pub use generated::*;
+#[path = "acquisition.rs"]
+mod acquisition;
+pub use acquisition::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unit {
@@ -24,6 +27,9 @@ pub enum Unit {
     Unknown,
     ConfiguredDmm,
     ConfiguredPower,
+    Percent,
+    PowerLineCycle,
+    Division,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct Quantity {
@@ -53,6 +59,9 @@ pub enum ReplyKind {
     Samples,
     Trace,
     Identity,
+    CalibratedWaveform,
+    SpectrumTrace,
+    Amplitude,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum Argument {
@@ -62,6 +71,7 @@ pub enum Argument {
     Count(u32),
     Boolean(bool),
     Symbol(String),
+    ChannelSelection(ChannelSelection),
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum CatalogReply {
@@ -71,6 +81,9 @@ pub enum CatalogReply {
     Count(u32),
     Samples(Samples),
     Identity(DeviceIdentity),
+    CalibratedWaveform(CalibratedWaveform),
+    SpectrumTrace(SpectrumTrace),
+    Amplitude(AmplitudeReading),
 }
 fn invalid(message: &str) -> DriverError {
     DriverError::new(ErrorKind::InvalidArgument, message)
@@ -123,7 +136,18 @@ impl CatalogReply {
             (Self::Unit, ReplyKind::Unit)
             | (Self::Boolean(_), ReplyKind::Boolean)
             | (Self::Count(_), ReplyKind::Count) => true,
-            (Self::Quantity(q), ReplyKind::Quantity) => q.value.is_finite() && unit_ok(q.unit),
+            (Self::Quantity(q), ReplyKind::Quantity) => {
+                q.value.is_finite()
+                    && unit_ok(q.unit)
+                    && match request {
+                        CatalogRequest::DigitalIoProgramClockFrequency {
+                            hz,
+                            maximum_error,
+                            ..
+                        } => q.value > 0.0 && (q.value - hz).abs() <= *maximum_error,
+                        _ => true,
+                    }
+            }
             (Self::Samples(s), ReplyKind::Samples | ReplyKind::Trace) => {
                 !s.values.is_empty()
                     && s.values.len() <= 1_000_000
@@ -133,6 +157,20 @@ impl CatalogReply {
                         .map(|v| v.is_finite() && v > 0.0)
                         .unwrap_or(true)
             }
+            (Self::Amplitude(a), ReplyKind::Amplitude) => {
+                a.value.is_finite()
+                    && (a.unit == AmplitudeUnit::Dbm || a.value > 0.0)
+                    && match request {
+                        CatalogRequest::FunctionGeneratorProgramAmplitude {
+                            value,
+                            amplitude_unit,
+                            maximum_error,
+                        } => a.unit == *amplitude_unit && (a.value - value).abs() <= *maximum_error,
+                        _ => true,
+                    }
+            }
+            (Self::CalibratedWaveform(v), ReplyKind::CalibratedWaveform) => v.is_valid(),
+            (Self::SpectrumTrace(v), ReplyKind::SpectrumTrace) => v.is_valid(),
             (Self::Identity(i), ReplyKind::Identity) => {
                 !i.manufacturer.trim().is_empty() && !i.model.trim().is_empty()
             }
@@ -182,6 +220,27 @@ impl CatalogReply {
     pub fn into_trace(self) -> Result<Samples> {
         self.into_samples()
     }
+    pub fn into_amplitude(self) -> Result<AmplitudeReading> {
+        if let Self::Amplitude(v) = self {
+            Ok(v)
+        } else {
+            Err(contract())
+        }
+    }
+    pub fn into_calibrated_waveform(self) -> Result<CalibratedWaveform> {
+        if let Self::CalibratedWaveform(v) = self {
+            Ok(v)
+        } else {
+            Err(contract())
+        }
+    }
+    pub fn into_spectrum_trace(self) -> Result<SpectrumTrace> {
+        if let Self::SpectrumTrace(v) = self {
+            Ok(v)
+        } else {
+            Err(contract())
+        }
+    }
     pub fn into_identity(self) -> Result<DeviceIdentity> {
         if let Self::Identity(v) = self {
             Ok(v)
@@ -221,6 +280,14 @@ pub enum ParameterKind {
     Waveform,
     PowerUnit,
     SenseMode,
+    ChannelSelection,
+    AmplitudeUnit,
+    SignalCoupling,
+    EdgeSlope,
+    AcquisitionMode,
+    TriggerCoupling,
+    PulseHoldMode,
+    TriggerMode,
 }
 #[derive(Debug, Clone)]
 pub struct ParameterSpec {

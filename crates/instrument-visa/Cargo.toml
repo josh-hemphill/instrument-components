@@ -15,11 +15,14 @@ rust-version.workspace = true
 [dependencies]
 instrument-core.workspace = true
 visa-rs.workspace = true
+instrument-api = {path="../instrument-api",version="=0.4.0-alpha.1",optional=true}
+instrument-scpi = {path="../instrument-scpi",version="=0.4.0-alpha.1",optional=true}
 thiserror.workspace = true
 tracing.workspace = true
 tokio = { workspace = true, optional = true }
 
 [features]
 default = []
-cross-compile = ["visa-rs/cross-compile"]
+driver-sdk = ["dep:instrument-api","dep:instrument-scpi"]
+cross-compile = [] # Compatibility flag; modern visa-rs needs no feature to compile-check a target.
 tokio = ["visa-rs/tokio", "dep:tokio", "instrument-core/async"]

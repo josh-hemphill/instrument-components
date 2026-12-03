@@ -1,6 +1,9 @@
 using InstrumentComponents.OpenTap;
 using InstrumentComponents.Validation;
 using OpenTap;
+var expectedRuntime=Environment.GetEnvironmentVariable("INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR");
+if(expectedRuntime is not null&&Environment.Version.Major!=int.Parse(expectedRuntime,System.Globalization.CultureInfo.InvariantCulture))throw new InvalidOperationException("Unexpected managed runtime major");
+Console.WriteLine("Managed runtime major="+Environment.Version.Major);
 // This managed fixture references DLLs installed from the TapPackage, never projects.
 var resource=new DmmInstrument{Name="release-mock",VisaAddress="opaque://fixture"};
 InstrumentSettings.Current.Add(resource);

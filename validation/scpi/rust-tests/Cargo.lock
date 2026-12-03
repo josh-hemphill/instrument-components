@@ -3,12 +3,18 @@
 version = 4
 
 [[package]]
+name = "futures-timer"
+version = "3.0.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "af43fadb8a98512d547e37b4e92e0ced13e205c061b87b4623eff01d918d6968"
+
+[[package]]
 name = "instrument-api"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 
 [[package]]
 name = "instrument-runtime"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "instrument-api",
  "tokio",
@@ -16,14 +22,15 @@ dependencies = [
 
 [[package]]
 name = "instrument-scpi"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
+ "futures-timer",
  "instrument-api",
 ]
 
 [[package]]
 name = "instrument-scpi-contract-tests"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "instrument-api",
  "instrument-runtime",
@@ -35,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-testkit"
-version = "0.3.0-alpha.1"
+version = "0.4.0-alpha.1"
 dependencies = [
  "instrument-api",
  "instrument-scpi",
@@ -55,9 +62,9 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
 
 [[package]]
 name = "proc-macro2"

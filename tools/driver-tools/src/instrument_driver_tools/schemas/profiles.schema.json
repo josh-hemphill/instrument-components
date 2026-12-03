@@ -100,7 +100,7 @@
           "plans": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 83,
+            "maxItems": 161,
             "items": {
               "type": "object",
               "additionalProperties": false,
@@ -193,7 +193,12 @@
                     "DcPowerSupplySetSenseMode",
                     "QueryIdentity",
                     "Reset",
-                    "Shutdown"
+                    "Shutdown",
+                    "SwitchCloseChannels",
+                    "SwitchOpenChannels",
+                    "SwitchChannelsAreClosed",
+                    "OscilloscopeSetTriggerHoldoff",
+                    "OscilloscopeReadTriggerHoldoff"
                   ]
                 },
                 "steps": {
@@ -249,6 +254,7 @@
                 },
                 "unit": {
                   "enum": [
+                    null,
                     "Volt",
                     "Ampere",
                     "Ohm",
@@ -260,7 +266,10 @@
                     "Count",
                     "Unknown",
                     "Kelvin",
-                    "Temperature"
+                    "Temperature",
+                    "Percent",
+                    "PowerLineCycle",
+                    "Division"
                   ]
                 },
                 "choices": {
@@ -328,6 +337,7 @@
                       },
                       "unit": {
                         "enum": [
+                          null,
                           "Volt",
                           "Ampere",
                           "Ohm",
@@ -339,7 +349,10 @@
                           "Count",
                           "Unknown",
                           "Kelvin",
-                          "Temperature"
+                          "Temperature",
+                          "Percent",
+                          "PowerLineCycle",
+                          "Division"
                         ]
                       },
                       "presence": {

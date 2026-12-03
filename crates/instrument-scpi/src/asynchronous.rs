@@ -2,6 +2,45 @@ use super::*;
 /// Native contract: no detached accesses after the returned future is dropped.
 /// Resource close must be synchronous, nonblocking, resource-only.
 pub trait AsyncMessageIo: Send {
+    fn capabilities(&self) -> MessageCapabilities {
+        MessageCapabilities::default()
+    }
+    fn begin_transaction(
+        &mut self,
+        _recovery: bool,
+    ) -> DriverFuture<'_, Option<Box<dyn TransactionLease>>> {
+        Box::pin(async { Ok(None) })
+    }
+    fn query_bounded<'a>(
+        &'a mut self,
+        message: &'a str,
+        max_bytes: usize,
+    ) -> DriverFuture<'a, String> {
+        Box::pin(async move {
+            if max_bytes == 0 || self.capabilities().max_body_bytes > max_bytes {
+                return Err(unsupported_io());
+            }
+            let body = self.query(message).await?;
+            if body.len() > max_bytes {
+                return Err(error(ErrorKind::Parse, "response exceeds operation bound"));
+            }
+            Ok(body)
+        })
+    }
+    fn query_bytes<'a>(
+        &'a mut self,
+        _message: &'a str,
+        _max_bytes: usize,
+    ) -> DriverFuture<'a, Vec<u8>> {
+        Box::pin(async { Err(unsupported_io()) })
+    }
+    fn read_status_byte(&mut self, _remaining: std::time::Duration) -> DriverFuture<'_, u8> {
+        Box::pin(async { Err(unsupported_io()) })
+    }
+    fn device_clear(&mut self) -> DriverFuture<'_, ()> {
+        Box::pin(async { Err(unsupported_io()) })
+    }
+
     fn write<'a>(&'a mut self, message: &'a str) -> DriverFuture<'a, ()>;
     fn query<'a>(&'a mut self, message: &'a str) -> DriverFuture<'a, String>;
     fn recover(&mut self) -> DriverFuture<'_, ()> {
@@ -88,46 +127,66 @@ impl AsyncScpiDevice {
             return Err(error(ErrorKind::SessionClosed, "SCPI resource closed"));
         }
         let prepared = self.engine.prepare(&request)?;
-        let mut value = None;
-        let mut preamble = None;
-        let mut failures = Vec::new();
-        for step in &prepared.steps {
-            let result = if step.response == ResponseRole::Write {
-                self.io.write(&step.command).await
-            } else {
-                self.io
-                    .query(&step.command)
-                    .await
-                    .and_then(response_checked)
-                    .and_then(|response| match step.response {
-                        ResponseRole::Value => {
-                            value = Some(response);
-                            Ok(())
-                        }
-                        ResponseRole::Preamble => {
-                            preamble = Some(response);
-                            Ok(())
-                        }
-                        ResponseRole::Completion => completion(&response),
-                        _ => unreachable!(),
-                    })
-            };
-            if let Err(e) = result {
-                self.engine.invalidate();
-                if request.operation() != CatalogOperation::Shutdown {
-                    return Err(e);
+        let body_bound = self.io.capabilities().max_body_bytes;
+        if body_bound == 0 || body_bound > 1_000_000 {
+            return Err(error(
+                ErrorKind::UnsupportedOperation,
+                "host response bound outside static engine limit",
+            ));
+        }
+        let mut transaction = self.io.begin_transaction(false).await?;
+        let context = transaction.as_ref().and_then(|t| t.context());
+        in_context(context, async {
+            let mut value = None;
+            let mut preamble = None;
+            let mut failures = Vec::new();
+            for step in &prepared.steps {
+                let result = if step.response == ResponseRole::Write {
+                    self.io.write(&step.command).await
+                } else {
+                    self.io
+                        .query_bounded(&step.command, body_bound)
+                        .await
+                        .and_then(response_checked)
+                        .and_then(|response| match step.response {
+                            ResponseRole::Value => {
+                                value = Some(response);
+                                Ok(())
+                            }
+                            ResponseRole::Preamble => {
+                                preamble = Some(response);
+                                Ok(())
+                            }
+                            ResponseRole::Completion => completion(&response),
+                            _ => unreachable!(),
+                        })
+                };
+                if let Err(e) = result {
+                    self.engine.invalidate();
+                    if request.operation() != CatalogOperation::Shutdown {
+                        return Err(e);
+                    }
+                    failures.push(e.to_string());
                 }
-                failures.push(e.to_string());
             }
-        }
-        if !failures.is_empty() {
-            return Err(error(ErrorKind::Shutdown, &failures.join("; ")));
-        }
-        let result = self.engine.finish(&request, &prepared, value, preamble);
-        if result.is_err() {
-            self.engine.invalidate();
-        }
-        result
+            if !failures.is_empty() {
+                return Err(error(ErrorKind::Shutdown, &failures.join("; ")));
+            }
+            let result = self.engine.finish(&request, &prepared, value, preamble);
+            if result.is_err() {
+                self.engine.invalidate();
+            }
+            if result.is_ok() {
+                if let Some(lease) = transaction.as_mut() {
+                    if let Err(e) = lease.complete() {
+                        self.engine.invalidate();
+                        return Err(e);
+                    }
+                }
+            }
+            result
+        })
+        .await
     }
     fn release(&mut self) -> Result<()> {
         if self.closed {
@@ -232,8 +291,17 @@ impl AsyncDeviceBackend for AsyncScpiDevice {
     }
     fn recover(&mut self) -> DriverFuture<'_, ()> {
         Box::pin(async move {
-            self.io.recover().await?;
-            self.engine.invalidate();
+            let mut lease = self.io.begin_transaction(true).await?;
+            let context = lease.as_ref().and_then(|t| t.context());
+            in_context(context, async {
+                self.engine.invalidate();
+                self.io.recover().await?;
+                if let Some(lease) = lease.as_mut() {
+                    lease.complete()?;
+                }
+                Ok(())
+            })
+            .await?;
             Ok(())
         })
     }

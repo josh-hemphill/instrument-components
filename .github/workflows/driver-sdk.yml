@@ -63,11 +63,29 @@ jobs:
         run: |
           cargo fmt --all -- --check
           cargo clippy -p instrument-api -p instrument-runtime -p instrument-scpi -p instrument-testkit --all-features --all-targets -- -D warnings
-          cargo test -p instrument-runtime --features async
+          cargo test -p instrument-api -p instrument-scpi -p instrument-runtime --all-features
           cargo test --manifest-path validation/driver-sdk/rust-tests/Cargo.toml --features async
           cargo test --manifest-path validation/scpi/rust-tests/Cargo.toml --features async
           cargo clippy --manifest-path validation/scpi/rust-tests/Cargo.toml --all-features --all-targets -- -D warnings
           dotnet test dotnet/tests/InstrumentComponents.Runtime.Tests -c Release
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Select the MSVC linker for Windows Cargo consumers
+        if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import os,pathlib,shutil
+          compiler=shutil.which('cl.exe')
+          if not compiler:raise RuntimeError('MSVC compiler missing')
+          linker=pathlib.Path(compiler).with_name('link.exe')
+          if not linker.is_file():raise RuntimeError('MSVC linker missing')
+          with open(os.environ['GITHUB_ENV'],'a') as target:target.write('CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER='+str(linker)+'\n')
+      - name: Source VISA SDK provider admission and native execution
+        shell: bash
+        run: python tools/validate-visa-driver-sdk.py --mode source --output "${{ runner.temp }}/source-visa-${{ matrix.framework }}" --framework "${{ matrix.framework }}"
+      - name: Source SDK native publish and execution
+        shell: bash
+        run: python tools/validate-source-aot.py --artifacts "${{ runner.temp }}/source-sdk-${{ matrix.framework }}" --framework "${{ matrix.framework }}"
       - name: Package-only generated consumers and native publish/run
         shell: bash
         env:
@@ -102,3 +120,23 @@ jobs:
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/packages/*
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/consumer-inputs/**
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/consumer-artifacts/**
+            ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/visa-sdk-provider/*.json
+            ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/visa-sdk-provider/*.log
+            ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/visa-sdk-provider/native/VisaDriverProof*
+            ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/visa-sdk-provider/cargo-target/release/visa-driver-sdk-proof
+            ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/visa-sdk-provider/cargo-target/release/visa-driver-sdk-proof.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: driver-sdk-source-${{ matrix.os }}-${{ matrix.framework }}
+          path: |
+            ${{ runner.temp }}/source-sdk-${{ matrix.framework }}/evidence.json
+            ${{ runner.temp }}/source-sdk-${{ matrix.framework }}/*.log
+            ${{ runner.temp }}/source-sdk-${{ matrix.framework }}/native/AotConsumer*
+            ${{ runner.temp }}/source-visa-${{ matrix.framework }}/execution.json
+            ${{ runner.temp }}/source-visa-${{ matrix.framework }}/evidence.json
+            ${{ runner.temp }}/source-visa-${{ matrix.framework }}/*.log
+            ${{ runner.temp }}/source-visa-${{ matrix.framework }}/rust-metadata.json
+            ${{ runner.temp }}/source-visa-${{ matrix.framework }}/native/VisaDriverProof*
+            ${{ runner.temp }}/source-visa-${{ matrix.framework }}/cargo-target/release/visa-driver-sdk-proof
+            ${{ runner.temp }}/source-visa-${{ matrix.framework }}/cargo-target/release/visa-driver-sdk-proof.exe

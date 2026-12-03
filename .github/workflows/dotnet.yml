@@ -78,7 +78,7 @@ jobs:
       - name: Pack exact facade prerequisites into the clean development feed
         shell: pwsh
         run: |
-          foreach ($name in @('InstrumentComponents.Abstractions','InstrumentComponents.Runtime')) {
+          foreach ($name in @('InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi')) {
             dotnet pack "dotnet/src/$name/$name.csproj" -c Release --no-build -o "${{ runner.temp }}/net10-packages"
             if ($LASTEXITCODE -ne 0) { throw "Pack failed: $name" }
           }
@@ -122,7 +122,7 @@ jobs:
         run: |
           packages=(dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0/*.TapPackage)
           test "${#packages[@]}" -eq 1
-          python tools/validate-opentap-release.py --package "${packages[0]}" --runtime dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0 --output "$PROOF_OUTPUT"
+          python tools/validate-opentap-release.py --package "${packages[0]}" --runtime dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0 --output "$PROOF_OUTPUT" --framework "net${{ matrix.sdk }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

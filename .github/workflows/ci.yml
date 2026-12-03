@@ -6,6 +6,12 @@ on:
   pull_request:
     branches: [latest]
   workflow_dispatch:
+    inputs:
+      sibling_refs:
+        description: 'Optional JSON object of exact keysight/tektronix/keithley/rigol/siglent source SHAs for source SDK compatibility'
+        required: false
+        type: string
+        default: ''
   workflow_call:
     inputs:
       source_ref:
@@ -110,11 +116,96 @@ jobs:
       - run: cargo test -p instrument-components --all-features
 
   msrv:
-    name: Rust 1.85 minimum
+    name: Rust 1.93 minimum for standard VISA
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@1.93.0
+      - run: cargo check --workspace --all-features --locked
+
+  sdk-msrv:
+    name: Rust 1.85 neutral SDK minimum
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.source_ref }}
       - uses: dtolnay/rust-toolchain@1.85.0
-      - run: cargo check --workspace --all-features --locked
+      - run: cargo check -p instrument-api -p instrument-runtime -p instrument-scpi -p instrument-testkit -p instrument-components -p instrument-core --all-features --locked
+
+  sibling-source:
+    if: github.event_name == 'workflow_dispatch' && inputs.sibling_refs != ''
+    name: Sibling source SDK ${{ matrix.os }} / ${{ matrix.framework }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net8.0, net10.0]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: sdk
+      - uses: actions/checkout@v4
+        with:
+          repository: josh-hemphill/instrument-components-keysight
+          ref: ${{ fromJSON(inputs.sibling_refs).keysight }}
+          path: siblings/keysight
+      - uses: actions/checkout@v4
+        with:
+          repository: josh-hemphill/instrument-components-tektronix
+          ref: ${{ fromJSON(inputs.sibling_refs).tektronix }}
+          path: siblings/tektronix
+      - uses: actions/checkout@v4
+        with:
+          repository: josh-hemphill/instrument-components-keithley
+          ref: ${{ fromJSON(inputs.sibling_refs).keithley }}
+          path: siblings/keithley
+      - uses: actions/checkout@v4
+        with:
+          repository: josh-hemphill/instrument-components-rigol
+          ref: ${{ fromJSON(inputs.sibling_refs).rigol }}
+          path: siblings/rigol
+      - uses: actions/checkout@v4
+        with:
+          repository: josh-hemphill/instrument-components-siglent
+          ref: ${{ fromJSON(inputs.sibling_refs).siglent }}
+          path: siblings/siglent
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: Record actual source identities
+        shell: python
+        env:
+          EXPECTED_SIBLINGS: ${{ inputs.sibling_refs }}
+        run: |
+          import json,os,pathlib,re,subprocess
+          expected=json.loads(os.environ['EXPECTED_SIBLINGS'])
+          assert set(expected)=={'keysight','tektronix','keithley','rigol','siglent'}
+          actual={name:subprocess.check_output(['git','-C','siblings/'+name,'rev-parse','HEAD'],text=True).strip() for name in expected}
+          assert all(re.fullmatch('[0-9a-f]{40}',sha) for sha in expected.values()) and actual==expected
+          actual['sdk']=subprocess.check_output(['git','-C','sdk','rev-parse','HEAD'],text=True).strip()
+          pathlib.Path(os.environ['RUNNER_TEMP'],'sibling-source-identities.json').write_text(json.dumps(actual,indent=2))
+      - name: Rust and Native AOT consumers against actual SDK source
+        shell: bash
+        run: |
+          python sdk/tools/validate-sibling-source.py --framework "${{ matrix.framework }}" --output "${{ runner.temp }}/sibling-source" --repository siblings/keysight --repository siblings/tektronix --repository siblings/keithley --repository siblings/rigol --repository siblings/siglent
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sibling-source-${{ matrix.os }}-${{ matrix.framework }}
+          path: |
+            ${{ runner.temp }}/sibling-source-identities.json
+            ${{ runner.temp }}/sibling-source/*.json
+            ${{ runner.temp }}/sibling-source/*.log
+            ${{ runner.temp }}/sibling-source/*-native/DriverProof*

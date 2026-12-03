@@ -46,6 +46,8 @@ def validate(data, schema_path=None):
         plans = {}
         for plan in profile['plans']:
             name = plan['operation']; op = metadata[name]
+            if (op['result']=='count' and name!='DcPowerSupplyChannelCount') or name in ('OscilloscopeWaitSingle','DmmArmImmediate'):raise ValueError('Operation requires a procedural backend')
+            if name in ('DeviceClear', 'AbortAndReset'):raise ValueError('Addressed clear requires a procedural backend')
             if name in plans:
                 raise ValueError('Duplicate operation')
             plans[name] = plan
@@ -95,12 +97,12 @@ def validate(data, schema_path=None):
             for key, typ in params.items():
                 if typ != 'optional_number' and key not in used:
                     raise ValueError('Required argument ignored by plan')
-                if typ == 'channel' and not channels:
+                if typ in ('channel', 'channel_selection') and not channels:
                     raise ValueError('Channel operation requires a nonempty explicit inventory')
-                if typ in ('boolean', 'symbol', 'waveform', 'power_unit', 'sense_mode') and key not in tokens:
+                if typ in ('boolean', 'symbol', *catalogue()['enums']) and key not in tokens:
                     raise ValueError('Missing semantic token mapping')
             for key, mapping in tokens.items():
-                if params.get(key) not in ('boolean', 'symbol', 'waveform', 'power_unit', 'sense_mode') or not mapping:
+                if params.get(key) not in ('boolean', 'symbol', *catalogue()['enums']) or not mapping:
                     raise ValueError('Invalid token mapping')
                 if any(not re.fullmatch(r'[A-Za-z0-9_.+-]{1,128}', x) for pair in mapping.items() for x in pair):
                     raise ValueError('Unsafe token mapping')
@@ -114,6 +116,7 @@ def validate(data, schema_path=None):
                     import math
                     number=float(value);constraint=next(p['constraint'] for p in op['parameters'] if p['name']==key)
                     if not math.isfinite(number) or constraint=='positive' and number<=0 or constraint=='nonnegative' and number<0 or constraint=='percent' and not 0<=number<=100: raise ValueError('Invalid numeric default')
+            if op['result'] in ('calibrated_waveform','spectrum_trace','amplitude'):raise ValueError('Calibrated acquisition requires a procedural backend')
             local = name == 'DcPowerSupplyChannelCount'; shutdown = name == 'Shutdown'
             if local and outputs is None:
                 raise ValueError('Channel count requires inventory')

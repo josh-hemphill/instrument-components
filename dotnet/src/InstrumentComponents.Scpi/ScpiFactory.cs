@@ -7,14 +7,41 @@ namespace InstrumentComponents.Scpi;
 /// <summary>Complete message bodies without terminators. Host owns framing and response bounds
 /// before allocation. Failed/partial queries require explicit clean-boundary recovery.
 /// Native cancellation must end all host access before returning. Dispose is resource-only.</summary>
+public sealed record MessageCapabilities(int MaxBodyBytes=256,bool EndOfMessage=false,bool RawMessages=false,bool StatusByte=false,bool AddressedClear=false,bool BoundedQueries=false,bool ExclusiveSession=false) {
+    public bool Supports(MessageCapabilities required) => MaxBodyBytes>=required.MaxBodyBytes && (required.MaxBodyBytes==0||MaxBodyBytes==required.MaxBodyBytes||BoundedQueries||required.RawMessages) && (!required.ExclusiveSession||ExclusiveSession) && (!required.BoundedQueries||BoundedQueries) && (!required.EndOfMessage||EndOfMessage) && (!required.RawMessages||RawMessages) && (!required.StatusByte||StatusByte) && (!required.AddressedClear||AddressedClear);
+}
+public interface ITransactionLease : IDisposable { void Complete(); IDisposable? Enter() => null;
+    void Settle(TimeSpan duration) => Thread.Sleep(duration);
+    ValueTask SettleAsync(TimeSpan duration,CancellationToken cancellationToken=default) => new(Task.Delay(duration,cancellationToken));
+}
 public interface IMessageIo : IDisposable
 {
+    void Release(bool closeResource) {if(closeResource)Dispose();}
+    MessageCapabilities Capabilities => new();
+    ITransactionLease? BeginTransaction(bool recovery=false) => null;
+    string QueryBounded(string message,int maxBytes) {
+        if(maxBytes<=0||Capabilities.MaxBodyBytes>maxBytes)throw new DriverException(DriverErrorKind.UnsupportedOperation,"Host must implement per-query allocation bounds");
+        var body=Query(message);if(body.Length>maxBytes)throw new DriverException(DriverErrorKind.Parse,"Response exceeds operation bound");return body;
+    }
+    byte[] QueryBytes(string message,int maxBytes) => throw new DriverException(DriverErrorKind.UnsupportedOperation,"Host lacks raw complete-message capability");
+    byte ReadStatusByte(TimeSpan remaining) => throw new DriverException(DriverErrorKind.UnsupportedOperation,"Host lacks status-byte capability");
+    void DeviceClear() => throw new DriverException(DriverErrorKind.UnsupportedOperation,"Host lacks addressed device clear");
     void Write(string message);
     string Query(string message);
     void Recover() => throw new DriverException(DriverErrorKind.SessionNeedsRecovery, "Host must resynchronize message boundary");
 }
 public interface IAsyncMessageIo : IDisposable
 {
+    void Release(bool closeResource) {if(closeResource)Dispose();}
+    MessageCapabilities Capabilities => new();
+    ValueTask<ITransactionLease?> BeginTransactionAsync(bool recovery=false,CancellationToken cancellationToken=default) { cancellationToken.ThrowIfCancellationRequested(); return ValueTask.FromResult<ITransactionLease?>(null); }
+    async ValueTask<string> QueryBoundedAsync(string message,int maxBytes,CancellationToken cancellationToken=default) {
+        if(maxBytes<=0||Capabilities.MaxBodyBytes>maxBytes)throw new DriverException(DriverErrorKind.UnsupportedOperation,"Host must implement per-query allocation bounds");
+        var body=await QueryAsync(message,cancellationToken).ConfigureAwait(false);if(body.Length>maxBytes)throw new DriverException(DriverErrorKind.Parse,"Response exceeds operation bound");return body;
+    }
+    ValueTask<byte[]> QueryBytesAsync(string message,int maxBytes,CancellationToken cancellationToken=default) => ValueTask.FromException<byte[]>(new DriverException(DriverErrorKind.UnsupportedOperation,"Host lacks raw complete-message capability"));
+    ValueTask<byte> ReadStatusByteAsync(TimeSpan remaining,CancellationToken cancellationToken=default) => ValueTask.FromException<byte>(new DriverException(DriverErrorKind.UnsupportedOperation,"Host lacks status-byte capability"));
+    ValueTask DeviceClearAsync(CancellationToken cancellationToken=default) => ValueTask.FromException(new DriverException(DriverErrorKind.UnsupportedOperation,"Host lacks addressed device clear"));
     ValueTask WriteAsync(string message, CancellationToken cancellationToken = default);
     ValueTask<string> QueryAsync(string message, CancellationToken cancellationToken = default);
     ValueTask RecoverAsync(CancellationToken cancellationToken = default) => ValueTask.FromException(new DriverException(DriverErrorKind.SessionNeedsRecovery, "Host must resynchronize message boundary"));
@@ -60,7 +87,7 @@ public sealed class ScpiFactory : IDriverFactory
     {
         if(_native is null)throw new DriverException(DriverErrorKind.UnsupportedExecutionMode,"Native connector not configured");
         var profile=_profiles.Select(context);cancellationToken.ThrowIfCancellationRequested();var io=await _native.OpenAsync(context,cancellationToken).ConfigureAwait(false);
-        try{cancellationToken.ThrowIfCancellationRequested();return new AsyncScpiDevice(profile,io,context.Ownership);}catch{if(context.Ownership==ConnectionOwnership.Owned)io.Dispose();throw;}
+        try{cancellationToken.ThrowIfCancellationRequested();return new AsyncScpiDevice(profile,io,context.Ownership);}catch{io.Release(context.Ownership==ConnectionOwnership.Owned);throw;}
     }
     public IDeviceBackend Open(DriverOpenContext context){var profile=_profiles.Select(context);return new ScpiDevice(profile,_connector.Open(context),context.Ownership);}
 }
@@ -74,13 +101,13 @@ public sealed class AsyncScpiFactory : IDriverFactory
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken cancellationToken=default)
     {
         var profile=_profiles.Select(context);cancellationToken.ThrowIfCancellationRequested();var io=await _connector.OpenAsync(context,cancellationToken).ConfigureAwait(false);
-        try{cancellationToken.ThrowIfCancellationRequested();return new AsyncScpiDevice(profile,io,context.Ownership);}catch{if(context.Ownership==ConnectionOwnership.Owned)io.Dispose();throw;}
+        try{cancellationToken.ThrowIfCancellationRequested();return new AsyncScpiDevice(profile,io,context.Ownership);}catch{io.Release(context.Ownership==ConnectionOwnership.Owned);throw;}
     }
 }
 internal sealed class ScpiDevice(ScpiProfile profile, IMessageIo io, ConnectionOwnership ownership)
     : IDeviceBackend, ICatalogBackend, IDmmMeasurement, IPsuOutput, IRemoteSense, IDeviceReset, ISafeShutdown
 {
-    private readonly Engine _engine = new(profile); private bool _closed;
+    private readonly Engine _engine = new(profile);private readonly object _disposeGate=new(); private bool _closed;
     public IReadOnlySet<Operation> Operations => profile.Operations;
     ICatalogBackend IDeviceBackend.Catalog => this;
     IDmmMeasurement IDeviceBackend.Dmm => this;
@@ -91,18 +118,18 @@ internal sealed class ScpiDevice(ScpiProfile profile, IMessageIo io, ConnectionO
     public CatalogReply Invoke(CatalogRequest request)
     {
         if (_closed) throw new DriverException(DriverErrorKind.SessionClosed, "SCPI resource closed");
-        var prepared = _engine.Prepare(request); string? value = null, preamble = null; var errors = new List<Exception>();
+        var prepared = _engine.Prepare(request);var bodyBound=io.Capabilities.MaxBodyBytes;if(bodyBound is <=0 or >1000000)throw new DriverException(DriverErrorKind.UnsupportedOperation,"Host response bound outside static engine limit"); using var transaction = io.BeginTransaction(); using var invocation=transaction?.Enter(); string? value = null, preamble = null; var errors = new List<Exception>();
         foreach (var step in prepared.Steps)
         {
             try
             {
                 if (step.Response == ResponseRole.Write) io.Write(step.Command);
-                else { var response = ScpiNumbers.Checked(io.Query(step.Command)); switch (step.Response) { case ResponseRole.Value: value = response; break; case ResponseRole.Preamble: preamble = response; break; case ResponseRole.Completion: ScpiNumbers.Completion(response); break; } }
+                else { var response = ScpiNumbers.Checked(io.QueryBounded(step.Command,bodyBound)); switch (step.Response) { case ResponseRole.Value: value = response; break; case ResponseRole.Preamble: preamble = response; break; case ResponseRole.Completion: ScpiNumbers.Completion(response); break; } }
             }
             catch (Exception failure) { _engine.Invalidate(); if (request.Operation != CatalogOperation.Shutdown) throw; errors.Add(failure); }
         }
         if (errors.Count != 0) throw new DriverException(DriverErrorKind.Shutdown, "Output shutdown incomplete", new AggregateException(errors));
-        try { return _engine.Finish(request, prepared, value, preamble); } catch { _engine.Invalidate(); throw; }
+        try { var reply = _engine.Finish(request, prepared, value, preamble).OwnedCopy();reply.Validate(request);transaction?.Complete(); return reply; } catch { _engine.Invalidate(); throw; }
     }
     private static Measurement Measure(CatalogReply r) { var q = r.IntoQuantity(); return new(q.Value, q.Status); }
     public Measurement MeasureVoltageDc(double? range = null) => Measure(Invoke(new DmmMeasureVoltageDcRequest(range)));
@@ -112,13 +139,13 @@ internal sealed class ScpiDevice(ScpiProfile profile, IMessageIo io, ConnectionO
     public void SetMode(uint channel, SenseMode mode) => Invoke(new DcPowerSupplySetSenseModeRequest(channel, mode switch { SenseMode.Internal => Drivers.Catalog.SenseMode.Internal, SenseMode.External => Drivers.Catalog.SenseMode.External, _ => throw ContractValidation.Invalid("Invalid sense mode") })).IntoUnit();
     public void Reset() => Invoke(new ResetRequest()).IntoUnit();
     public void Shutdown() => Invoke(new ShutdownRequest()).IntoUnit();
-    public void Recover() { io.Recover(); _engine.Invalidate(); }
-    public void Dispose() { if (_closed) return; _closed = true; if (ownership == ConnectionOwnership.Owned) io.Dispose(); }
+    public void Recover() { using var lease=io.BeginTransaction(true);using var invocation=lease?.Enter();_engine.Invalidate();io.Recover();lease?.Complete(); }
+    public void Dispose() {lock(_disposeGate){if (_closed) return;io.Release(ownership == ConnectionOwnership.Owned);_closed=true;}}
 }
 internal sealed class AsyncScpiDevice(ScpiProfile profile, IAsyncMessageIo io, ConnectionOwnership ownership)
     : IAsyncDeviceBackend, IAsyncCatalogBackend, IAsyncDmmMeasurement, IAsyncPsuOutput, IAsyncRemoteSense, IAsyncReset, IAsyncSafeShutdown
 {
-    private readonly Engine _engine = new(profile); private bool _closed;
+    private readonly Engine _engine = new(profile);private readonly object _disposeGate=new(); private bool _closed;
     public IReadOnlySet<Operation> Operations => profile.Operations;
     IAsyncCatalogBackend IAsyncDeviceBackend.Catalog => this;
     IAsyncDmmMeasurement IAsyncDeviceBackend.Dmm => this;
@@ -129,18 +156,18 @@ internal sealed class AsyncScpiDevice(ScpiProfile profile, IAsyncMessageIo io, C
     public async ValueTask<CatalogReply> InvokeAsync(CatalogRequest request, CancellationToken cancellationToken = default)
     {
         if (_closed) throw new DriverException(DriverErrorKind.SessionClosed, "SCPI resource closed");
-        var prepared = _engine.Prepare(request); string? value = null, preamble = null; var errors = new List<Exception>();
+        var prepared = _engine.Prepare(request);var bodyBound=io.Capabilities.MaxBodyBytes;if(bodyBound is <=0 or >1000000)throw new DriverException(DriverErrorKind.UnsupportedOperation,"Host response bound outside static engine limit"); using var transaction = await io.BeginTransactionAsync(false,cancellationToken).ConfigureAwait(false); using var invocation=transaction?.Enter(); string? value = null, preamble = null; var errors = new List<Exception>();
         foreach (var step in prepared.Steps)
         {
             try
             {
                 if (step.Response == ResponseRole.Write) await io.WriteAsync(step.Command, cancellationToken).ConfigureAwait(false);
-                else { var response = ScpiNumbers.Checked(await io.QueryAsync(step.Command, cancellationToken).ConfigureAwait(false)); switch (step.Response) { case ResponseRole.Value: value = response; break; case ResponseRole.Preamble: preamble = response; break; case ResponseRole.Completion: ScpiNumbers.Completion(response); break; } }
+                else { var response = ScpiNumbers.Checked(await io.QueryBoundedAsync(step.Command,bodyBound,cancellationToken).ConfigureAwait(false)); switch (step.Response) { case ResponseRole.Value: value = response; break; case ResponseRole.Preamble: preamble = response; break; case ResponseRole.Completion: ScpiNumbers.Completion(response); break; } }
             }
             catch (Exception failure) { _engine.Invalidate(); if (request.Operation != CatalogOperation.Shutdown) throw; errors.Add(failure); }
         }
         if (errors.Count != 0) throw new DriverException(DriverErrorKind.Shutdown, "Output shutdown incomplete", new AggregateException(errors));
-        try { return _engine.Finish(request, prepared, value, preamble); } catch { _engine.Invalidate(); throw; }
+        try { var reply = _engine.Finish(request, prepared, value, preamble).OwnedCopy();reply.Validate(request);transaction?.Complete(); return reply; } catch { _engine.Invalidate(); throw; }
     }
     private static Measurement Measure(CatalogReply r) { var q = r.IntoQuantity(); return new(q.Value, q.Status); }
     public async ValueTask<Measurement> MeasureVoltageDcAsync(double? range = null, CancellationToken cancellationToken = default) => Measure(await InvokeAsync(new DmmMeasureVoltageDcRequest(range), cancellationToken).ConfigureAwait(false));
@@ -150,6 +177,6 @@ internal sealed class AsyncScpiDevice(ScpiProfile profile, IAsyncMessageIo io, C
     public async ValueTask SetModeAsync(uint channel, SenseMode mode, CancellationToken cancellationToken = default) => (await InvokeAsync(new DcPowerSupplySetSenseModeRequest(channel, mode switch { SenseMode.Internal => Drivers.Catalog.SenseMode.Internal, SenseMode.External => Drivers.Catalog.SenseMode.External, _ => throw ContractValidation.Invalid("Invalid sense mode") }), cancellationToken).ConfigureAwait(false)).IntoUnit();
     public async ValueTask ResetAsync(CancellationToken cancellationToken = default) => (await InvokeAsync(new ResetRequest(), cancellationToken).ConfigureAwait(false)).IntoUnit();
     public async ValueTask ShutdownAsync(CancellationToken cancellationToken = default) => (await InvokeAsync(new ShutdownRequest(), cancellationToken).ConfigureAwait(false)).IntoUnit();
-    public async ValueTask RecoverAsync(CancellationToken cancellationToken = default) { await io.RecoverAsync(cancellationToken).ConfigureAwait(false); _engine.Invalidate(); }
-    public void Dispose() { if (_closed) return; _closed = true; if (ownership == ConnectionOwnership.Owned) io.Dispose(); }
+    public async ValueTask RecoverAsync(CancellationToken cancellationToken = default) { using var lease=await io.BeginTransactionAsync(true,cancellationToken).ConfigureAwait(false);using var invocation=lease?.Enter();_engine.Invalidate();await io.RecoverAsync(cancellationToken).ConfigureAwait(false);lease?.Complete(); }
+    public void Dispose() {lock(_disposeGate){if (_closed) return;io.Release(ownership == ConnectionOwnership.Owned);_closed=true;}}
 }

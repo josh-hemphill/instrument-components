@@ -27,7 +27,10 @@
     "Count",
     "Unknown",
     "Kelvin",
-    "Temperature"
+    "Temperature",
+    "Percent",
+    "PowerLineCycle",
+    "Division"
   ],
   "enums": {
     "waveform": {
@@ -45,6 +48,39 @@
     "sense_mode": {
       "Internal": "Internal",
       "External": "External"
+    },
+    "amplitude_unit": {
+      "Vpp": "Vpp",
+      "Vrms": "Vrms",
+      "Dbm": "Dbm"
+    },
+    "signal_coupling": {
+      "Ac": "Ac",
+      "Dc": "Dc"
+    },
+    "edge_slope": {
+      "Positive": "Positive",
+      "Negative": "Negative"
+    },
+    "acquisition_mode": {
+      "Sample": "Sample",
+      "PeakDetect": "PeakDetect",
+      "Average": "Average"
+    },
+    "trigger_coupling": {
+      "Ac": "Ac",
+      "Dc": "Dc",
+      "HighFrequencyReject": "HighFrequencyReject",
+      "LowFrequencyReject": "LowFrequencyReject",
+      "NoiseReject": "NoiseReject"
+    },
+    "pulse_hold_mode": {
+      "Width": "Width",
+      "DutyCycle": "DutyCycle"
+    },
+    "trigger_mode": {
+      "Auto": "Auto",
+      "Normal": "Normal"
     }
   },
   "operations": [
@@ -1325,6 +1361,981 @@
       ],
       "result": "unit",
       "unit": "Unknown"
+    },
+    {
+      "id": "ClearStatus",
+      "kind": "Common",
+      "method": "clear_status",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "DeviceClear",
+      "kind": "Common",
+      "method": "device_clear",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "Abort",
+      "kind": "Common",
+      "method": "abort",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "DmmConfigureVoltageDcIntegration",
+      "kind": "Dmm",
+      "method": "configure_voltage_dc_integration",
+      "parameters": [
+        {
+          "name": "range",
+          "type": "optional_number",
+          "constraint": "positive"
+        },
+        {
+          "name": "nplc",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "setsUnit": "Volt"
+    },
+    {
+      "id": "DmmConfigureVoltageAcBandwidth",
+      "kind": "Dmm",
+      "method": "configure_voltage_ac_bandwidth",
+      "parameters": [
+        {
+          "name": "range",
+          "type": "optional_number",
+          "constraint": "positive"
+        },
+        {
+          "name": "minimum_bandwidth_hz",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "setsUnit": "Volt"
+    },
+    {
+      "id": "DmmArmImmediate",
+      "kind": "Dmm",
+      "method": "arm_immediate",
+      "parameters": [
+        {
+          "name": "continuous",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "DmmReadNplc",
+      "kind": "Dmm",
+      "method": "read_nplc",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "PowerLineCycle"
+    },
+    {
+      "id": "DmmReadAcBandwidth",
+      "kind": "Dmm",
+      "method": "read_ac_bandwidth",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Hertz"
+    },
+    {
+      "id": "FunctionGeneratorSetAmplitudeUnit",
+      "kind": "FunctionGenerator",
+      "method": "set_amplitude_unit",
+      "parameters": [
+        {
+          "name": "amplitude_unit",
+          "type": "amplitude_unit",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorProgramAmplitude",
+      "kind": "FunctionGenerator",
+      "method": "program_amplitude",
+      "parameters": [
+        {
+          "name": "value",
+          "type": "number",
+          "constraint": "finite"
+        },
+        {
+          "name": "amplitude_unit",
+          "type": "amplitude_unit",
+          "constraint": "enum"
+        },
+        {
+          "name": "maximum_error",
+          "type": "number",
+          "constraint": "nonnegative"
+        }
+      ],
+      "result": "amplitude",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorSetPulseWidth",
+      "kind": "FunctionGenerator",
+      "method": "set_pulse_width",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorSetPulseTransition",
+      "kind": "FunctionGenerator",
+      "method": "set_pulse_transition",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorSetRampSymmetry",
+      "kind": "FunctionGenerator",
+      "method": "set_ramp_symmetry",
+      "parameters": [
+        {
+          "name": "percent",
+          "type": "number",
+          "constraint": "percent"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorSetSyncOutput",
+      "kind": "FunctionGenerator",
+      "method": "set_sync_output",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorSetOutputInverted",
+      "kind": "FunctionGenerator",
+      "method": "set_output_inverted",
+      "parameters": [
+        {
+          "name": "inverted",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorReadOffset",
+      "kind": "FunctionGenerator",
+      "method": "read_offset",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Volt"
+    },
+    {
+      "id": "FunctionGeneratorReadPulseWidth",
+      "kind": "FunctionGenerator",
+      "method": "read_pulse_width",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Second"
+    },
+    {
+      "id": "FunctionGeneratorReadRampSymmetry",
+      "kind": "FunctionGenerator",
+      "method": "read_ramp_symmetry",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Percent"
+    },
+    {
+      "id": "CounterConfigureInput",
+      "kind": "Counter",
+      "method": "configure_input",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "level_volts",
+          "type": "number",
+          "constraint": "finite"
+        },
+        {
+          "name": "slope",
+          "type": "edge_slope",
+          "constraint": "enum"
+        },
+        {
+          "name": "coupling",
+          "type": "signal_coupling",
+          "constraint": "enum"
+        },
+        {
+          "name": "low_pass_enabled",
+          "type": "boolean",
+          "constraint": "none"
+        },
+        {
+          "name": "attenuation",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "CounterMeasureTimeInterval",
+      "kind": "Counter",
+      "method": "measure_time_interval",
+      "parameters": [
+        {
+          "name": "start_channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "stop_channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Second"
+    },
+    {
+      "id": "SwitchCloseChannels",
+      "kind": "Switch",
+      "method": "close_channels",
+      "parameters": [
+        {
+          "name": "channels",
+          "type": "channel_selection",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SwitchOpenChannels",
+      "kind": "Switch",
+      "method": "open_channels",
+      "parameters": [
+        {
+          "name": "channels",
+          "type": "channel_selection",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SwitchChannelsAreClosed",
+      "kind": "Switch",
+      "method": "channels_are_closed",
+      "parameters": [
+        {
+          "name": "channels",
+          "type": "channel_selection",
+          "constraint": "none"
+        }
+      ],
+      "result": "boolean",
+      "unit": "Unknown"
+    },
+    {
+      "id": "DigitalIoSetClockFrequency",
+      "kind": "DigitalIo",
+      "method": "set_clock_frequency",
+      "parameters": [
+        {
+          "name": "module",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "hz",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Hertz"
+    },
+    {
+      "id": "DigitalIoReadClockFrequency",
+      "kind": "DigitalIo",
+      "method": "read_clock_frequency",
+      "parameters": [
+        {
+          "name": "module",
+          "type": "channel",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Hertz"
+    },
+    {
+      "id": "DigitalIoSetClockLevel",
+      "kind": "DigitalIo",
+      "method": "set_clock_level",
+      "parameters": [
+        {
+          "name": "module",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "volts",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "DigitalIoReadClockLevel",
+      "kind": "DigitalIo",
+      "method": "read_clock_level",
+      "parameters": [
+        {
+          "name": "module",
+          "type": "channel",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Volt"
+    },
+    {
+      "id": "DigitalIoSetClockEnabled",
+      "kind": "DigitalIo",
+      "method": "set_clock_enabled",
+      "parameters": [
+        {
+          "name": "module",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "DigitalIoReadClockEnabled",
+      "kind": "DigitalIo",
+      "method": "read_clock_enabled",
+      "parameters": [
+        {
+          "name": "module",
+          "type": "channel",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "boolean",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeSetAcquisitionMode",
+      "kind": "Oscilloscope",
+      "method": "set_acquisition_mode",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "acquisition_mode",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeSetAverageCount",
+      "kind": "Oscilloscope",
+      "method": "set_average_count",
+      "parameters": [
+        {
+          "name": "count",
+          "type": "count",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeSetTriggerCoupling",
+      "kind": "Oscilloscope",
+      "method": "set_trigger_coupling",
+      "parameters": [
+        {
+          "name": "coupling",
+          "type": "trigger_coupling",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeSetChannelPosition",
+      "kind": "Oscilloscope",
+      "method": "set_channel_position",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "divisions",
+          "type": "number",
+          "constraint": "finite"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeSetChannelBandwidthLimit",
+      "kind": "Oscilloscope",
+      "method": "set_channel_bandwidth_limit",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeSetChannelInverted",
+      "kind": "Oscilloscope",
+      "method": "set_channel_inverted",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "inverted",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeAutoset",
+      "kind": "Oscilloscope",
+      "method": "autoset",
+      "parameters": [
+        {
+          "name": "settle_seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeWaitSingle",
+      "kind": "Oscilloscope",
+      "method": "wait_single",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeCaptureWaveform",
+      "kind": "Oscilloscope",
+      "method": "capture_waveform",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "calibrated_waveform",
+      "unit": "Volt"
+    },
+    {
+      "id": "SpectrumAnalyzerSetStartFrequency",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_start_frequency",
+      "parameters": [
+        {
+          "name": "hz",
+          "type": "number",
+          "constraint": "nonnegative"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetStopFrequency",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_stop_frequency",
+      "parameters": [
+        {
+          "name": "hz",
+          "type": "number",
+          "constraint": "nonnegative"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetInputImpedance",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_input_impedance",
+      "parameters": [
+        {
+          "name": "ohms",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetVerticalScale",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_vertical_scale",
+      "parameters": [
+        {
+          "name": "db_per_division",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetSweepTime",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_sweep_time",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetVideoFilter",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_video_filter",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetInputRange",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_input_range",
+      "parameters": [
+        {
+          "name": "range",
+          "type": "count",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetTrackingOffset",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_tracking_offset",
+      "parameters": [
+        {
+          "name": "hz",
+          "type": "number",
+          "constraint": "finite"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetTrackingOffsetEnabled",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_tracking_offset_enabled",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerFetchTrace",
+      "kind": "SpectrumAnalyzer",
+      "method": "fetch_trace",
+      "parameters": [],
+      "result": "spectrum_trace",
+      "unit": "Dbm"
+    },
+    {
+      "id": "AbortAndReset",
+      "kind": "Common",
+      "method": "abort_and_reset",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorReadAmplitude",
+      "kind": "FunctionGenerator",
+      "method": "read_amplitude",
+      "parameters": [],
+      "result": "amplitude",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorSetPulseDutyCycle",
+      "kind": "FunctionGenerator",
+      "method": "set_pulse_duty_cycle",
+      "parameters": [
+        {
+          "name": "percent",
+          "type": "number",
+          "constraint": "percent"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "FunctionGeneratorSetPulseHold",
+      "kind": "FunctionGenerator",
+      "method": "set_pulse_hold",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "pulse_hold_mode",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "CounterMeasureFrequencyChannel",
+      "kind": "Counter",
+      "method": "measure_frequency_channel",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "gate_seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Hertz"
+    },
+    {
+      "id": "CounterMeasurePeriodChannel",
+      "kind": "Counter",
+      "method": "measure_period_channel",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "gate_seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Second"
+    },
+    {
+      "id": "CounterMeasurePulseWidthChannel",
+      "kind": "Counter",
+      "method": "measure_pulse_width_channel",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "gate_seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Second"
+    },
+    {
+      "id": "CounterMeasureDutyCycleChannel",
+      "kind": "Counter",
+      "method": "measure_duty_cycle_channel",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "gate_seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Percent"
+    },
+    {
+      "id": "CounterReadTotalizeChannel",
+      "kind": "Counter",
+      "method": "read_totalize_channel",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "reset_after",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "count",
+      "unit": "Count"
+    },
+    {
+      "id": "CounterSetInputThreshold",
+      "kind": "Counter",
+      "method": "set_input_threshold",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "volts",
+          "type": "number",
+          "constraint": "nonnegative"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetFrequencyRange",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_frequency_range",
+      "parameters": [
+        {
+          "name": "start_hz",
+          "type": "number",
+          "constraint": "nonnegative"
+        },
+        {
+          "name": "stop_hz",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerManualPoint",
+      "kind": "SpectrumAnalyzer",
+      "method": "manual_point",
+      "parameters": [
+        {
+          "name": "hz",
+          "type": "number",
+          "constraint": "nonnegative"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerClearTrace",
+      "kind": "SpectrumAnalyzer",
+      "method": "clear_trace",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerClearDisplay",
+      "kind": "SpectrumAnalyzer",
+      "method": "clear_display",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeReadChannelPosition",
+      "kind": "Oscilloscope",
+      "method": "read_channel_position",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Division"
+    },
+    {
+      "id": "OscilloscopeSetTriggerMode",
+      "kind": "Oscilloscope",
+      "method": "set_trigger_mode",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "trigger_mode",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "DigitalIoProgramClockFrequency",
+      "kind": "DigitalIo",
+      "method": "program_clock_frequency",
+      "parameters": [
+        {
+          "name": "module",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "hz",
+          "type": "number",
+          "constraint": "positive"
+        },
+        {
+          "name": "maximum_error",
+          "type": "number",
+          "constraint": "nonnegative"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Hertz"
+    },
+    {
+      "id": "OscilloscopeSetTriggerHoldoff",
+      "kind": "Oscilloscope",
+      "method": "set_trigger_holdoff",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeReadTriggerHoldoff",
+      "kind": "Oscilloscope",
+      "method": "read_trigger_holdoff",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Second"
     }
   ],
   "removedStructuralSymbols": [

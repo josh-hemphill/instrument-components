@@ -942,4 +942,52 @@ new ScriptStep("query", ":TEST:DmmMeasureVoltageDc? 2.5", "9.9e37", null),
 new ScriptStep("close", "", "", null),
 },
 new CatalogReply.Numeric(new Quantity(9.9e+37, Unit.Volt, MeasurementStatus.Valid))),
+new CatalogCase("SCPI-followup-SwitchCloseChannels-139", new CatalogRequest[] {
+new SwitchCloseChannelsRequest(new ChannelSelection(new uint[]{2, 1})),
+}, new ScriptStep[] {
+new ScriptStep("write", ":TEST:CLOSE (@2,1)", "", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("SCPI-followup-SwitchOpenChannels-140", new CatalogRequest[] {
+new SwitchOpenChannelsRequest(new ChannelSelection(new uint[]{1, 2})),
+}, new ScriptStep[] {
+new ScriptStep("write", ":TEST:OPEN (@1,2)", "", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("SCPI-followup-SwitchChannelsAreClosed-141", new CatalogRequest[] {
+new SwitchChannelsAreClosedRequest(new ChannelSelection(new uint[]{2, 1})),
+}, new ScriptStep[] {
+new ScriptStep("query", ":TEST:CLOSED? (@2,1)", "1", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.State(true)),
+new CatalogCase("SCPI-followup-OscilloscopeSetTriggerHoldoff-142", new CatalogRequest[] {
+new OscilloscopeSetTriggerHoldoffRequest(0.001),
+}, new ScriptStep[] {
+new ScriptStep("write", ":TEST:HOLD 1e-3", "", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
+new CatalogCase("SCPI-followup-OscilloscopeReadTriggerHoldoff-143", new CatalogRequest[] {
+new OscilloscopeReadTriggerHoldoffRequest(),
+}, new ScriptStep[] {
+new ScriptStep("query", ":TEST:HOLD?", "0.001", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Numeric(new Quantity(0.001, Unit.Second, MeasurementStatus.Valid))),
+new CatalogCase("SCPI-followup-SwitchCloseChannels-144", new CatalogRequest[] {
+new SwitchCloseChannelsRequest(new ChannelSelection(new uint[]{1, 3})),
+}, new ScriptStep[] {
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.InvalidArgument),
+new CatalogCase("SCPI-followup-SwitchChannelsAreClosed-145", new CatalogRequest[] {
+new SwitchChannelsAreClosedRequest(new ChannelSelection(new uint[]{1, 2})),
+}, new ScriptStep[] {
+new ScriptStep("query", ":TEST:CLOSED? (@1,2)", "1,1", null),
+new ScriptStep("close", "", "", null),
+},
+null, DriverErrorKind.Parse),
 }; }

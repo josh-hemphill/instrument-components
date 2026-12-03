@@ -287,7 +287,7 @@ impl NativeDeviceHandle {
         self.inner.control.check()?;
         let mut lease = self.inner.lease().await;
         self.inner.control.check()?;
-        if self.recovery_required() {
+        if self.recovery_required() && !crate::explicit_recovery(operation) {
             return Err(error(ErrorKind::SessionNeedsRecovery, "recovery required"));
         }
         if !self.operations().contains(&operation) {
@@ -307,6 +307,9 @@ impl NativeDeviceHandle {
             )
             .await;
         lease.dirty = result.as_ref().err().map(uncertain).unwrap_or(false);
+        if result.is_ok() && crate::explicit_recovery(operation) {
+            self.inner.control.recovery.store(false, Ordering::Release);
+        }
         result
     }
     pub async fn measure_voltage_dc(&self, range: Option<f64>) -> Result<Measurement> {

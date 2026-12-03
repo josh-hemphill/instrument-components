@@ -48,6 +48,10 @@ def verify(repository,feeds,output,framework):
         if source.name=='profiles.json':validate(data)
         for name,content in outputs(data).items():
             if (repository/'generated'/name).read_text(encoding='utf-8')!=content:raise ValueError('Generated drift: '+name)
+    extended=repository/'validation/extended-cases.json'
+    if extended.exists():
+        for name,content in emit_cases(json.loads(extended.read_text(encoding='utf-8')),'extended_cases','ExtendedDrivers').items():
+            if (repository/'generated/extended'/name).read_text(encoding='utf-8')!=content:raise ValueError('Extended generated drift: '+name)
     stage=output/'source';shutil.copytree(repository,stage,ignore=IGNORE)
     manifest=tomllib.loads((stage/'Cargo.toml').read_text(encoding='utf-8'))
     if manifest['package']['name']!=settings['rustPackage'] or manifest['package']['version']!=VERSION:raise ValueError('Driver package identity mismatch')

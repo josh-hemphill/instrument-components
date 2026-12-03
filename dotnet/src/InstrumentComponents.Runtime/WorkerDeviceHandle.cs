@@ -77,6 +77,7 @@ internal sealed class WorkerJob
         lock (_gate)
         {
             if (_stage == Stage.Done) return;
+            if (_dispatched && failure is null && _stage != Stage.CanceledRunning && Operation is {} operation && DeviceHandle.ExplicitRecovery(operation)) Volatile.Write(ref _owner.State.Recovery,0);
             if (_dispatched && (_stage == Stage.CanceledRunning || (failure is not null && AsyncControl.Uncertain(failure)))) Volatile.Write(ref _owner.State.Recovery, 1);
             _stage = Stage.Done; _value = value; _failure = failure;
             Volatile.Write(ref _owner.State.Active, 0); Volatile.Write(ref _owner.State.Draining, 0);
@@ -168,7 +169,7 @@ internal sealed class WorkerState(IDriverFactory factory, DriverOpenContext cont
                     { if (Volatile.Read(ref State.Recovery) != 0 && job.Dispatch()) { backend.Recover(); Volatile.Write(ref State.Recovery, 0); } }
                     else
                     {
-                        if (Volatile.Read(ref State.Recovery) != 0) throw Error(DriverErrorKind.SessionNeedsRecovery, "Recovery required.");
+                        if (Volatile.Read(ref State.Recovery) != 0 && !DeviceHandle.ExplicitRecovery(job.Operation.Value)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Recovery required.");
                         if (!operations.Contains(job.Operation.Value)) throw Error(DriverErrorKind.UnsupportedOperation, "Operation unavailable.");
                         if (job.Dispatch()) result = job.Action(backend);
                     }

@@ -1,0 +1,54 @@
+  Determining projects to restore...
+  Restored /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/dotnet/src/InstrumentComponents.Abstractions/InstrumentComponents.Abstractions.csproj (in 985 ms).
+  Restored /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/dotnet/src/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.csproj (in 985 ms).
+  Restored /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/dotnet/tests/InstrumentComponents.OpenTap.Tests/InstrumentComponents.OpenTap.Tests.csproj (in 986 ms).
+  Restored /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/dotnet/src/InstrumentComponents/InstrumentComponents.csproj (in 985 ms).
+  Restored /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/dotnet/src/InstrumentComponents.Runtime/InstrumentComponents.Runtime.csproj (in 2 ms).
+  InstrumentComponents.Abstractions -> /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/target/opentap-followup-r5/bin/InstrumentComponents.Abstractions/release/InstrumentComponents.Abstractions.dll
+  InstrumentComponents.Runtime -> /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/target/opentap-followup-r5/bin/InstrumentComponents.Runtime/release/InstrumentComponents.Runtime.dll
+  InstrumentComponents -> /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/target/opentap-followup-r5/bin/InstrumentComponents/release/InstrumentComponents.dll
+  InstrumentComponents.OpenTap -> /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/target/opentap-followup-r5/bin/InstrumentComponents.OpenTap/release/InstrumentComponents.OpenTap.dll
+  InstrumentComponents.OpenTap.Tests -> /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/target/opentap-followup-r5/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll
+Test run for /workspace/scratch/instrument-feature-expansion-2026-12-02/repos/instrument-components/target/opentap-followup-r5/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.31)
+[xUnit.net 00:00:00.06]   Discovering: InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.10]   Discovered:  InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.10]   Starting:    InstrumentComponents.OpenTap.Tests
+  Passed InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.AllEightInstrumentsRoundTripWithoutBroker [275 ms]
+  Passed InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.TestPlanRoundTripsEveryStepBoundToTypedInstruments [153 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.SafeShutdownCallsActionThenSeparateResetAndAbortsResetOnActionFailure [51 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ProviderReceivesSelectionAndClampedTimeoutAndFailedOpenCanRetry [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ClassViewsShareOneOpaqueHandleWithoutIdentityProbe [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ExactCapabilitiesAreCheckedAndNeverInferredFromPrimaryKind [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.FailedOpenCleansOwnedHandleAndPreservesCleanupFailure [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackageXmlBundlesPluginAndCoreWithoutVisa [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackSourcesDoNotReferenceIviVisa [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.FormattedNameIncludesAssignedInstrument [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepErrorsWhenInstrumentIsMissing [26 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.SampleCountAndLimitRulesSurfaceInTheEditor [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepBindsInstrumentAtDisplayOrderOne [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: True, expectedUnit: "Ohm") [93 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: False, expectedUnit: "A") [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.DriverReportedOverloadFailsScalarAndSampleVerdictsWithoutMagnitudeHeuristics [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 1.25, high: 1.25, expected: Pass) [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 2, high: 3, expected: Fail) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScopeTraceAndSampleLoopPublishActualOwnedValues [9 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.TemperatureAndConfiguredReadsKeepUnknownPhysicalUnits [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.EveryShippedStepExecutesThroughOpaqueCapabilitiesAndPublishesItsShape [352 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestMethodsExistOnTypedInstrumentViews [36 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestCoversEveryShippedStepExactlyOnce [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestDisplayAndParametersMatchStepMetadata [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.PackShipsTwelveInstrumentsAndCatalogedSteps [16 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.PhaseIResultTablesMatchGoldenCatalog [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.StepTypesMatchGoldenCatalog [41 ms]
+[xUnit.net 00:00:02.08]   Finished:    InstrumentComponents.OpenTap.Tests
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.InstrumentTypesMatchGoldenCatalog [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: False) [347 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: True) [462 ms]
+Results File: /workspace/scratch/instrument-feature-expansion-2026-12-02/evidence/opentap-followup-r5/results/OpenTap.trx
+
+Test Run Successful.
+Total tests: 30
+     Passed: 30
+ Total time: 2.4890 Seconds
