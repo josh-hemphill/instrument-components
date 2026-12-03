@@ -96,6 +96,33 @@ public sealed class LifecycleRegressionTests
         public OpenTapDevicePresentation Describe(string address,DriverSelection selection){edit();return new(hostClaims:new Dictionary<string,string>{{"endpoint",address}});}
         public DeviceHandle Open(string address,TimeSpan timeout,DriverSelection selection){OpenedAddress=address;Selection=selection;Timeout=timeout;return new OpaqueDevice().OpenHandle();}
     }
+    [Fact]
+    public void DirectAttachmentSettingsCannotBeRecommissionedAsAnotherEndpoint()
+    {
+        var device=new OpaqueDevice();var resource=new DmmInstrument{VisaAddress="A",DriverId="driver-A"};
+        resource.AttachDevice(device.OpenHandle(),true);resource.AttachPresentation(new(hostClaims:new Dictionary<string,string>{{"endpoint","A"}}));
+        resource.VisaAddress="B";resource.DriverId="driver-B";Assert.Null(resource.Presentation);
+        Assert.Throws<InvalidOperationException>(()=>resource.AttachPresentation(new(hostClaims:new Dictionary<string,string>{{"endpoint","B"}})));
+        Assert.Throws<InvalidOperationException>(resource.Open);Assert.Empty(device.Calls);Assert.False(resource.IsConnected);
+        resource.AttachDevice(new OpaqueDevice().OpenHandle(),true);resource.AttachPresentation(new(hostClaims:new Dictionary<string,string>{{"endpoint","B"}}));resource.Open();Assert.Equal("B",resource.ExecuteForResult(new DmmReadRequest()).Context.Presentation!.HostClaims["endpoint"]);resource.Close();Assert.Equal(1,device.Closes);
+    }
+    [Fact]
+    public void IdentityCompletionUsesItsCapturedFieldsRatherThanAReplacement()
+    {
+        var resource=new DmmInstrument();var replacement=new DeviceIdentityFields();
+        var factory=new ExtendedOperationOracleTests.ExpectedDevice(ExtendedOperationOracleTests.Cases().First().GetProperty("result"));
+        factory.Override=_=>{resource.IdentityFields=replacement;return new CatalogReply.Identity(new("A","ModelA","SerialA","revA"));};
+        var handle=new DriverRegistry([factory]).Open(new(new("opaque","fixture"),new("Example","Device")));resource.AttachDevice(handle,true);resource.Open();
+        var original=resource.IdentityFields;var identity=resource.QueryIdentity();Assert.Equal("A",identity.Manufacturer);Assert.Same(replacement,resource.IdentityFields);Assert.Equal("",replacement.Manufacturer);Assert.Equal("A",original.Manufacturer);resource.Close();
+    }
+    [Fact]
+    public void CapturedCompositeExecutorCannotResetAReplacementBinding()
+    {
+        var a=new OpaqueDevice();var b=new OpaqueDevice();var resource=new DmmInstrument();resource.AttachDevice(a.OpenHandle(),true);resource.Open();
+        var executor=resource.CaptureExecutor([CatalogOperation.Shutdown,CatalogOperation.Reset]);executor.Invoke(new ShutdownRequest()).IntoUnit();resource.Close();
+        resource.AttachDevice(b.OpenHandle(),true);resource.Open();Assert.Throws<DriverException>(()=>executor.Invoke(new ResetRequest()));Assert.Empty(b.Calls);Assert.IsType<ShutdownRequest>(Assert.Single(a.Calls));resource.Close();
+        var limited=new OpaqueDevice();limited.Supported.Remove(Operation.CatalogReset);resource.AttachDevice(limited.OpenHandle(),true);resource.Open();Assert.Throws<DriverException>(()=>resource.CaptureExecutor([CatalogOperation.Shutdown,CatalogOperation.Reset]));Assert.Empty(limited.Calls);resource.Close();
+    }
     private sealed class PresentingProvider : IOpenTapDeviceProvider, IOpenTapPresentationProvider
     {
         internal OpaqueDevice Device = new();

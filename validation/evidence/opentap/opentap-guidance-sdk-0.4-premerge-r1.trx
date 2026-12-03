@@ -1,0 +1,853 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="419c9c5b-c99a-4755-80ea-fd34bb060200" name="@c052260d6e0a 2026-12-03 06:40:42" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-03T06:40:42.2696075+00:00" queuing="2026-12-03T06:40:42.2696076+00:00" start="2026-12-03T06:40:41.2550026+00:00" finish="2026-12-03T06:40:46.9173167+00:00" />
+  <TestSettings name="default" id="aeb2c267-40ec-4ca7-8909-a32207750d28">
+    <Deployment runDeploymentRoot="_c052260d6e0a_2026-12-03_06_40_42" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="179799d9-2935-48d5-af63-0bd4038c1771" testId="69216787-3bcd-fcee-3e0c-4b1459db488a" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: True, expectedUnit: &quot;Ohm&quot;)" computerName="c052260d6e0a" duration="00:00:00.3765323" startTime="2026-12-03T06:40:42.1473599+00:00" endTime="2026-12-03T06:40:42.1473601+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="179799d9-2935-48d5-af63-0bd4038c1771" />
+    <UnitTestResult executionId="0ba3187e-599f-4e67-8847-a5351d71ce60" testId="b3058dd4-ca58-5e6f-4d2e-3c006e1b15bc" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: False)" computerName="c052260d6e0a" duration="00:00:00.0038103" startTime="2026-12-03T06:40:45.3712643+00:00" endTime="2026-12-03T06:40:45.3712646+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ba3187e-599f-4e67-8847-a5351d71ce60" />
+    <UnitTestResult executionId="c0aef554-c296-4be2-af94-c836f55c3ae0" testId="cb7c94f1-1785-5898-6140-a8417ec9d669" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.MalformedNonfiniteOversizedOrWrongUnitRepliesPublishNoPartialTables" computerName="c052260d6e0a" duration="00:00:00.0341796" startTime="2026-12-03T06:40:45.7509351+00:00" endTime="2026-12-03T06:40:45.7509353+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c0aef554-c296-4be2-af94-c836f55c3ae0" />
+    <UnitTestResult executionId="42c1e0ac-fda3-411d-a53b-69cb0ded4af5" testId="fdf164e1-32b2-30dd-1374-48a3b5818e2a" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 0)" computerName="c052260d6e0a" duration="00:00:00.0020872" startTime="2026-12-03T06:40:45.3979264+00:00" endTime="2026-12-03T06:40:45.3979267+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="42c1e0ac-fda3-411d-a53b-69cb0ded4af5" />
+    <UnitTestResult executionId="bb6078f3-6b14-45bb-b251-38e74e9b0001" testId="e4bf0f8a-4a95-73a9-a0b3-ed526b74c2f6" testName="InstrumentComponents.OpenTap.Tests.StepFoundationTests.SampleCountAndLimitRulesSurfaceInTheEditor" computerName="c052260d6e0a" duration="00:00:00.0002447" startTime="2026-12-03T06:40:44.8454432+00:00" endTime="2026-12-03T06:40:44.8454433+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bb6078f3-6b14-45bb-b251-38e74e9b0001" />
+    <UnitTestResult executionId="9a48688f-c002-4aa5-937c-0f6295ffc1bd" testId="c1370cdc-7529-43b4-0b2f-f3c186e5e401" testName="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.SafeShutdownCallsActionThenSeparateResetAndAbortsResetOnActionFailure" computerName="c052260d6e0a" duration="00:00:00.0013376" startTime="2026-12-03T06:40:46.7476338+00:00" endTime="2026-12-03T06:40:46.7476339+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9a48688f-c002-4aa5-937c-0f6295ffc1bd" />
+    <UnitTestResult executionId="f6cf32fb-826d-42c1-a551-46d8303e641e" testId="a677a8b8-8d42-35d6-c2d5-a12b07c3b775" testName="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.FailedOpenCleansOwnedHandleAndPreservesCleanupFailure" computerName="c052260d6e0a" duration="00:00:00.0006341" startTime="2026-12-03T06:40:46.7510561+00:00" endTime="2026-12-03T06:40:46.7510561+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f6cf32fb-826d-42c1-a551-46d8303e641e" />
+    <UnitTestResult executionId="406299d2-9338-4196-99b4-c6f78b17be90" testId="1fc9fb7e-307c-255d-74dc-7e953a9ffa0e" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.PresentationIsPassiveAddressScopedAndRetiredOnCloseAndReplacement" computerName="c052260d6e0a" duration="00:00:00.0058861" startTime="2026-12-03T06:40:42.8377442+00:00" endTime="2026-12-03T06:40:42.8377443+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="406299d2-9338-4196-99b4-c6f78b17be90" />
+    <UnitTestResult executionId="aa50c133-c1d2-4051-91c6-0118fa098a84" testId="e7767f0c-ba1b-d09b-5b7e-b0024cd3c296" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepWithDispatchedFailurePublishesNoSuccessfulResult" computerName="c052260d6e0a" duration="00:00:00.3944597" startTime="2026-12-03T06:40:45.3673510+00:00" endTime="2026-12-03T06:40:45.3673513+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aa50c133-c1d2-4051-91c6-0118fa098a84" />
+    <UnitTestResult executionId="ececd366-7fec-41e0-8872-848c99a73949" testId="4d927c91-d257-3d7f-62c3-5d9031a53d6f" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: True)" computerName="c052260d6e0a" duration="00:00:00.0043106" startTime="2026-12-03T06:40:45.3756528+00:00" endTime="2026-12-03T06:40:45.3756532+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ececd366-7fec-41e0-8872-848c99a73949" />
+    <UnitTestResult executionId="bed361d9-066c-49ff-929e-7feb1ea881a3" testId="fa24f594-b8f2-4340-7821-059caa9049e4" testName="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.TestPlanRoundTripsEveryStepBoundToTypedInstruments" computerName="c052260d6e0a" duration="00:00:00.0777097" startTime="2026-12-03T06:40:44.9414828+00:00" endTime="2026-12-03T06:40:44.9414831+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bed361d9-066c-49ff-929e-7feb1ea881a3" />
+    <UnitTestResult executionId="ad0e2ae8-1d16-419b-b369-1f1b80862285" testId="4e7a8a0c-eef3-3d79-21de-82f486a200f1" testName="InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackageXmlBundlesPluginAndCoreWithoutVisa" computerName="c052260d6e0a" duration="00:00:00.0032987" startTime="2026-12-03T06:40:41.7664409+00:00" endTime="2026-12-03T06:40:41.7664544+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ad0e2ae8-1d16-419b-b369-1f1b80862285" />
+    <UnitTestResult executionId="8991a7df-4903-448a-a0d7-a6c2fcd3293c" testId="1d47c3d4-4d9d-7f98-4f30-50820c038f6d" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 1.25, high: 1.25, expected: Pass)" computerName="c052260d6e0a" duration="00:00:00.0165317" startTime="2026-12-03T06:40:42.1799852+00:00" endTime="2026-12-03T06:40:42.1799853+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8991a7df-4903-448a-a0d7-a6c2fcd3293c" />
+    <UnitTestResult executionId="03e1e199-4112-4ea7-a6a4-d9f62edc0909" testId="7274c3b4-0205-3c57-5756-d228fdc4001c" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.StagedCounterQuantityWorksWithoutChannelShortcutCapabilities" computerName="c052260d6e0a" duration="00:00:00.0156766" startTime="2026-12-03T06:40:44.9740060+00:00" endTime="2026-12-03T06:40:44.9740069+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="03e1e199-4112-4ea7-a6a4-d9f62edc0909" />
+    <UnitTestResult executionId="fabf0e56-79d7-4d73-8d28-f3b117042daa" testId="f2eae256-47dd-4c0d-38c6-0f7c35a802c0" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;s911&quot;)" computerName="c052260d6e0a" duration="00:00:00.0018413" startTime="2026-12-03T06:40:45.7112551+00:00" endTime="2026-12-03T06:40:45.7112552+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fabf0e56-79d7-4d73-8d28-f3b117042daa" />
+    <UnitTestResult executionId="4bc58ca6-f8c5-4833-a41a-0641efe7377d" testId="10705cfe-8ef5-aee7-2676-807ba79a5cd9" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ProviderCallbacksCannotMixAdmissionAndPresentationFromDifferentSettings" computerName="c052260d6e0a" duration="00:00:00.0021139" startTime="2026-12-03T06:40:42.8411627+00:00" endTime="2026-12-03T06:40:42.8411627+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4bc58ca6-f8c5-4833-a41a-0641efe7377d" />
+    <UnitTestResult executionId="edfd956e-2508-45c9-8b77-77e6d4fd82b6" testId="a38b4c59-3150-dfed-ab4c-feb9ec403901" testName="InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestCoversEveryShippedStepExactlyOnce" computerName="c052260d6e0a" duration="00:00:00.0033138" startTime="2026-12-03T06:40:44.8249945+00:00" endTime="2026-12-03T06:40:44.8249948+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="edfd956e-2508-45c9-8b77-77e6d4fd82b6" />
+    <UnitTestResult executionId="42b50663-7e82-4ae9-b280-c6bc778c8f4c" testId="57a7523f-0613-1755-b438-069f492854da" testName="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ClassViewsShareOneOpaqueHandleWithoutIdentityProbe" computerName="c052260d6e0a" duration="00:00:00.0011054" startTime="2026-12-03T06:40:46.7496459+00:00" endTime="2026-12-03T06:40:46.7496460+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="42b50663-7e82-4ae9-b280-c6bc778c8f4c" />
+    <UnitTestResult executionId="f9c434dd-17d2-44cc-a8d0-b7207761e033" testId="c4fd0bc8-d8eb-7918-d3c4-e7cd81c63259" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 1)" computerName="c052260d6e0a" duration="00:00:00.0122358" startTime="2026-12-03T06:40:45.7941540+00:00" endTime="2026-12-03T06:40:45.7941541+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f9c434dd-17d2-44cc-a8d0-b7207761e033" />
+    <UnitTestResult executionId="d0031f54-fb4d-4b65-bd95-63bd6862d4b3" testId="9f9cb40a-ab44-5720-85de-7ddd9467b7c6" testName="InstrumentComponents.OpenTap.Tests.PublicContractTests.InstrumentTypesMatchGoldenCatalog" computerName="c052260d6e0a" duration="00:00:00.0042627" startTime="2026-12-03T06:40:46.8227357+00:00" endTime="2026-12-03T06:40:46.8227359+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d0031f54-fb4d-4b65-bd95-63bd6862d4b3" />
+    <UnitTestResult executionId="6de35c1b-c703-4a92-8ff0-474d388a74e4" testId="6afb56ee-25d4-b69f-648f-8fed953fe0c4" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: False)" computerName="c052260d6e0a" duration="00:00:00.0134935" startTime="2026-12-03T06:40:45.6780377+00:00" endTime="2026-12-03T06:40:45.6780381+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6de35c1b-c703-4a92-8ff0-474d388a74e4" />
+    <UnitTestResult executionId="ebc224cb-6e09-48a2-982c-494e108a2ea7" testId="1799f5d4-4800-c194-88cc-4d15b52922cb" testName="InstrumentComponents.OpenTap.Tests.PublicContractTests.AllLegacyPublicTypesSettingsDefaultsAndPhaseIContractsAreUnchanged" computerName="c052260d6e0a" duration="00:00:00.0414912" startTime="2026-12-03T06:40:46.8643862+00:00" endTime="2026-12-03T06:40:46.8643864+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ebc224cb-6e09-48a2-982c-494e108a2ea7" />
+    <UnitTestResult executionId="8ca17449-81c6-4132-8411-824f05715ba9" testId="4edf48be-999e-348c-dbe4-a9fc1bfc4537" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.FullRouteExpansionRetainsAllBoundedChannels" computerName="c052260d6e0a" duration="00:00:00.0126044" startTime="2026-12-03T06:40:42.7758763+00:00" endTime="2026-12-03T06:40:42.7758765+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8ca17449-81c6-4132-8411-824f05715ba9" />
+    <UnitTestResult executionId="c77ee316-85ff-45e7-be87-44732084b740" testId="90c45b87-42e4-a5a0-31a7-2d230e246e19" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;0&quot;)" computerName="c052260d6e0a" duration="00:00:00.0024840" startTime="2026-12-03T06:40:45.7051969+00:00" endTime="2026-12-03T06:40:45.7051970+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c77ee316-85ff-45e7-be87-44732084b740" />
+    <UnitTestResult executionId="b14819f5-f31e-4a4e-ba92-2a370c9ef7c8" testId="51b13624-e2de-8bd2-98f2-0660800b7b7b" testName="InstrumentComponents.OpenTap.Tests.PublicContractTests.PackShipsTwelveInstrumentsAndCatalogedSteps" computerName="c052260d6e0a" duration="00:00:00.0181121" startTime="2026-12-03T06:40:46.7694728+00:00" endTime="2026-12-03T06:40:46.7694730+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b14819f5-f31e-4a4e-ba92-2a370c9ef7c8" />
+    <UnitTestResult executionId="3a88fabb-b6d6-40d5-83f8-12d627ffa006" testId="7d28c5e5-a2a7-bce0-9f42-0bf139db0790" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;3-1&quot;)" computerName="c052260d6e0a" duration="00:00:00.0027336" startTime="2026-12-03T06:40:45.6870048+00:00" endTime="2026-12-03T06:40:45.6870049+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3a88fabb-b6d6-40d5-83f8-12d627ffa006" />
+    <UnitTestResult executionId="8e569b4d-9914-4b87-a369-88fa184a076c" testId="6bc7ed94-3c41-eed8-ca20-097f709b3ba8" testName="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.BaselineSerializedLegacyPlanLoadsAndExecutesUnmodified" computerName="c052260d6e0a" duration="00:00:00.0151050" startTime="2026-12-03T06:40:44.9566657+00:00" endTime="2026-12-03T06:40:44.9566660+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8e569b4d-9914-4b87-a369-88fa184a076c" />
+    <UnitTestResult executionId="908a1d34-3e75-4bbc-a97b-20abecfc09d2" testId="ed1f0db6-6e85-b89d-105f-8b49b9deae49" testName="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.AllEightInstrumentsRoundTripWithoutBroker" computerName="c052260d6e0a" duration="00:00:00.0164692" startTime="2026-12-03T06:40:44.8634163+00:00" endTime="2026-12-03T06:40:44.8634166+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="908a1d34-3e75-4bbc-a97b-20abecfc09d2" />
+    <UnitTestResult executionId="f2735b06-2070-42f9-88ec-7ea267a3d3e9" testId="352dcc5a-57e7-4fc5-6359-9c9ed7185415" testName="InstrumentComponents.OpenTap.Tests.OpenTapRuntimeReceiptTests.ActualRuntimeAndArchitectureMatchTheRequestedCiCell" computerName="c052260d6e0a" duration="00:00:00.0543770" startTime="2026-12-03T06:40:46.7459473+00:00" endTime="2026-12-03T06:40:46.7459475+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f2735b06-2070-42f9-88ec-7ea267a3d3e9" />
+    <UnitTestResult executionId="9df4a86e-a41d-4a87-8a50-e163432a0c96" testId="ed7afc1c-30be-3846-6d49-1d86a0acc4a0" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: False, expectedUnit: &quot;A&quot;)" computerName="c052260d6e0a" duration="00:00:00.0055222" startTime="2026-12-03T06:40:42.1529422+00:00" endTime="2026-12-03T06:40:42.1529423+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9df4a86e-a41d-4a87-8a50-e163432a0c96" />
+    <UnitTestResult executionId="b5994ae6-91e9-48a6-8a3f-ec0a0ea3f1e8" testId="b2320116-0c99-8599-661c-3870e435908d" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1;*RST&quot;)" computerName="c052260d6e0a" duration="00:00:00.0020016" startTime="2026-12-03T06:40:45.6964417+00:00" endTime="2026-12-03T06:40:45.6964418+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b5994ae6-91e9-48a6-8a3f-ec0a0ea3f1e8" />
+    <UnitTestResult executionId="f2c35ec2-1413-45df-b48b-9f26c5cd8cf4" testId="d5e0abe8-bc36-605c-e130-86df2b72b2bd" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.PassiveQueriesRemainSafeDuringRepeatedCloseAndRebind" computerName="c052260d6e0a" duration="00:00:00.0473941" startTime="2026-12-03T06:40:42.8236990+00:00" endTime="2026-12-03T06:40:42.8236992+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f2c35ec2-1413-45df-b48b-9f26c5cd8cf4" />
+    <UnitTestResult executionId="3b3762d2-8701-4730-a12b-1e046673567d" testId="043195e8-cb54-7ed7-5247-fd4d9c165456" testName="InstrumentComponents.OpenTap.Tests.StepFoundationTests.FormattedNameIncludesAssignedInstrument" computerName="c052260d6e0a" duration="00:00:00.0003441" startTime="2026-12-03T06:40:44.8422551+00:00" endTime="2026-12-03T06:40:44.8422551+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3b3762d2-8701-4730-a12b-1e046673567d" />
+    <UnitTestResult executionId="beac8c2c-ed9e-4aed-b548-4e4ad2a0b4c8" testId="11469304-69bb-446b-5868-a0d3cc6d20bf" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FiniteOverloadIsMachineReadableAndFailsTheTypedQuantityStep" computerName="c052260d6e0a" duration="00:00:00.0033478" startTime="2026-12-03T06:40:45.7543632+00:00" endTime="2026-12-03T06:40:45.7543634+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="beac8c2c-ed9e-4aed-b548-4e4ad2a0b4c8" />
+    <UnitTestResult executionId="e3d6265d-679a-4c2e-8e73-88419fec585a" testId="a0d45823-3125-0d55-cac1-27fc5261a8fe" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.NativePlanCancellationWhileQueuedOnTheHandleDispatchesNoSecondRequest" computerName="c052260d6e0a" duration="00:00:00.0152758" startTime="2026-12-03T06:40:45.3912972+00:00" endTime="2026-12-03T06:40:45.3912974+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e3d6265d-679a-4c2e-8e73-88419fec585a" />
+    <UnitTestResult executionId="2d88b198-5099-4999-87d8-897144319abf" testId="7f465fe3-0715-eeb7-e757-95ecba6f1684" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LogicalRangesAndHostPreviewRemainPassiveFrozenAndDistinctFromWireAddresses" computerName="c052260d6e0a" duration="00:00:00.0020704" startTime="2026-12-03T06:40:45.3934651+00:00" endTime="2026-12-03T06:40:45.3934652+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2d88b198-5099-4999-87d8-897144319abf" />
+    <UnitTestResult executionId="834e62ef-a974-494e-878d-a81c507f80aa" testId="049c798c-a5ac-70af-da5e-e373362a747f" testName="InstrumentComponents.OpenTap.Tests.PublicContractTests.StepTypesMatchGoldenCatalog" computerName="c052260d6e0a" duration="00:00:00.0476101" startTime="2026-12-03T06:40:46.8183768+00:00" endTime="2026-12-03T06:40:46.8183770+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="834e62ef-a974-494e-878d-a81c507f80aa" />
+    <UnitTestResult executionId="d39b3eac-305f-435b-affb-12dfa8db573e" testId="561044a8-fbdc-40ba-7ef0-87520efcdaf3" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.PublicTypedPublishersRejectInvalidValuesAndConflictingRequestContext" computerName="c052260d6e0a" duration="00:00:00.0190383" startTime="2026-12-03T06:40:45.8133469+00:00" endTime="2026-12-03T06:40:45.8133470+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d39b3eac-305f-435b-affb-12dfa8db573e" />
+    <UnitTestResult executionId="1c33a5e9-c8af-45cd-9608-334c781dc2f1" testId="fd0f62aa-8c8a-0afb-4934-05af68d7bc65" testName="InstrumentComponents.OpenTap.Tests.NativeBoardQueueTests.TapAbortCancelsTheRealPhysicalBoardQueueBeforeAnySecondEndpointTraffic" computerName="c052260d6e0a" duration="00:00:00.0551838" startTime="2026-12-03T06:40:45.8693740+00:00" endTime="2026-12-03T06:40:45.8693743+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1c33a5e9-c8af-45cd-9608-334c781dc2f1" />
+    <UnitTestResult executionId="e92cddc5-d63c-466c-8e68-996f68c25368" testId="55094b0e-e5d8-4a6f-eb38-cedbd51b4e17" testName="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ExactCapabilitiesAreCheckedAndNeverInferredFromPrimaryKind" computerName="c052260d6e0a" duration="00:00:00.0006677" startTime="2026-12-03T06:40:46.7503574+00:00" endTime="2026-12-03T06:40:46.7503574+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e92cddc5-d63c-466c-8e68-996f68c25368" />
+    <UnitTestResult executionId="a8e1ac4d-3da2-4763-acf3-dd5f920ca40c" testId="29f3b4c2-f09f-42ba-caa7-93aa725cb56a" testName="InstrumentComponents.OpenTap.Tests.EditorMetadataTests.RealOpenTapAnnotationsExposeEnumsUnitsRulesAndReadOnlyPreview" computerName="c052260d6e0a" duration="00:00:00.0353314" startTime="2026-12-03T06:40:42.7346962+00:00" endTime="2026-12-03T06:40:42.7346966+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a8e1ac4d-3da2-4763-acf3-dd5f920ca40c" />
+    <UnitTestResult executionId="2ea472a2-13c3-452a-9848-eedc10a2a3ba" testId="299c2e9b-f59d-e5bc-8094-3035c039ccb2" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ConcurrentOpenAndCloseDuringProviderAcquisitionOwnExactlyOneHandle" computerName="c052260d6e0a" duration="00:00:00.0076318" startTime="2026-12-03T06:40:42.7501323+00:00" endTime="2026-12-03T06:40:42.7501325+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2ea472a2-13c3-452a-9848-eedc10a2a3ba" />
+    <UnitTestResult executionId="9b578493-a809-407d-9891-f3b3ce70570d" testId="9b89fa0f-eb57-2bf3-db9d-d2ebd0692656" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.DriverReportedOverloadFailsScalarAndSampleVerdictsWithoutMagnitudeHeuristics" computerName="c052260d6e0a" duration="00:00:00.0102903" startTime="2026-12-03T06:40:42.1633261+00:00" endTime="2026-12-03T06:40:42.1633262+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9b578493-a809-407d-9891-f3b3ce70570d" />
+    <UnitTestResult executionId="4357e3e8-e791-47e3-8fe2-b41b6626f9df" testId="dd24872d-3bbe-c10e-72ee-4bd45cebf029" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 2)" computerName="c052260d6e0a" duration="00:00:00.0022328" startTime="2026-12-03T06:40:45.3957584+00:00" endTime="2026-12-03T06:40:45.3957584+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4357e3e8-e791-47e3-8fe2-b41b6626f9df" />
+    <UnitTestResult executionId="1756f513-1125-4902-ba40-863412237221" testId="bd9c7bd2-eb62-b10a-9652-c8b5f4386c50" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 2)" computerName="c052260d6e0a" duration="00:00:00.0086337" startTime="2026-12-03T06:40:45.7631054+00:00" endTime="2026-12-03T06:40:45.7631056+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="1756f513-1125-4902-ba40-863412237221" />
+    <UnitTestResult executionId="d577fa95-0120-4272-97e7-9f3e0d9c1911" testId="dc1b71bc-7045-4a2a-b2ac-863231367645" testName="InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackSourcesDoNotReferenceIviVisa" computerName="c052260d6e0a" duration="00:00:00.0030712" startTime="2026-12-03T06:40:41.7690285+00:00" endTime="2026-12-03T06:40:41.7690288+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d577fa95-0120-4272-97e7-9f3e0d9c1911" />
+    <UnitTestResult executionId="6cb87575-5db8-4a8a-bd76-c9006153d790" testId="e14616f6-8e22-3c9d-ff30-b44a80d3c74d" testName="InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepErrorsWhenInstrumentIsMissing" computerName="c052260d6e0a" duration="00:00:00.0028011" startTime="2026-12-03T06:40:44.8451530+00:00" endTime="2026-12-03T06:40:44.8451531+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6cb87575-5db8-4a8a-bd76-c9006153d790" />
+    <UnitTestResult executionId="b170bc3e-b1d4-4a75-873f-0133eb604825" testId="466a6f4f-8689-c997-1fb2-d5de15b0916f" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;&quot;)" computerName="c052260d6e0a" duration="00:00:00.0038400" startTime="2026-12-03T06:40:45.7111969+00:00" endTime="2026-12-03T06:40:45.7111970+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b170bc3e-b1d4-4a75-873f-0133eb604825" />
+    <UnitTestResult executionId="9b78235e-e69d-4262-a645-e503cb8cf72d" testId="f61bb0e2-6445-9034-bbe8-334e751b9775" testName="InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: False)" computerName="c052260d6e0a" duration="00:00:00.2920286" startTime="2026-12-03T06:40:46.1618196+00:00" endTime="2026-12-03T06:40:46.1618199+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9b78235e-e69d-4262-a645-e503cb8cf72d" />
+    <UnitTestResult executionId="311527de-a41b-46d4-b61d-6f1e5d8f0bd0" testId="23225ca9-f0b7-0d7b-8b14-e055046b7910" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 2, high: 3, expected: Fail)" computerName="c052260d6e0a" duration="00:00:00.0056426" startTime="2026-12-03T06:40:42.1856921+00:00" endTime="2026-12-03T06:40:42.1856921+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="311527de-a41b-46d4-b61d-6f1e5d8f0bd0" />
+    <UnitTestResult executionId="f680a41c-f0a9-4eea-b38d-67ee12db227e" testId="cb197aa7-68e5-575c-4f32-226f1e7c8fd0" testName="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: False)" computerName="c052260d6e0a" duration="00:00:00.7573388" startTime="2026-12-03T06:40:43.6004794+00:00" endTime="2026-12-03T06:40:43.6004796+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f680a41c-f0a9-4eea-b38d-67ee12db227e" />
+    <UnitTestResult executionId="5a157b66-6744-4a97-9181-3dbcaf8cb496" testId="5eb3176e-b661-3176-0d62-f9d9463e6c75" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 1)" computerName="c052260d6e0a" duration="00:00:00.0023424" startTime="2026-12-03T06:40:45.4004530+00:00" endTime="2026-12-03T06:40:45.4004531+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5a157b66-6744-4a97-9181-3dbcaf8cb496" />
+    <UnitTestResult executionId="8faa7798-d7bb-413a-8e6f-b89719882abc" testId="02c7911e-e3dd-a320-888d-ac92b2bf128d" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1-1025&quot;)" computerName="c052260d6e0a" duration="00:00:00.0049200" startTime="2026-12-03T06:40:45.6942791+00:00" endTime="2026-12-03T06:40:45.6942801+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8faa7798-d7bb-413a-8e6f-b89719882abc" />
+    <UnitTestResult executionId="91b277b2-48df-4c6f-8d3f-d7ec46aa39c6" testId="b64764f2-3968-e6fc-84f7-858b41d53dc7" testName="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ProviderReceivesSelectionAndClampedTimeoutAndFailedOpenCanRetry" computerName="c052260d6e0a" duration="00:00:00.0008311" startTime="2026-12-03T06:40:46.7484907+00:00" endTime="2026-12-03T06:40:46.7484908+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="91b277b2-48df-4c6f-8d3f-d7ec46aa39c6" />
+    <UnitTestResult executionId="4b8bef51-d4ae-4378-aceb-96d37c33b084" testId="c58e56f9-68b6-638c-0e14-20adc10f92dc" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepRefusesMissingCapabilityBeforeDispatch" computerName="c052260d6e0a" duration="00:00:00.2628276" startTime="2026-12-03T06:40:45.6634538+00:00" endTime="2026-12-03T06:40:45.6634541+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4b8bef51-d4ae-4378-aceb-96d37c33b084" />
+    <UnitTestResult executionId="3aa7cdc1-6709-4760-a5c2-9525f970a4f9" testId="0e78e9f3-a089-c687-31cd-bf4f1eb5de20" testName="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: True)" computerName="c052260d6e0a" duration="00:00:00.5242762" startTime="2026-12-03T06:40:44.4797896+00:00" endTime="2026-12-03T06:40:44.4797899+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3aa7cdc1-6709-4760-a5c2-9525f970a4f9" />
+    <UnitTestResult executionId="d8f9bb3b-8dd2-4596-b4d8-25ad17f2cc21" testId="7bcd3c3f-9618-ab7f-2688-27260bb95976" testName="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: True)" computerName="c052260d6e0a" duration="00:00:00.3091682" startTime="2026-12-03T06:40:44.7899542+00:00" endTime="2026-12-03T06:40:44.7899544+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d8f9bb3b-8dd2-4596-b4d8-25ad17f2cc21" />
+    <UnitTestResult executionId="0f7cf011-8d60-475c-9b4a-ef80860d5e7f" testId="06fce3e7-3416-c9a2-b249-48f7ac3f6721" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1-2-3&quot;)" computerName="c052260d6e0a" duration="00:00:00.0018398" startTime="2026-12-03T06:40:45.6984804+00:00" endTime="2026-12-03T06:40:45.6984805+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0f7cf011-8d60-475c-9b4a-ef80860d5e7f" />
+    <UnitTestResult executionId="11cd5e2d-dbc3-409c-a15c-7cff20daf6b3" testId="2014f34d-26bd-8d47-4b36-f62f3608429f" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: True)" computerName="c052260d6e0a" duration="00:00:00.0040238" startTime="2026-12-03T06:40:45.6817206+00:00" endTime="2026-12-03T06:40:45.6817208+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="11cd5e2d-dbc3-409c-a15c-7cff20daf6b3" />
+    <UnitTestResult executionId="a5664f48-84ba-4e04-9e39-030930f357c7" testId="48387ebb-5387-b16e-1bbd-25f0b868d89b" testName="InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepBindsInstrumentAtDisplayOrderOne" computerName="c052260d6e0a" duration="00:00:00.0011582" startTime="2026-12-03T06:40:44.8466776+00:00" endTime="2026-12-03T06:40:44.8466776+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a5664f48-84ba-4e04-9e39-030930f357c7" />
+    <UnitTestResult executionId="48769a6a-502b-4d48-817a-36fffc2a5176" testId="0d46b1c2-e95c-90a6-432f-4086744d615a" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.FailedDisposalRetiresOnceAndPermitsExplicitFreshAttachment" computerName="c052260d6e0a" duration="00:00:00.0040239" startTime="2026-12-03T06:40:42.8279988+00:00" endTime="2026-12-03T06:40:42.8279990+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="48769a6a-502b-4d48-817a-36fffc2a5176" />
+    <UnitTestResult executionId="660f6b49-927e-4cb3-8791-83a47f94aa82" testId="274b0946-f133-4bd3-aafc-16090d0bdeba" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1-4294967295&quot;)" computerName="c052260d6e0a" duration="00:00:00.0023991" startTime="2026-12-03T06:40:45.6842031+00:00" endTime="2026-12-03T06:40:45.6842031+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="660f6b49-927e-4cb3-8791-83a47f94aa82" />
+    <UnitTestResult executionId="95dfb9e0-4ac0-42b7-b9f1-6cda21b9fc3f" testId="c65d06ca-95b4-bbd8-6eb9-ac98c05cc4dd" testName="InstrumentComponents.OpenTap.Tests.PublicContractTests.PhaseIResultTablesMatchGoldenCatalog" computerName="c052260d6e0a" duration="00:00:00.0011442" startTime="2026-12-03T06:40:46.7706558+00:00" endTime="2026-12-03T06:40:46.7706558+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="95dfb9e0-4ac0-42b7-b9f1-6cda21b9fc3f" />
+    <UnitTestResult executionId="34c8582c-af9f-47e2-9d66-0fcaef7c8c4c" testId="203d915c-51f4-1326-f86a-e95bb470c3f8" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1,,2&quot;)" computerName="c052260d6e0a" duration="00:00:00.0021779" startTime="2026-12-03T06:40:45.6892338+00:00" endTime="2026-12-03T06:40:45.6892339+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="34c8582c-af9f-47e2-9d66-0fcaef7c8c4c" />
+    <UnitTestResult executionId="a436f736-4f61-4ea0-b704-358b4a9797aa" testId="7abab940-4df7-8d0b-29ca-01a1a540270a" testName="InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestDisplayAndParametersMatchStepMetadata" computerName="c052260d6e0a" duration="00:00:00.0165661" startTime="2026-12-03T06:40:44.8416925+00:00" endTime="2026-12-03T06:40:44.8416928+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a436f736-4f61-4ea0-b704-358b4a9797aa" />
+    <UnitTestResult executionId="9a73c62f-b1cc-46d0-b773-b03335c635e8" testId="88c5a553-2d50-ac5c-8098-b9145443c785" testName="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: False)" computerName="c052260d6e0a" duration="00:00:00.3543148" startTime="2026-12-03T06:40:43.9551613+00:00" endTime="2026-12-03T06:40:43.9551618+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9a73c62f-b1cc-46d0-b773-b03335c635e8" />
+    <UnitTestResult executionId="92f3a080-0ecd-4d61-8433-606a2f4bae30" testId="e6f45e7f-e638-4be0-8521-034cbbcbc909" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.EveryShippedStepExecutesThroughOpaqueCapabilitiesAndPublishesItsShape" computerName="c052260d6e0a" duration="00:00:00.4949829" startTime="2026-12-03T06:40:42.6989558+00:00" endTime="2026-12-03T06:40:42.6989560+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="92f3a080-0ecd-4d61-8433-606a2f4bae30" />
+    <UnitTestResult executionId="88babb71-bbbc-4bec-bc6a-d6096daadb10" testId="d778f1d0-7734-ddc9-dcd1-885ea48cd635" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.DirectAttachmentSettingsCannotBeRecommissionedAsAnotherEndpoint" computerName="c052260d6e0a" duration="00:00:00.0009289" startTime="2026-12-03T06:40:42.8388966+00:00" endTime="2026-12-03T06:40:42.8388966+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="88babb71-bbbc-4bec-bc6a-d6096daadb10" />
+    <UnitTestResult executionId="08ceeb62-59e9-4edb-bf7c-cd1eacf701be" testId="edb60468-e277-a5e9-008f-0da3e6b4b435" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ActiveBackendReentrantCloseRefusesBeforeWaitingForConcurrentDrain" computerName="c052260d6e0a" duration="00:00:00.0099307" startTime="2026-12-03T06:40:42.7627594+00:00" endTime="2026-12-03T06:40:42.7627595+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="08ceeb62-59e9-4edb-bf7c-cd1eacf701be" />
+    <UnitTestResult executionId="cd022415-980e-48a5-afba-4a4ccfe9576e" testId="d45a98fa-d197-b531-dfff-96eb2a7fd175" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.TemperatureAndConfiguredReadsKeepUnknownPhysicalUnits" computerName="c052260d6e0a" duration="00:00:00.0056069" startTime="2026-12-03T06:40:42.2037880+00:00" endTime="2026-12-03T06:40:42.2037881+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="cd022415-980e-48a5-afba-4a4ccfe9576e" />
+    <UnitTestResult executionId="2a533aaa-6147-495d-a8b5-5cca6d0b8e9b" testId="cf5370f3-21ec-56a9-4fb2-d76cf2c5d71a" testName="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScopeTraceAndSampleLoopPublishActualOwnedValues" computerName="c052260d6e0a" duration="00:00:00.0123339" startTime="2026-12-03T06:40:42.1981162+00:00" endTime="2026-12-03T06:40:42.1981164+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2a533aaa-6147-495d-a8b5-5cca6d0b8e9b" />
+    <UnitTestResult executionId="9beac268-a1a4-4f35-acda-47080ccac711" testId="0ba7ba4a-f701-2164-eebf-0bc15435fefa" testName="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.IndependentCasesJoinEveryAddedStepAndEverySdkOperationIsCovered" computerName="c052260d6e0a" duration="00:00:00.0179569" startTime="2026-12-03T06:40:44.8071614+00:00" endTime="2026-12-03T06:40:44.8071619+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9beac268-a1a4-4f35-acda-47080ccac711" />
+    <UnitTestResult executionId="ad209b9f-c2ee-47f3-9b4f-5652bb78d1dc" testId="ee2c9dc6-a4b8-4ffa-4ce2-4516b858d7ed" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;4294967296&quot;)" computerName="c052260d6e0a" duration="00:00:00.0021018" startTime="2026-12-03T06:40:45.7026746+00:00" endTime="2026-12-03T06:40:45.7026747+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ad209b9f-c2ee-47f3-9b4f-5652bb78d1dc" />
+    <UnitTestResult executionId="a9895563-ac2e-4f1b-b7d7-40a99dff029c" testId="055afe51-3842-f871-4ee6-6a3be53871d4" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 0)" computerName="c052260d6e0a" duration="00:00:00.0185949" startTime="2026-12-03T06:40:45.7818387+00:00" endTime="2026-12-03T06:40:45.7818389+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a9895563-ac2e-4f1b-b7d7-40a99dff029c" />
+    <UnitTestResult executionId="fb73b2f4-a63e-4d1b-a0a4-f8b7b2d2473a" testId="1b966f6f-6b23-9a1f-c785-d0185979dc4e" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1,1&quot;)" computerName="c052260d6e0a" duration="00:00:00.0021387" startTime="2026-12-03T06:40:45.7005214+00:00" endTime="2026-12-03T06:40:45.7005215+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fb73b2f4-a63e-4d1b-a0a4-f8b7b2d2473a" />
+    <UnitTestResult executionId="138f0ed4-dd12-4dee-8e31-18e44d80743f" testId="c4852f07-cc78-8ead-546f-1b963c28a37b" testName="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.SynchronousAbortWithholdsTheResultAndWaitsForTheUnpreemptibleCall" computerName="c052260d6e0a" duration="00:00:00.0052754" startTime="2026-12-03T06:40:45.7166223+00:00" endTime="2026-12-03T06:40:45.7166223+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="138f0ed4-dd12-4dee-8e31-18e44d80743f" />
+    <UnitTestResult executionId="09e0d29c-0254-4bb0-a9fe-465a3ffb9b7a" testId="401bb8d0-e8c7-e150-e5b4-11800c650455" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.IdentityCompletionUsesItsCapturedFieldsRatherThanAReplacement" computerName="c052260d6e0a" duration="00:00:00.0022296" startTime="2026-12-03T06:40:42.8304330+00:00" endTime="2026-12-03T06:40:42.8304330+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="09e0d29c-0254-4bb0-a9fe-465a3ffb9b7a" />
+    <UnitTestResult executionId="5dc9b7a5-e034-42e4-9b4f-70ef62a4db96" testId="6a0e3c47-5d20-384d-2302-38f92a9d4432" testName="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.CapturedCompositeExecutorCannotResetAReplacementBinding" computerName="c052260d6e0a" duration="00:00:00.0039812" startTime="2026-12-03T06:40:42.7390534+00:00" endTime="2026-12-03T06:40:42.7390536+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5dc9b7a5-e034-42e4-9b4f-70ef62a4db96" />
+    <UnitTestResult executionId="57b89f3c-d583-4a3a-a624-ec445dc39cc4" testId="743f790d-7f0a-a9c5-654d-81c57949dce8" testName="InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestMethodsExistOnTypedInstrumentViews" computerName="c052260d6e0a" duration="00:00:00.0139545" startTime="2026-12-03T06:40:44.8215862+00:00" endTime="2026-12-03T06:40:44.8215863+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="57b89f3c-d583-4a3a-a624-ec445dc39cc4" />
+    <UnitTestResult executionId="e2edb043-aa22-448a-92ee-ca5f6428eba0" testId="5765982d-578a-d44e-ec23-9d66a4918e10" testName="InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: True)" computerName="c052260d6e0a" duration="00:00:00.5292608" startTime="2026-12-03T06:40:46.6911744+00:00" endTime="2026-12-03T06:40:46.6911746+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e2edb043-aa22-448a-92ee-ca5f6428eba0" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.NativeBoardQueueTests.TapAbortCancelsTheRealPhysicalBoardQueueBeforeAnySecondEndpointTraffic" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="fd0f62aa-8c8a-0afb-4934-05af68d7bc65">
+      <Execution id="1c33a5e9-c8af-45cd-9608-334c781dc2f1" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.NativeBoardQueueTests" name="TapAbortCancelsTheRealPhysicalBoardQueueBeforeAnySecondEndpointTraffic" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1-4294967295&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="274b0946-f133-4bd3-aafc-16090d0bdeba">
+      <Execution id="660f6b49-927e-4cb3-8791-83a47f94aa82" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1,,2&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="203d915c-51f4-1326-f86a-e95bb470c3f8">
+      <Execution id="34c8582c-af9f-47e2-9d66-0fcaef7c8c4c" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.PublicContractTests.PhaseIResultTablesMatchGoldenCatalog" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="c65d06ca-95b4-bbd8-6eb9-ac98c05cc4dd">
+      <Execution id="95dfb9e0-4ac0-42b7-b9f1-6cda21b9fc3f" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.PublicContractTests" name="PhaseIResultTablesMatchGoldenCatalog" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1,1&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="1b966f6f-6b23-9a1f-c785-d0185979dc4e">
+      <Execution id="fb73b2f4-a63e-4d1b-a0a4-f8b7b2d2473a" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.TestPlanRoundTripsEveryStepBoundToTypedInstruments" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="fa24f594-b8f2-4340-7821-059caa9049e4">
+      <Execution id="bed361d9-066c-49ff-929e-7feb1ea881a3" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests" name="TestPlanRoundTripsEveryStepBoundToTypedInstruments" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.IndependentCasesJoinEveryAddedStepAndEverySdkOperationIsCovered" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="0ba7ba4a-f701-2164-eebf-0bc15435fefa">
+      <Execution id="9beac268-a1a4-4f35-acda-47080ccac711" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests" name="IndependentCasesJoinEveryAddedStepAndEverySdkOperationIsCovered" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ConcurrentOpenAndCloseDuringProviderAcquisitionOwnExactlyOneHandle" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="299c2e9b-f59d-e5bc-8094-3035c039ccb2">
+      <Execution id="2ea472a2-13c3-452a-9848-eedc10a2a3ba" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="ConcurrentOpenAndCloseDuringProviderAcquisitionOwnExactlyOneHandle" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.DriverReportedOverloadFailsScalarAndSampleVerdictsWithoutMagnitudeHeuristics" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="9b89fa0f-eb57-2bf3-db9d-d2ebd0692656">
+      <Execution id="9b578493-a809-407d-9891-f3b3ce70570d" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="DriverReportedOverloadFailsScalarAndSampleVerdictsWithoutMagnitudeHeuristics" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 0)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="fdf164e1-32b2-30dd-1374-48a3b5818e2a">
+      <Execution id="42c1e0ac-fda3-411d-a53b-69cb0ded4af5" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: False)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="b3058dd4-ca58-5e6f-4d2e-3c006e1b15bc">
+      <Execution id="0ba3187e-599f-4e67-8847-a5351d71ce60" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScopeTraceAndSampleLoopPublishActualOwnedValues" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="cf5370f3-21ec-56a9-4fb2-d76cf2c5d71a">
+      <Execution id="2a533aaa-6147-495d-a8b5-5cca6d0b8e9b" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="ScopeTraceAndSampleLoopPublishActualOwnedValues" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.BaselineSerializedLegacyPlanLoadsAndExecutesUnmodified" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="6bc7ed94-3c41-eed8-ca20-097f709b3ba8">
+      <Execution id="8e569b4d-9914-4b87-a369-88fa184a076c" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests" name="BaselineSerializedLegacyPlanLoadsAndExecutesUnmodified" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 1)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="c4fd0bc8-d8eb-7918-d3c4-e7cd81c63259">
+      <Execution id="f9c434dd-17d2-44cc-a8d0-b7207761e033" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.FailedDisposalRetiresOnceAndPermitsExplicitFreshAttachment" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="0d46b1c2-e95c-90a6-432f-4086744d615a">
+      <Execution id="48769a6a-502b-4d48-817a-36fffc2a5176" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="FailedDisposalRetiresOnceAndPermitsExplicitFreshAttachment" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.PublicContractTests.StepTypesMatchGoldenCatalog" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="049c798c-a5ac-70af-da5e-e373362a747f">
+      <Execution id="834e62ef-a974-494e-878d-a81c507f80aa" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.PublicContractTests" name="StepTypesMatchGoldenCatalog" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: False)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="88c5a553-2d50-ac5c-8098-b9145443c785">
+      <Execution id="9a73c62f-b1cc-46d0-b773-b03335c635e8" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests" name="NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.DirectAttachmentSettingsCannotBeRecommissionedAsAnotherEndpoint" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="d778f1d0-7734-ddc9-dcd1-885ea48cd635">
+      <Execution id="88babb71-bbbc-4bec-bc6a-d6096daadb10" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="DirectAttachmentSettingsCannotBeRecommissionedAsAnotherEndpoint" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OpenTapRuntimeReceiptTests.ActualRuntimeAndArchitectureMatchTheRequestedCiCell" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="352dcc5a-57e7-4fc5-6359-9c9ed7185415">
+      <Execution id="f2735b06-2070-42f9-88ec-7ea267a3d3e9" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OpenTapRuntimeReceiptTests" name="ActualRuntimeAndArchitectureMatchTheRequestedCiCell" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestDisplayAndParametersMatchStepMetadata" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="7abab940-4df7-8d0b-29ca-01a1a540270a">
+      <Execution id="a436f736-4f61-4ea0-b704-358b4a9797aa" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ManifestValidationTests" name="ManifestDisplayAndParametersMatchStepMetadata" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepRefusesMissingCapabilityBeforeDispatch" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="c58e56f9-68b6-638c-0e14-20adc10f92dc">
+      <Execution id="4b8bef51-d4ae-4378-aceb-96d37c33b084" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="EveryNewStepRefusesMissingCapabilityBeforeDispatch" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.PassiveQueriesRemainSafeDuringRepeatedCloseAndRebind" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="d5e0abe8-bc36-605c-e130-86df2b72b2bd">
+      <Execution id="f2c35ec2-1413-45df-b48b-9f26c5cd8cf4" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="PassiveQueriesRemainSafeDuringRepeatedCloseAndRebind" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackSourcesDoNotReferenceIviVisa" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="dc1b71bc-7045-4a2a-b2ac-863231367645">
+      <Execution id="d577fa95-0120-4272-97e7-9f3e0d9c1911" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ArchitectureTests" name="PackSourcesDoNotReferenceIviVisa" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ClassViewsShareOneOpaqueHandleWithoutIdentityProbe" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="57a7523f-0613-1755-b438-069f492854da">
+      <Execution id="42b50663-7e82-4ae9-b280-c6bc778c8f4c" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests" name="ClassViewsShareOneOpaqueHandleWithoutIdentityProbe" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: True)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="2014f34d-26bd-8d47-4b36-f62f3608429f">
+      <Execution id="11cd5e2d-dbc3-409c-a15c-7cff20daf6b3" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;s911&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="f2eae256-47dd-4c0d-38c6-0f7c35a802c0">
+      <Execution id="fabf0e56-79d7-4d73-8d28-f3b117042daa" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1-1025&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="02c7911e-e3dd-a320-888d-ac92b2bf128d">
+      <Execution id="8faa7798-d7bb-413a-8e6f-b89719882abc" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: True)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="4d927c91-d257-3d7f-62c3-5d9031a53d6f">
+      <Execution id="ececd366-7fec-41e0-8872-848c99a73949" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.TemperatureAndConfiguredReadsKeepUnknownPhysicalUnits" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="d45a98fa-d197-b531-dfff-96eb2a7fd175">
+      <Execution id="cd022415-980e-48a5-afba-4a4ccfe9576e" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="TemperatureAndConfiguredReadsKeepUnknownPhysicalUnits" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: False)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="6afb56ee-25d4-b69f-648f-8fed953fe0c4">
+      <Execution id="6de35c1b-c703-4a92-8ff0-474d388a74e4" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.StepFoundationTests.SampleCountAndLimitRulesSurfaceInTheEditor" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="e4bf0f8a-4a95-73a9-a0b3-ed526b74c2f6">
+      <Execution id="bb6078f3-6b14-45bb-b251-38e74e9b0001" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.StepFoundationTests" name="SampleCountAndLimitRulesSurfaceInTheEditor" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: True)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="7bcd3c3f-9618-ab7f-2688-27260bb95976">
+      <Execution id="d8f9bb3b-8dd2-4596-b4d8-25ad17f2cc21" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests" name="NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.CapturedCompositeExecutorCannotResetAReplacementBinding" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="6a0e3c47-5d20-384d-2302-38f92a9d4432">
+      <Execution id="5dc9b7a5-e034-42e4-9b4f-70ef62a4db96" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="CapturedCompositeExecutorCannotResetAReplacementBinding" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.MalformedNonfiniteOversizedOrWrongUnitRepliesPublishNoPartialTables" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="cb7c94f1-1785-5898-6140-a8417ec9d669">
+      <Execution id="c0aef554-c296-4be2-af94-c836f55c3ae0" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="MalformedNonfiniteOversizedOrWrongUnitRepliesPublishNoPartialTables" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: True, expectedUnit: &quot;Ohm&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="69216787-3bcd-fcee-3e0c-4b1459db488a">
+      <Execution id="179799d9-2935-48d5-af63-0bd4038c1771" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="466a6f4f-8689-c997-1fb2-d5de15b0916f">
+      <Execution id="b170bc3e-b1d4-4a75-873f-0133eb604825" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 2)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="dd24872d-3bbe-c10e-72ee-4bd45cebf029">
+      <Execution id="4357e3e8-e791-47e3-8fe2-b41b6626f9df" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ProviderCallbacksCannotMixAdmissionAndPresentationFromDifferentSettings" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="10705cfe-8ef5-aee7-2676-807ba79a5cd9">
+      <Execution id="4bc58ca6-f8c5-4833-a41a-0641efe7377d" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="ProviderCallbacksCannotMixAdmissionAndPresentationFromDifferentSettings" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ProviderReceivesSelectionAndClampedTimeoutAndFailedOpenCanRetry" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="b64764f2-3968-e6fc-84f7-858b41d53dc7">
+      <Execution id="91b277b2-48df-4c6f-8d3f-d7ec46aa39c6" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests" name="ProviderReceivesSelectionAndClampedTimeoutAndFailedOpenCanRetry" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.PublicContractTests.AllLegacyPublicTypesSettingsDefaultsAndPhaseIContractsAreUnchanged" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="1799f5d4-4800-c194-88cc-4d15b52922cb">
+      <Execution id="ebc224cb-6e09-48a2-982c-494e108a2ea7" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.PublicContractTests" name="AllLegacyPublicTypesSettingsDefaultsAndPhaseIContractsAreUnchanged" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepErrorsWhenInstrumentIsMissing" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="e14616f6-8e22-3c9d-ff30-b44a80d3c74d">
+      <Execution id="6cb87575-5db8-4a8a-bd76-c9006153d790" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.StepFoundationTests" name="EveryStepErrorsWhenInstrumentIsMissing" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;4294967296&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="ee2c9dc6-a4b8-4ffa-4ce2-4516b858d7ed">
+      <Execution id="ad209b9f-c2ee-47f3-9b4f-5652bb78d1dc" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1-2-3&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="06fce3e7-3416-c9a2-b249-48f7ac3f6721">
+      <Execution id="0f7cf011-8d60-475c-9b4a-ef80860d5e7f" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.FailedOpenCleansOwnedHandleAndPreservesCleanupFailure" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="a677a8b8-8d42-35d6-c2d5-a12b07c3b775">
+      <Execution id="f6cf32fb-826d-42c1-a551-46d8303e641e" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests" name="FailedOpenCleansOwnedHandleAndPreservesCleanupFailure" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepBindsInstrumentAtDisplayOrderOne" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="48387ebb-5387-b16e-1bbd-25f0b868d89b">
+      <Execution id="a5664f48-84ba-4e04-9e39-030930f357c7" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.StepFoundationTests" name="EveryStepBindsInstrumentAtDisplayOrderOne" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.StagedCounterQuantityWorksWithoutChannelShortcutCapabilities" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="7274c3b4-0205-3c57-5756-d228fdc4001c">
+      <Execution id="03e1e199-4112-4ea7-a6a4-d9f62edc0909" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="StagedCounterQuantityWorksWithoutChannelShortcutCapabilities" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;1;*RST&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="b2320116-0c99-8599-661c-3870e435908d">
+      <Execution id="b5994ae6-91e9-48a6-8a3f-ec0a0ea3f1e8" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestMethodsExistOnTypedInstrumentViews" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="743f790d-7f0a-a9c5-654d-81c57949dce8">
+      <Execution id="57b89f3c-d583-4a3a-a624-ec445dc39cc4" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ManifestValidationTests" name="ManifestMethodsExistOnTypedInstrumentViews" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.SafeShutdownCallsActionThenSeparateResetAndAbortsResetOnActionFailure" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="c1370cdc-7529-43b4-0b2f-f3c186e5e401">
+      <Execution id="9a48688f-c002-4aa5-937c-0f6295ffc1bd" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests" name="SafeShutdownCallsActionThenSeparateResetAndAbortsResetOnActionFailure" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepWithDispatchedFailurePublishesNoSuccessfulResult" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="e7767f0c-ba1b-d09b-5b7e-b0024cd3c296">
+      <Execution id="aa50c133-c1d2-4051-91c6-0118fa098a84" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="EveryNewStepWithDispatchedFailurePublishesNoSuccessfulResult" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.EveryShippedStepExecutesThroughOpaqueCapabilitiesAndPublishesItsShape" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="e6f45e7f-e638-4be0-8521-034cbbcbc909">
+      <Execution id="92f3a080-0ecd-4d61-8433-606a2f4bae30" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="EveryShippedStepExecutesThroughOpaqueCapabilitiesAndPublishesItsShape" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestCoversEveryShippedStepExactlyOnce" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="a38b4c59-3150-dfed-ab4c-feb9ec403901">
+      <Execution id="edfd956e-2508-45c9-8b77-77e6d4fd82b6" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ManifestValidationTests" name="ManifestCoversEveryShippedStepExactlyOnce" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.PublicContractTests.PackShipsTwelveInstrumentsAndCatalogedSteps" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="51b13624-e2de-8bd2-98f2-0660800b7b7b">
+      <Execution id="b14819f5-f31e-4a4e-ba92-2a370c9ef7c8" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.PublicContractTests" name="PackShipsTwelveInstrumentsAndCatalogedSteps" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 2, high: 3, expected: Fail)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="23225ca9-f0b7-0d7b-8b14-e055046b7910">
+      <Execution id="311527de-a41b-46d4-b61d-6f1e5d8f0bd0" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="ScalarLimitsUseProviderValueAndInclusiveBounds" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 2)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="bd9c7bd2-eb62-b10a-9652-c8b5f4386c50">
+      <Execution id="1756f513-1125-4902-ba40-863412237221" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.PresentationIsPassiveAddressScopedAndRetiredOnCloseAndReplacement" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="1fc9fb7e-307c-255d-74dc-7e953a9ffa0e">
+      <Execution id="406299d2-9338-4196-99b4-c6f78b17be90" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="PresentationIsPassiveAddressScopedAndRetiredOnCloseAndReplacement" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.NativePlanCancellationWhileQueuedOnTheHandleDispatchesNoSecondRequest" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="a0d45823-3125-0d55-cac1-27fc5261a8fe">
+      <Execution id="e3d6265d-679a-4c2e-8e73-88419fec585a" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="NativePlanCancellationWhileQueuedOnTheHandleDispatchesNoSecondRequest" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.FullRouteExpansionRetainsAllBoundedChannels" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="4edf48be-999e-348c-dbe4-a9fc1bfc4537">
+      <Execution id="8ca17449-81c6-4132-8411-824f05715ba9" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="FullRouteExpansionRetainsAllBoundedChannels" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 1)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="5eb3176e-b661-3176-0d62-f9d9463e6c75">
+      <Execution id="5a157b66-6744-4a97-9181-3dbcaf8cb496" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.PublicTypedPublishersRejectInvalidValuesAndConflictingRequestContext" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="561044a8-fbdc-40ba-7ef0-87520efcdaf3">
+      <Execution id="d39b3eac-305f-435b-affb-12dfa8db573e" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="PublicTypedPublishersRejectInvalidValuesAndConflictingRequestContext" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.AllEightInstrumentsRoundTripWithoutBroker" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="ed1f0db6-6e85-b89d-105f-8b49b9deae49">
+      <Execution id="908a1d34-3e75-4bbc-a97b-20abecfc09d2" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests" name="AllEightInstrumentsRoundTripWithoutBroker" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.StepFoundationTests.FormattedNameIncludesAssignedInstrument" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="043195e8-cb54-7ed7-5247-fd4d9c165456">
+      <Execution id="3b3762d2-8701-4730-a12b-1e046673567d" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.StepFoundationTests" name="FormattedNameIncludesAssignedInstrument" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;0&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="90c45b87-42e4-a5a0-31a7-2d230e246e19">
+      <Execution id="c77ee316-85ff-45e7-be87-44732084b740" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LogicalRangesAndHostPreviewRemainPassiveFrozenAndDistinctFromWireAddresses" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="7f465fe3-0715-eeb7-e757-95ecba6f1684">
+      <Execution id="2d88b198-5099-4999-87d8-897144319abf" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="LogicalRangesAndHostPreviewRemainPassiveFrozenAndDistinctFromWireAddresses" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.PublicContractTests.InstrumentTypesMatchGoldenCatalog" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="9f9cb40a-ab44-5720-85de-7ddd9467b7c6">
+      <Execution id="d0031f54-fb4d-4b65-bd95-63bd6862d4b3" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.PublicContractTests" name="InstrumentTypesMatchGoldenCatalog" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.SynchronousAbortWithholdsTheResultAndWaitsForTheUnpreemptibleCall" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="c4852f07-cc78-8ead-546f-1b963c28a37b">
+      <Execution id="138f0ed4-dd12-4dee-8e31-18e44d80743f" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="SynchronousAbortWithholdsTheResultAndWaitsForTheUnpreemptibleCall" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.IdentityCompletionUsesItsCapturedFieldsRatherThanAReplacement" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="401bb8d0-e8c7-e150-e5b4-11800c650455">
+      <Execution id="09e0d29c-0254-4bb0-a9fe-465a3ffb9b7a" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="IdentityCompletionUsesItsCapturedFieldsRatherThanAReplacement" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: True)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="5765982d-578a-d44e-ec23-9d66a4918e10">
+      <Execution id="e2edb043-aa22-448a-92ee-ca5f6428eba0" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationOracleTests" name="AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: False)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="cb197aa7-68e5-575c-4f32-226f1e7c8fd0">
+      <Execution id="f680a41c-f0a9-4eea-b38d-67ee12db227e" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests" name="NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: False, expectedUnit: &quot;A&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="ed7afc1c-30be-3846-6d49-1d86a0acc4a0">
+      <Execution id="9df4a86e-a41d-4a87-8a50-e163432a0c96" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 1.25, high: 1.25, expected: Pass)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="1d47c3d4-4d9d-7f98-4f30-50820c038f6d">
+      <Execution id="8991a7df-4903-448a-a0d7-a6c2fcd3293c" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationExecutionTests" name="ScalarLimitsUseProviderValueAndInclusiveBounds" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: &quot;3-1&quot;)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="7d28c5e5-a2a7-bce0-9f42-0bf139db0790">
+      <Execution id="3a88fabb-b6d6-40d5-83f8-12d627ffa006" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="BadSelectionIsBoundedAndRefusedBeforeIo" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 0)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="055afe51-3842-f871-4ee6-6a3be53871d4">
+      <Execution id="a9895563-ac2e-4f1b-b7d7-40a99dff029c" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.EditorMetadataTests.RealOpenTapAnnotationsExposeEnumsUnitsRulesAndReadOnlyPreview" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="29f3b4c2-f09f-42ba-caa7-93aa725cb56a">
+      <Execution id="a8e1ac4d-3da2-4763-acf3-dd5f920ca40c" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.EditorMetadataTests" name="RealOpenTapAnnotationsExposeEnumsUnitsRulesAndReadOnlyPreview" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FiniteOverloadIsMachineReadableAndFailsTheTypedQuantityStep" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="11469304-69bb-446b-5868-a0d3cc6d20bf">
+      <Execution id="beac8c2c-ed9e-4aed-b548-4e4ad2a0b4c8" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests" name="FiniteOverloadIsMachineReadableAndFailsTheTypedQuantityStep" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ActiveBackendReentrantCloseRefusesBeforeWaitingForConcurrentDrain" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="edb60468-e277-a5e9-008f-0da3e6b4b435">
+      <Execution id="08ceeb62-59e9-4edb-bf7c-cd1eacf701be" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests" name="ActiveBackendReentrantCloseRefusesBeforeWaitingForConcurrentDrain" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: False)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="f61bb0e2-6445-9034-bbe8-334e751b9775">
+      <Execution id="9b78235e-e69d-4262-a645-e503cb8cf72d" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.OperationOracleTests" name="AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackageXmlBundlesPluginAndCoreWithoutVisa" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="4e7a8a0c-eef3-3d79-21de-82f486a200f1">
+      <Execution id="ad0e2ae8-1d16-419b-b369-1f1b80862285" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ArchitectureTests" name="PackageXmlBundlesPluginAndCoreWithoutVisa" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ExactCapabilitiesAreCheckedAndNeverInferredFromPrimaryKind" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="55094b0e-e5d8-4a6f-eb38-cedbd51b4e17">
+      <Execution id="e92cddc5-d63c-466c-8e68-996f68c25368" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests" name="ExactCapabilitiesAreCheckedAndNeverInferredFromPrimaryKind" />
+    </UnitTest>
+    <UnitTest name="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: True)" storage="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/instrumentcomponents.opentap.tests/release/instrumentcomponents.opentap.tests.dll" id="0e78e9f3-a089-c687-31cd-bf4f1eb5de20">
+      <Execution id="3aa7cdc1-6709-4760-a5c2-9525f970a4f9" />
+      <TestMethod codeBase="/workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests" name="NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="69216787-3bcd-fcee-3e0c-4b1459db488a" executionId="179799d9-2935-48d5-af63-0bd4038c1771" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b3058dd4-ca58-5e6f-4d2e-3c006e1b15bc" executionId="0ba3187e-599f-4e67-8847-a5351d71ce60" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cb7c94f1-1785-5898-6140-a8417ec9d669" executionId="c0aef554-c296-4be2-af94-c836f55c3ae0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fdf164e1-32b2-30dd-1374-48a3b5818e2a" executionId="42c1e0ac-fda3-411d-a53b-69cb0ded4af5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e4bf0f8a-4a95-73a9-a0b3-ed526b74c2f6" executionId="bb6078f3-6b14-45bb-b251-38e74e9b0001" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c1370cdc-7529-43b4-0b2f-f3c186e5e401" executionId="9a48688f-c002-4aa5-937c-0f6295ffc1bd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a677a8b8-8d42-35d6-c2d5-a12b07c3b775" executionId="f6cf32fb-826d-42c1-a551-46d8303e641e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1fc9fb7e-307c-255d-74dc-7e953a9ffa0e" executionId="406299d2-9338-4196-99b4-c6f78b17be90" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e7767f0c-ba1b-d09b-5b7e-b0024cd3c296" executionId="aa50c133-c1d2-4051-91c6-0118fa098a84" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4d927c91-d257-3d7f-62c3-5d9031a53d6f" executionId="ececd366-7fec-41e0-8872-848c99a73949" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fa24f594-b8f2-4340-7821-059caa9049e4" executionId="bed361d9-066c-49ff-929e-7feb1ea881a3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4e7a8a0c-eef3-3d79-21de-82f486a200f1" executionId="ad0e2ae8-1d16-419b-b369-1f1b80862285" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1d47c3d4-4d9d-7f98-4f30-50820c038f6d" executionId="8991a7df-4903-448a-a0d7-a6c2fcd3293c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7274c3b4-0205-3c57-5756-d228fdc4001c" executionId="03e1e199-4112-4ea7-a6a4-d9f62edc0909" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f2eae256-47dd-4c0d-38c6-0f7c35a802c0" executionId="fabf0e56-79d7-4d73-8d28-f3b117042daa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="10705cfe-8ef5-aee7-2676-807ba79a5cd9" executionId="4bc58ca6-f8c5-4833-a41a-0641efe7377d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a38b4c59-3150-dfed-ab4c-feb9ec403901" executionId="edfd956e-2508-45c9-8b77-77e6d4fd82b6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="57a7523f-0613-1755-b438-069f492854da" executionId="42b50663-7e82-4ae9-b280-c6bc778c8f4c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c4fd0bc8-d8eb-7918-d3c4-e7cd81c63259" executionId="f9c434dd-17d2-44cc-a8d0-b7207761e033" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9f9cb40a-ab44-5720-85de-7ddd9467b7c6" executionId="d0031f54-fb4d-4b65-bd95-63bd6862d4b3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6afb56ee-25d4-b69f-648f-8fed953fe0c4" executionId="6de35c1b-c703-4a92-8ff0-474d388a74e4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1799f5d4-4800-c194-88cc-4d15b52922cb" executionId="ebc224cb-6e09-48a2-982c-494e108a2ea7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4edf48be-999e-348c-dbe4-a9fc1bfc4537" executionId="8ca17449-81c6-4132-8411-824f05715ba9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="90c45b87-42e4-a5a0-31a7-2d230e246e19" executionId="c77ee316-85ff-45e7-be87-44732084b740" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="51b13624-e2de-8bd2-98f2-0660800b7b7b" executionId="b14819f5-f31e-4a4e-ba92-2a370c9ef7c8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7d28c5e5-a2a7-bce0-9f42-0bf139db0790" executionId="3a88fabb-b6d6-40d5-83f8-12d627ffa006" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6bc7ed94-3c41-eed8-ca20-097f709b3ba8" executionId="8e569b4d-9914-4b87-a369-88fa184a076c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ed1f0db6-6e85-b89d-105f-8b49b9deae49" executionId="908a1d34-3e75-4bbc-a97b-20abecfc09d2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="352dcc5a-57e7-4fc5-6359-9c9ed7185415" executionId="f2735b06-2070-42f9-88ec-7ea267a3d3e9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ed7afc1c-30be-3846-6d49-1d86a0acc4a0" executionId="9df4a86e-a41d-4a87-8a50-e163432a0c96" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b2320116-0c99-8599-661c-3870e435908d" executionId="b5994ae6-91e9-48a6-8a3f-ec0a0ea3f1e8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d5e0abe8-bc36-605c-e130-86df2b72b2bd" executionId="f2c35ec2-1413-45df-b48b-9f26c5cd8cf4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="043195e8-cb54-7ed7-5247-fd4d9c165456" executionId="3b3762d2-8701-4730-a12b-1e046673567d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="11469304-69bb-446b-5868-a0d3cc6d20bf" executionId="beac8c2c-ed9e-4aed-b548-4e4ad2a0b4c8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a0d45823-3125-0d55-cac1-27fc5261a8fe" executionId="e3d6265d-679a-4c2e-8e73-88419fec585a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7f465fe3-0715-eeb7-e757-95ecba6f1684" executionId="2d88b198-5099-4999-87d8-897144319abf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="049c798c-a5ac-70af-da5e-e373362a747f" executionId="834e62ef-a974-494e-878d-a81c507f80aa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="561044a8-fbdc-40ba-7ef0-87520efcdaf3" executionId="d39b3eac-305f-435b-affb-12dfa8db573e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fd0f62aa-8c8a-0afb-4934-05af68d7bc65" executionId="1c33a5e9-c8af-45cd-9608-334c781dc2f1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="55094b0e-e5d8-4a6f-eb38-cedbd51b4e17" executionId="e92cddc5-d63c-466c-8e68-996f68c25368" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="29f3b4c2-f09f-42ba-caa7-93aa725cb56a" executionId="a8e1ac4d-3da2-4763-acf3-dd5f920ca40c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="299c2e9b-f59d-e5bc-8094-3035c039ccb2" executionId="2ea472a2-13c3-452a-9848-eedc10a2a3ba" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9b89fa0f-eb57-2bf3-db9d-d2ebd0692656" executionId="9b578493-a809-407d-9891-f3b3ce70570d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dd24872d-3bbe-c10e-72ee-4bd45cebf029" executionId="4357e3e8-e791-47e3-8fe2-b41b6626f9df" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bd9c7bd2-eb62-b10a-9652-c8b5f4386c50" executionId="1756f513-1125-4902-ba40-863412237221" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dc1b71bc-7045-4a2a-b2ac-863231367645" executionId="d577fa95-0120-4272-97e7-9f3e0d9c1911" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e14616f6-8e22-3c9d-ff30-b44a80d3c74d" executionId="6cb87575-5db8-4a8a-bd76-c9006153d790" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="466a6f4f-8689-c997-1fb2-d5de15b0916f" executionId="b170bc3e-b1d4-4a75-873f-0133eb604825" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f61bb0e2-6445-9034-bbe8-334e751b9775" executionId="9b78235e-e69d-4262-a645-e503cb8cf72d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="23225ca9-f0b7-0d7b-8b14-e055046b7910" executionId="311527de-a41b-46d4-b61d-6f1e5d8f0bd0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cb197aa7-68e5-575c-4f32-226f1e7c8fd0" executionId="f680a41c-f0a9-4eea-b38d-67ee12db227e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5eb3176e-b661-3176-0d62-f9d9463e6c75" executionId="5a157b66-6744-4a97-9181-3dbcaf8cb496" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="02c7911e-e3dd-a320-888d-ac92b2bf128d" executionId="8faa7798-d7bb-413a-8e6f-b89719882abc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b64764f2-3968-e6fc-84f7-858b41d53dc7" executionId="91b277b2-48df-4c6f-8d3f-d7ec46aa39c6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c58e56f9-68b6-638c-0e14-20adc10f92dc" executionId="4b8bef51-d4ae-4378-aceb-96d37c33b084" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0e78e9f3-a089-c687-31cd-bf4f1eb5de20" executionId="3aa7cdc1-6709-4760-a5c2-9525f970a4f9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7bcd3c3f-9618-ab7f-2688-27260bb95976" executionId="d8f9bb3b-8dd2-4596-b4d8-25ad17f2cc21" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="06fce3e7-3416-c9a2-b249-48f7ac3f6721" executionId="0f7cf011-8d60-475c-9b4a-ef80860d5e7f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2014f34d-26bd-8d47-4b36-f62f3608429f" executionId="11cd5e2d-dbc3-409c-a15c-7cff20daf6b3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="48387ebb-5387-b16e-1bbd-25f0b868d89b" executionId="a5664f48-84ba-4e04-9e39-030930f357c7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0d46b1c2-e95c-90a6-432f-4086744d615a" executionId="48769a6a-502b-4d48-817a-36fffc2a5176" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="274b0946-f133-4bd3-aafc-16090d0bdeba" executionId="660f6b49-927e-4cb3-8791-83a47f94aa82" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c65d06ca-95b4-bbd8-6eb9-ac98c05cc4dd" executionId="95dfb9e0-4ac0-42b7-b9f1-6cda21b9fc3f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="203d915c-51f4-1326-f86a-e95bb470c3f8" executionId="34c8582c-af9f-47e2-9d66-0fcaef7c8c4c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7abab940-4df7-8d0b-29ca-01a1a540270a" executionId="a436f736-4f61-4ea0-b704-358b4a9797aa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="88c5a553-2d50-ac5c-8098-b9145443c785" executionId="9a73c62f-b1cc-46d0-b773-b03335c635e8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e6f45e7f-e638-4be0-8521-034cbbcbc909" executionId="92f3a080-0ecd-4d61-8433-606a2f4bae30" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d778f1d0-7734-ddc9-dcd1-885ea48cd635" executionId="88babb71-bbbc-4bec-bc6a-d6096daadb10" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="edb60468-e277-a5e9-008f-0da3e6b4b435" executionId="08ceeb62-59e9-4edb-bf7c-cd1eacf701be" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d45a98fa-d197-b531-dfff-96eb2a7fd175" executionId="cd022415-980e-48a5-afba-4a4ccfe9576e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="cf5370f3-21ec-56a9-4fb2-d76cf2c5d71a" executionId="2a533aaa-6147-495d-a8b5-5cca6d0b8e9b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0ba7ba4a-f701-2164-eebf-0bc15435fefa" executionId="9beac268-a1a4-4f35-acda-47080ccac711" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ee2c9dc6-a4b8-4ffa-4ce2-4516b858d7ed" executionId="ad209b9f-c2ee-47f3-9b4f-5652bb78d1dc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="055afe51-3842-f871-4ee6-6a3be53871d4" executionId="a9895563-ac2e-4f1b-b7d7-40a99dff029c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1b966f6f-6b23-9a1f-c785-d0185979dc4e" executionId="fb73b2f4-a63e-4d1b-a0a4-f8b7b2d2473a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c4852f07-cc78-8ead-546f-1b963c28a37b" executionId="138f0ed4-dd12-4dee-8e31-18e44d80743f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="401bb8d0-e8c7-e150-e5b4-11800c650455" executionId="09e0d29c-0254-4bb0-a9fe-465a3ffb9b7a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6a0e3c47-5d20-384d-2302-38f92a9d4432" executionId="5dc9b7a5-e034-42e4-9b4f-70ef62a4db96" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="743f790d-7f0a-a9c5-654d-81c57949dce8" executionId="57b89f3c-d583-4a3a-a624-ec445dc39cc4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5765982d-578a-d44e-ec23-9d66a4918e10" executionId="e2edb043-aa22-448a-92ee-ca5f6428eba0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="80" executed="80" passed="80" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.31)
+[xUnit.net 00:00:00.06]   Discovering: InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.11]   Discovered:  InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.11]   Starting:    InstrumentComponents.OpenTap.Tests
+PASS extended-opentap:DmmMeasureResistanceStep:loaded:sync
+PASS extended-opentap:DcPowerSupplyChannelCountStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:loaded:sync
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:loaded:sync
+PASS extended-opentap:ClearStatusStep:loaded:sync
+PASS extended-opentap:DeviceClearStep:loaded:sync
+PASS extended-opentap:AbortStep:loaded:sync
+PASS extended-opentap:AbortAndResetStep:loaded:sync
+PASS extended-opentap:ResetStep:loaded:sync
+PASS extended-opentap:ShutdownStep:loaded:sync
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:loaded:sync
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:loaded:sync
+PASS extended-opentap:DmmArmImmediateStep:loaded:sync
+PASS extended-opentap:DmmReadNplcStep:loaded:sync
+PASS extended-opentap:DmmReadAcBandwidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:loaded:sync
+PASS extended-opentap:CounterConfigureInputStep:loaded:sync
+PASS extended-opentap:CounterMeasureTimeIntervalStep:loaded:sync
+PASS extended-opentap:SwitchCloseChannelsStep:loaded:sync
+PASS extended-opentap:SwitchOpenChannelsStep:loaded:sync
+PASS extended-opentap:SwitchChannelsAreClosedStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockLevelStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockLevelStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockEnabledStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockEnabledStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetAverageCountStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:loaded:sync
+PASS extended-opentap:OscilloscopeAutosetStep:loaded:sync
+PASS extended-opentap:OscilloscopeWaitSingleStep:loaded:sync
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:loaded:sync
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasurePeriodChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:loaded:sync
+PASS extended-opentap:CounterReadTotalizeChannelStep:loaded:sync
+PASS extended-opentap:CounterSetInputThresholdStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:loaded:sync
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:loaded:sync
+PASS extended-opentap:DmmFetchQuantityStep:loaded:sync
+PASS extended-opentap:DmmReadQuantityStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:loaded:sync
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:loaded:sync
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:loaded:sync
+PASS extended-opentap:DmmMeasureResistanceStep:direct:sync
+PASS extended-opentap:DcPowerSupplyChannelCountStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:direct:sync
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:direct:sync
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:direct:sync
+PASS extended-opentap:ClearStatusStep:direct:sync
+PASS extended-opentap:DeviceClearStep:direct:sync
+PASS extended-opentap:AbortStep:direct:sync
+PASS extended-opentap:AbortAndResetStep:direct:sync
+PASS extended-opentap:ResetStep:direct:sync
+PASS extended-opentap:ShutdownStep:direct:sync
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:direct:sync
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:direct:sync
+PASS extended-opentap:DmmArmImmediateStep:direct:sync
+PASS extended-opentap:DmmReadNplcStep:direct:sync
+PASS extended-opentap:DmmReadAcBandwidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:direct:sync
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:direct:sync
+PASS extended-opentap:CounterConfigureInputStep:direct:sync
+PASS extended-opentap:CounterMeasureTimeIntervalStep:direct:sync
+PASS extended-opentap:SwitchCloseChannelsStep:direct:sync
+PASS extended-opentap:SwitchOpenChannelsStep:direct:sync
+PASS extended-opentap:SwitchChannelsAreClosedStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockLevelStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockLevelStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockEnabledStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockEnabledStep:direct:sync
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:direct:sync
+PASS extended-opentap:OscilloscopeSetAverageCountStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:direct:sync
+PASS extended-opentap:OscilloscopeAutosetStep:direct:sync
+PASS extended-opentap:OscilloscopeWaitSingleStep:direct:sync
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:direct:sync
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:direct:sync
+PASS extended-opentap:CounterMeasurePeriodChannelStep:direct:sync
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:direct:sync
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:direct:sync
+PASS extended-opentap:CounterReadTotalizeChannelStep:direct:sync
+PASS extended-opentap:CounterSetInputThresholdStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:direct:sync
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:direct:sync
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:direct:sync
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:direct:sync
+PASS extended-opentap:DmmFetchQuantityStep:direct:sync
+PASS extended-opentap:DmmReadQuantityStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:direct:sync
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:direct:sync
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:direct:sync
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:direct:sync
+PASS extended-opentap:DmmMeasureResistanceStep:loaded:native
+PASS extended-opentap:DcPowerSupplyChannelCountStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:loaded:native
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:loaded:native
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:loaded:native
+PASS extended-opentap:ClearStatusStep:loaded:native
+PASS extended-opentap:DeviceClearStep:loaded:native
+PASS extended-opentap:AbortStep:loaded:native
+PASS extended-opentap:AbortAndResetStep:loaded:native
+PASS extended-opentap:ResetStep:loaded:native
+PASS extended-opentap:ShutdownStep:loaded:native
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:loaded:native
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:loaded:native
+PASS extended-opentap:DmmArmImmediateStep:loaded:native
+PASS extended-opentap:DmmReadNplcStep:loaded:native
+PASS extended-opentap:DmmReadAcBandwidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:loaded:native
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:loaded:native
+PASS extended-opentap:CounterConfigureInputStep:loaded:native
+PASS extended-opentap:CounterMeasureTimeIntervalStep:loaded:native
+PASS extended-opentap:SwitchCloseChannelsStep:loaded:native
+PASS extended-opentap:SwitchOpenChannelsStep:loaded:native
+PASS extended-opentap:SwitchChannelsAreClosedStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockLevelStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockLevelStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockEnabledStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockEnabledStep:loaded:native
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:loaded:native
+PASS extended-opentap:OscilloscopeSetAverageCountStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:loaded:native
+PASS extended-opentap:OscilloscopeAutosetStep:loaded:native
+PASS extended-opentap:OscilloscopeWaitSingleStep:loaded:native
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:loaded:native
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:loaded:native
+PASS extended-opentap:CounterMeasurePeriodChannelStep:loaded:native
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:loaded:native
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:loaded:native
+PASS extended-opentap:CounterReadTotalizeChannelStep:loaded:native
+PASS extended-opentap:CounterSetInputThresholdStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:loaded:native
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:loaded:native
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:loaded:native
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:loaded:native
+PASS extended-opentap:DmmFetchQuantityStep:loaded:native
+PASS extended-opentap:DmmReadQuantityStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:loaded:native
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:loaded:native
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:loaded:native
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:loaded:native
+PASS extended-opentap:DmmMeasureResistanceStep:direct:native
+PASS extended-opentap:DcPowerSupplyChannelCountStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:direct:native
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:direct:native
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:direct:native
+PASS extended-opentap:ClearStatusStep:direct:native
+PASS extended-opentap:DeviceClearStep:direct:native
+PASS extended-opentap:AbortStep:direct:native
+PASS extended-opentap:AbortAndResetStep:direct:native
+PASS extended-opentap:ResetStep:direct:native
+PASS extended-opentap:ShutdownStep:direct:native
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:direct:native
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:direct:native
+PASS extended-opentap:DmmArmImmediateStep:direct:native
+PASS extended-opentap:DmmReadNplcStep:direct:native
+PASS extended-opentap:DmmReadAcBandwidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:direct:native
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:direct:native
+PASS extended-opentap:CounterConfigureInputStep:direct:native
+PASS extended-opentap:CounterMeasureTimeIntervalStep:direct:native
+PASS extended-opentap:SwitchCloseChannelsStep:direct:native
+PASS extended-opentap:SwitchOpenChannelsStep:direct:native
+PASS extended-opentap:SwitchChannelsAreClosedStep:direct:native
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:direct:native
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:direct:native
+PASS extended-opentap:DigitalIoSetClockLevelStep:direct:native
+PASS extended-opentap:DigitalIoReadClockLevelStep:direct:native
+PASS extended-opentap:DigitalIoSetClockEnabledStep:direct:native
+PASS extended-opentap:DigitalIoReadClockEnabledStep:direct:native
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:direct:native
+PASS extended-opentap:OscilloscopeSetAverageCountStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:direct:native
+PASS extended-opentap:OscilloscopeAutosetStep:direct:native
+PASS extended-opentap:OscilloscopeWaitSingleStep:direct:native
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:direct:native
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:direct:native
+PASS extended-opentap:CounterMeasurePeriodChannelStep:direct:native
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:direct:native
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:direct:native
+PASS extended-opentap:CounterReadTotalizeChannelStep:direct:native
+PASS extended-opentap:CounterSetInputThresholdStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:direct:native
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:direct:native
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:direct:native
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:direct:native
+PASS extended-opentap:DmmFetchQuantityStep:direct:native
+PASS extended-opentap:DmmReadQuantityStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:direct:native
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:direct:native
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:direct:native
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:direct:native
+{"actualRuntime":"8.0.31","framework":".NET 8.0.31","architecture":"X64","os":"Debian GNU/Linux 13 (trixie)","openTapAssembly":"9.32.2.0","pluginAssembly":"0.4.0.0","loadedAssemblies":[{"identity":"InstrumentComponents.Abstractions, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"be3d0ee007972b2e4a4b040a8b490adf5bb0871908de1ab060c944f0953d206a"},{"identity":"InstrumentComponents.OpenTap, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"ad023b1046c246f3901212f1a2d235d026640552e0187b7029fb7469d6a60e67"},{"identity":"InstrumentComponents.OpenTap.Tests, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null","sha256":"5569924cc4aa1f22e7c77b909a406859a34f5c7277b929c9a6ffa9c94dec7e34"},{"identity":"InstrumentComponents.Runtime, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"9e19d4776c8a1774933c7d91dbd66feee532aa9e5f90eb3a95688a7eebc8685b"},{"identity":"InstrumentComponents.Scpi, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"ce831bc69519478298feec5c7238bca88773303b110441a02b1aa58cac1e1825"},{"identity":"Microsoft.CSharp, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"c397321e0d61444ed78c037b68910fe245b71ab99127ea0d444bec8758e50c3b"},{"identity":"Microsoft.TestPlatform.CommunicationUtilities, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f49dbb9a8e6136ea3e753b1986f2e5c0b23a74bb18d6938b75a3834f361c1281"},{"identity":"Microsoft.TestPlatform.CoreUtilities, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ebd9b8f45403ed68bd5b75ef033216967dab2300e8ec6d51dac94b74e4e0398e"},{"identity":"Microsoft.TestPlatform.CrossPlatEngine, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ba72f55bbcac8e906718656e03b311016996d1b2d3f9371c5d5e7936c7e218f8"},{"identity":"Microsoft.TestPlatform.PlatformAbstractions, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"a1dbd7f90ad0cb3e1cf636fc3ae66ad18739bdfb97189cc7196e0911904ce54f"},{"identity":"Microsoft.VisualStudio.TestPlatform.Common, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"c8b869b598856047d0d6d7fdf4853465a179706cfb03d4b3e7828b6f70d9e6a9"},{"identity":"Microsoft.VisualStudio.TestPlatform.ObjectModel, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"d386e1a57f5046b519d6ebbd1df3699cd313f0b27ce83c448019bd520f1d6a7d"},{"identity":"Microsoft.Win32.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"d421c011a1ef734c0eb0af296fae80b45fbf68cfb6faa4620d819a5dd07230c9"},{"identity":"netstandard, Version=2.1.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"6a3169a58177a45b859b424a47e0947f596f9bf645e9629a9da73f8f683e401a"},{"identity":"Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed","sha256":"72cf291d4bab0edd08a9b07c6173e1e7ad1abb7ab727fd7044bf6305d7515661"},{"identity":"NuGet.Frameworks, Version=6.5.0.154, Culture=neutral, PublicKeyToken=31bf3856ad364e35","sha256":"d72b1c0dcdc1003a32f1114cafd8c6a0d9fabb0dee553a2190fa43d354e0f527"},{"identity":"OpenTap, Version=9.32.2.0, Culture=neutral, PublicKeyToken=null","sha256":"154263bb2bb63b03db6973dcecf3456e26f22051628791f52e88c448c3f838b5"},{"identity":"System.Collections, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"42d04fbca04957c755b1abd64227b51f16ac35a7db120691706996895338c31a"},{"identity":"System.Collections.Concurrent, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"4ddbddec6493a7a9387fd7939e74d29a24139c903808b00a733722c03a991704"},{"identity":"System.Collections.Immutable, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"0ecda903f95d53dc58fc5488ecdef6ea2c908de5092a49bd8d3259c076ee2e45"},{"identity":"System.Collections.NonGeneric, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"e2ad378b911b3766becc2c883b140860cd9da8eaf2c4e3b6f6fe7f96d01e15ad"},{"identity":"System.ComponentModel, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"bc757e5137090ec1de2c4df242a390204fce156bb8382325dc8d170978b70b79"},{"identity":"System.ComponentModel.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"c0c5ce932dfec835f52c4738aec508b59dfcb7c62015d7e50780c29dc516b3ae"},{"identity":"System.ComponentModel.TypeConverter, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"6acb550ab76b564f93d7227fbe70063f6fe0d75092b019cebbdc981c0b82972e"},{"identity":"System.Console, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"904c248d4da4530ee4bcee3a31f1f6877a3ed3d5ded5b2fdcdaa3c7fdf90d22d"},{"identity":"System.Data.Common, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"6073d62884460847e082f225e3228ef959a203051a0274be8d7ad43dd3cd3956"},{"identity":"System.Diagnostics.Debug, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"eaf9cb5e90cfb0345acd989282c90e98cc71c8376510164f758a8068b1a00af5"},{"identity":"System.Diagnostics.FileVersionInfo, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"22d4fc9bed19f317d47c6acfab076b744d75628610667aeb80c210b1fe4155d2"},{"identity":"System.Diagnostics.Process, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"532c9428722d2776f409a99e6382d22df35fd55bd44428e9f1fdbd9afce2d983"},{"identity":"System.Diagnostics.StackTrace, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"d6a54e3c0e613818242042002270503018b33487c16b9075b784933c7a905f13"},{"identity":"System.Diagnostics.TraceSource, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"200d4b3e022f535a6b60f6c3fc0463a6f1d1faa51b659e811bbdaf4ef440cbac"},{"identity":"System.Diagnostics.Tracing, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"8c99e4b070ff194b6a17e6c9adb88fd66a48408e62c01b8ef3b9dcedff3b6cb4"},{"identity":"System.Globalization, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"07833f51934743a0bc2d4f60d7bc49ab7f24e0fd4be17399ccf4f324aa9d50ca"},{"identity":"System.IO, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"3b9f40ffb1a524b3495bfebf0ca20295cc6aa27d5717d846bfcef4b997d9a626"},{"identity":"System.IO.Compression, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089","sha256":"93badd3cee6115932936acb95c91b2f0d21d4b40bb56adc3939afc28e203bc18"},{"identity":"System.IO.FileSystem, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"c35c0d2a132ad364a18768e01f7c4423f4aa4b0be392f5e5d096435dabd4aea5"},{"identity":"System.IO.MemoryMappedFiles, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"39461d1ddc3ad861325ad5f98ee6906f7e2b5a55adae21f3db6cfcb9de1b308c"},{"identity":"System.IO.Pipes, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"1747367cbe4f9ff83a3e81b9c12d5071eb5cd543b21ced22717052b065b141d1"},{"identity":"System.Linq, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"410c6707db14d118906705c2e136be099590c66d4c2cdfe1e1249c234d2761f4"},{"identity":"System.Linq.Expressions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"2ddb62c2b5651193e83f5d1e12e48ed2fbc451012bb7571e808534a5a019bc86"},{"identity":"System.Linq.Parallel, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"0325e200c811a8c09641bac0f058c9c6d3a32e1968650c99e42e9303eb5634be"},{"identity":"System.Memory, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"929d953fadac963de7d290319e5dc8e0116118bb35805fac7e72eab59e37ad5f"},{"identity":"System.Net.Http, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"94f2ac057981727288c57925167e4c54c20061590ae8a63223d5f9d46c3c7b8d"},{"identity":"System.Net.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"970cdf11e4ee1ac07a656009f4e08bd6be26463b5fdbb65c04102bde82e8445a"},{"identity":"System.Net.Sockets, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"28582b9c67b1fc870c4dee09dbabcf8f135e4ec9dc44dd91e625bd21331b8bea"},{"identity":"System.Numerics.Vectors, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"6703d27e79fbe55d81d44031283519addd8b4bfc6e1961106c5cc91da266db8f"},{"identity":"System.ObjectModel, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"936fcafaf7199d96813db3c5ba0f1b8a24bbd6cd0efb3d4f6c55a258815e5d43"},{"identity":"System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e","sha256":"1f6ae40a2fa4e568b047960527056c5ff771dc3286c419f0a1082adb6e915740"},{"identity":"System.Private.Uri, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"516b2cf85c92f2057f0abb7c0949d55c7ef93e36b59b3139dc47db96480f9d19"},{"identity":"System.Private.Xml, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"f1281756acb352ff247119846ef3a11dd609aa32e8dfa2a41e45ce2403312cfe"},{"identity":"System.Private.Xml.Linq, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"5afbb1436150ce2194423b22528833f6a49a6255bb3485f04f3e86dc30e4d3da"},{"identity":"System.Reflection, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"d19d8fb47802a9c2048906147a779253c1bf554d85f641e603df3247d7b7ff17"},{"identity":"System.Reflection.Emit.ILGeneration, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"fcce3baa26b07d361119bb6bc4c5a0ee0595c4fb109de3bd97f139bf49c423e1"},{"identity":"System.Reflection.Emit.Lightweight, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f9798a8f005faec6a8c0d3bde9ed7ab8517100b4dcda2303c74f04f730251d4c"},{"identity":"System.Reflection.Extensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"5a6c52b283a5ce8b2f2b40fcd252e9bc997c43d50c91dcc8d5082348b2d81384"},{"identity":"System.Reflection.Metadata, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"bca250f932de68f4a6b105580c45a34318289fbb4b07ca9f77f9cece92ca4fae"},{"identity":"System.Reflection.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"7770096770d26fba053d1273a7bb1796d6d0102b51c86f73f35fc8ae3222262b"},{"identity":"System.Reflection.TypeExtensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"220238a379a2e3998cd7eca9a7bb6b7ff8469838b3ae5f4ec86a87dcf3d087aa"},{"identity":"System.Runtime, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"8c37a98207ccfad82796bedf5c595e7c6618cd12e30d0dea738d3ddf6b4eb6b1"},{"identity":"System.Runtime.Extensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"2e7eac438ef03caab48cdd9ec6a6d9201c1f8f4e961a4f227b373c60235d7368"},{"identity":"System.Runtime.InteropServices, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"a79edc205e3cfcd3463642f305a52256863b9312c22cc512ea65e1088d5cc92f"},{"identity":"System.Runtime.InteropServices.RuntimeInformation, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"a400997ae2554062a40716615888aa159a10e89461459ecbf71e134140c27ef3"},{"identity":"System.Runtime.Intrinsics, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"755c81442e5794c8f0bc913a32f65bd62b52c06466e20b62bfe95b12d12f4299"},{"identity":"System.Runtime.Loader, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"5d52b0fe596f38e65b5d896f160d83f706bc7ff50a2ced1b2ad4031444b77dfe"},{"identity":"System.Runtime.Numerics, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"7b0c03fb1860a635ed4277812f147bcfd44c5d0fda7300f573ad78a4eb67b202"},{"identity":"System.Runtime.Serialization.Formatters, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"369e7721f983c1b443c42d1efc907f3055bf98fc9aee860592b12defab5334ab"},{"identity":"System.Runtime.Serialization.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"596a2ba18478ddb086a0e6f3d181808f49ce2a573f74726d84b4b4e05f7e10ce"},{"identity":"System.Security.Cryptography, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"dbf401d6c91e3cabb62ad6807249078283608de47afec6362a6a5d3430a0fe8f"},{"identity":"System.Security.Cryptography.Algorithms, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"aeb86cb470899e88921f5ccf2baf4ff8f66ca2060056c929823e242caa12fa5e"},{"identity":"System.Security.Cryptography.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"af423af1f23972bf384518905efb0b9fc68a877a55d0a797180a571e62850012"},{"identity":"System.Text.Encoding, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"8c9a81da3f4cc85ab65a251d910199d7ad3a360e34f701b889fe31b0acdc37e7"},{"identity":"System.Text.Encoding.Extensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"4045383838e6954210b79a9718b376f05a98927d2a76ad92034a4595270d4eb7"},{"identity":"System.Text.Encodings.Web, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"8bfce8806a3c3c626d4f4df46e9ae68f3f16567a02e0eb44d3d6b05304b94147"},{"identity":"System.Text.Json, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"9f868fbda023b9709b3fa92d89fdeb9ac3c3c8fc642a1f43986f42f9255f79bf"},{"identity":"System.Text.RegularExpressions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"0cfc1e5a5bcb4902dc0d81fd3a564e0e5f4d198545db6d42793f282ea64f18fb"},{"identity":"System.Threading, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"e0d496f84a8b1dab7b4b32da4bf992385a10637e779f37709d6b9f60d4d88797"},{"identity":"System.Threading.Tasks, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"5a903a8f4c5b6f65d4d73db12583fa23720ce268f35798554f42f535525ea413"},{"identity":"System.Threading.Thread, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f64bed48b6164c2eeaf4d31689607039025fcceee94a4ad4917a30990241ed7e"},{"identity":"System.Threading.ThreadPool, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"540326c38c338ee2cae850c884b0a327d1de90c9795c86917460202a9cc06895"},{"identity":"System.Xml.ReaderWriter, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"68b568e32d10468613c5c30152f9a078d213d2d7c76667928264da804fb361cb"},{"identity":"System.Xml.XDocument, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"c3ab18ec778fc0cd3abc8ff08ce309f9e401507722110a4a8717da11f66c470b"},{"identity":"System.Xml.XmlSerializer, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"9ac487304103bc2608bbd8296fb559df4cb1dfad921dc58cdd0a43cfc438addc"},{"identity":"testhost, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"a3cd45ba265180096b9b79100f64554dce11c63041e3d1c6ac8227f7f8fb67ae"},{"identity":"xunit.abstractions, Version=2.0.0.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"3166dc70323fb30ccf1cedb0fe86f2ad122c46d254542342d90386efc4c9285c"},{"identity":"xunit.assert, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"bcd9711b22d227ac8cd4c1568e72433a0f576d2ec8aae64ac508081892015b1d"},{"identity":"xunit.core, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"2f7feeec8c6dec7df684c25fb80aadb292b963d09723460f03d53c5ad2088acc"},{"identity":"xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"e70febe547c15f8155db3e2d95c3ba4445a59cbc21a3e7541ab22ed49d3dcf7b"},{"identity":"xunit.runner.reporters.netcoreapp10, Version=2.9.0.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"194458c816e0ea9ff0c5eac8896c52133fe9205661833b3d0f57e85a4e66936b"},{"identity":"xunit.runner.utility.netcoreapp10, Version=2.9.0.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"ec705ad62e33f31fc46ad5800c9b1694c02d0ec4e1ee704712da9f24ebbea22e"},{"identity":"xunit.runner.visualstudio.testadapter, Version=2.8.2.0, Culture=neutral, PublicKeyToken=null","sha256":"c5ac41b36fac0fcef9714fb80fea0175913530fb53dd7bb8e5e1470339667100"},{"identity":"xunit.runner.visualstudio.testadapter, Version=2.8.2.0, Culture=neutral, PublicKeyToken=null","sha256":"c5ac41b36fac0fcef9714fb80fea0175913530fb53dd7bb8e5e1470339667100"},{"identity":"xunit.runner.visualstudio.testadapter, Version=2.8.2.0, Culture=neutral, PublicKeyToken=null","sha256":"c5ac41b36fac0fcef9714fb80fea0175913530fb53dd7bb8e5e1470339667100"}],"stepCount":171,"hardwareValidated":false,"nativeAotClaim":false}
+[xUnit.net 00:00:05.24]   Finished:    InstrumentComponents.OpenTap.Tests
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

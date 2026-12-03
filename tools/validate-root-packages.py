@@ -52,6 +52,12 @@ def validate_output_location(output, source, helper, sdk):
         raise ValueError('Output must protect payload/helper checkouts and the SDK input directory')
 
 
+def package_readme_source(root, name):
+    # Plugin packages deliberately share their current integration guide; the
+    # standards transport retains the general SDK README.
+    return root / ('dotnet/src/InstrumentComponents.OpenTap/README.md' if name in ['InstrumentComponents.OpenTap', 'InstrumentComponents.OpenTap.Visa'] else 'dotnet/README.md')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--sdk-proof', required=True, type=Path)
@@ -209,7 +215,7 @@ def main():
                 raise ValueError('Root NuGet metadata/dependency boundary: ' + name + ' ' + str(deps))
             if {Path(n).name for n in z.namelist() if n.endswith('.dll')} != {name + '.dll'}:
                 raise ValueError('Unexpected root NuGet DLL closure')
-            if z.read('README.md').replace(b'\r\n', b'\n') != (root / 'dotnet/README.md').read_bytes().replace(b'\r\n', b'\n'):
+            if z.read('README.md').replace(b'\r\n', b'\n') != package_readme_source(root, name).read_bytes().replace(b'\r\n', b'\n'):
                 raise ValueError('Packaged README differs from source')
         shutil.copy2(archive, packages / archive.name)
         records.append(dict(package=name, ecosystem='NuGet', file=archive.name, sha256=sha(archive), dependencies=deps, members=z.namelist()))
@@ -270,7 +276,7 @@ def main():
             raise ValueError('Consumed root NuGet archive identity mismatch')
         consumed.append(dict(package=name, version=version, sha256=sha(archive)))
     (out / 'packages.json').write_text(json.dumps(dict(mode='reference-candidate-packages' if args.public_registry else mode, qualificationMode=mode, version=VERSION, sourceCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), packages=records, sdkPackages=feed['packages']), indent=2) + '\n', encoding='utf-8')
-    source_files = [root / 'dotnet/README.md', root / 'validation/root-packages/core.rs', root / 'validation/opentap-release/Program.cs', root / 'validation/neutral/OpaqueDevice.cs']
+    source_files = sorted({package_readme_source(root, name) for name in DOTNET}) + [ root / 'validation/root-packages/core.rs', root / 'validation/opentap-release/Program.cs', root / 'validation/neutral/OpaqueDevice.cs']
     source_files += [p for p in (root / 'dotnet/src').rglob('*') if p.is_file() and p.suffix in ['.cs', '.csproj'] and not {'bin', 'obj'} & set(p.parts)]
     (out / 'proof.json').write_text(json.dumps(dict(mode=mode, framework=args.framework, sourceCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), helperSourceCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(), helperSha256=sha(Path(__file__)), helperSourceDirty=helper_dirty, sourceDirty=dirty, platform=platform.system(), referenceCandidatePackages=records, consumedPublicCargo=public_cargo_packages, consumedNuGet=consumed, sourceFiles={str(p.relative_to(root)): sha(p) for p in source_files}, managedPlanExecuted=True, consumerSources=consumer_sources, consumerOutputs=binaries, rustCoreDefaultAsyncExecuted=True, visaDefaultTokioCompileChecked=True, actualVisaProviderActivated=False, openTapNativeAotClaim=False, hardwareValidated=False), indent=2) + '\n', encoding='utf-8')
     print('PASS ' + mode + ': five standalone root payloads, Rust core execution/VISA compilation and managed package-only plan; no hardware')

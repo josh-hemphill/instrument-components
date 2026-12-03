@@ -31,7 +31,7 @@ public sealed class PsuConfigureOutputStep : InstrumentBoundStep<DcPowerSupplyIn
         if (!TryGetInstrument(out var instrument))
             return;
 
-        var psu = instrument.Supply;
+        var psu = new InstrumentComponents.Drivers.Catalog.DcPowerSupply(instrument.CaptureExecutor(RequiredOperations));
         psu.SetVoltage(Channel, Voltage);
         psu.SetCurrentLimit(Channel, CurrentLimit);
         psu.OutputEnable(Channel, OutputEnabled);
@@ -57,7 +57,7 @@ public sealed class PsuReadbackStep : InstrumentBoundStep<DcPowerSupplyInstrumen
         if (!TryGetInstrument(out var instrument))
             return;
 
-        var psu = instrument.Supply;
+        var psu = new InstrumentComponents.Drivers.Catalog.DcPowerSupply(instrument.CaptureExecutor(RequiredOperations));
         var volts = psu.ReadVoltage(Channel);
         var amps = psu.ReadCurrent(Channel);
         PhaseIResults.PublishSample(Results, $"CH{Channel}.V", 0, volts);

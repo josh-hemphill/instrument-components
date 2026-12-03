@@ -10,7 +10,7 @@ public sealed class SpectrumAnalyzerMarkerPeakStep : InstrumentBoundStep<Spectru
         if (!TryGetInstrument(out var instrument))
             return;
 
-        var analyzer = instrument.Analyzer;
+        var analyzer = new InstrumentComponents.Drivers.Catalog.SpectrumAnalyzer(instrument.CaptureExecutor(RequiredOperations));
         analyzer.MarkerPeak();
         var hz = analyzer.MarkerX();
         var dbm = analyzer.MarkerY();

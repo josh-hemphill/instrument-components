@@ -25,8 +25,9 @@ public sealed class SafeShutdownStep : InstrumentBoundStep<DeviceInstrument>
         if (!TryGetInstrument(out var instrument))
             return;
 
-        instrument.Shutdown();
-        instrument.Reset();
+        var executor=instrument.CaptureExecutor(RequiredOperations);
+        executor.Invoke(new InstrumentComponents.Drivers.Catalog.ShutdownRequest()).IntoUnit();
+        executor.Invoke(new InstrumentComponents.Drivers.Catalog.ResetRequest()).IntoUnit();
         Log.Info("Safe shutdown complete for {0}", instrument.Name);
         UpgradeVerdict(Verdict.Pass);
     }

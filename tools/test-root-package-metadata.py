@@ -10,6 +10,12 @@ MODULE=runpy.run_path(str(ROOT/'tools/validate-root-packages.py'))
 CAPTURE=MODULE['execute_logged']
 
 class MetadataTests(unittest.TestCase):
+    def test_readme_policy_is_package_specific_and_contents_must_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            expected={'InstrumentComponents.Visa':'dotnet/README.md','InstrumentComponents.OpenTap':'dotnet/src/InstrumentComponents.OpenTap/README.md','InstrumentComponents.OpenTap.Visa':'dotnet/src/InstrumentComponents.OpenTap/README.md'}
+            for name,path in expected.items():
+                self.assertEqual(MODULE['package_readme_source'](root,name),root/path)
     def test_output_protects_checkouts_and_preserves_sdk_sidecar(self):
         with tempfile.TemporaryDirectory() as directory:
             base=Path(directory);source=base/'payload';helper=base/'helper';sdk=base/'sdk'

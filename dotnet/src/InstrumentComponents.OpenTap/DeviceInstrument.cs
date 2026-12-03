@@ -11,6 +11,10 @@ public abstract class DeviceInstrument : Instrument
     public const int DefaultIoTimeoutMilliseconds=5000,MinIoTimeoutMilliseconds=100,MaxIoTimeoutMilliseconds=120000;
     private readonly object _lifecycleGate = new();
     private bool _changingLifecycle;
+    private sealed record AttachedSettings(OpenTapHandleBinding Binding, string Address, string Driver);
+    private AttachedSettings? _attachedSettings;
+    private bool AttachedSettingsChanged(OpenTapHandleBinding binding) => _attachedSettings is {} attached && ReferenceEquals(attached.Binding, binding) && (attached.Address != VisaAddress || attached.Driver != DriverId);
+    private void RequireAttachedSettings() { if (_binding is {} binding && AttachedSettingsChanged(binding)) throw new InvalidOperationException("Attached handle settings changed; replace the handle before commissioning or opening."); }
     private OpenTapHandleBinding? _binding; private bool _ownsHandle;
     private sealed record BoundPresentation(string Address, string Driver, OpenTapDevicePresentation Value);
     private BoundPresentation? _presentation;
@@ -19,7 +23,7 @@ public abstract class DeviceInstrument : Instrument
     {
         get {
             var binding = Volatile.Read(ref _binding);
-            if (binding is not null) return binding.Presentation;
+            if (binding is not null) return !IsConnected && AttachedSettingsChanged(binding) ? null : binding.Presentation;
             var address = VisaAddress; var driver = DriverId;
             var current = Volatile.Read(ref _presentation);
             if (current is not null && current.Address == address && current.Driver == driver) return current.Value;
@@ -46,7 +50,7 @@ public abstract class DeviceInstrument : Instrument
     public void AttachPresentation(OpenTapDevicePresentation presentation)
     {
         ArgumentNullException.ThrowIfNull(presentation);
-        ChangeLifecycle(() => { if (IsConnected) throw new InvalidOperationException("Attach commissioning presentation before Open."); SetPresentation(presentation); if (_binding is {} binding) binding.Presentation = presentation; });
+        ChangeLifecycle(() => { if (IsConnected) throw new InvalidOperationException("Attach commissioning presentation before Open."); RequireAttachedSettings(); SetPresentation(presentation); if (_binding is {} binding) binding.Presentation = presentation; });
     }
     public void RequireOperations(IEnumerable<CatalogOperation> operations)
     {
@@ -84,7 +88,7 @@ public abstract class DeviceInstrument : Instrument
         ChangeLifecycle(() => {
             if(IsConnected)throw new InvalidOperationException("Close the resource before replacing its device handle.");
             Release();var presentation = Volatile.Read(ref _presentation);
-            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;
+            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;_attachedSettings=new(_binding,VisaAddress,DriverId);
             if(presentation is not null && presentation.Address == VisaAddress && presentation.Driver == DriverId) _binding.Presentation=presentation.Value;
         });
     }
@@ -95,7 +99,7 @@ public abstract class DeviceInstrument : Instrument
         ChangeLifecycle(() => {
             if(IsConnected)throw new InvalidOperationException("Close the resource before replacing its device handle.");
             Release();var presentation = Volatile.Read(ref _presentation);
-            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;
+            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;_attachedSettings=new(_binding,VisaAddress,DriverId);
             if(presentation is not null && presentation.Address == VisaAddress && presentation.Driver == DriverId) _binding.Presentation=presentation.Value;
         });
     }
@@ -103,6 +107,7 @@ public abstract class DeviceInstrument : Instrument
     private void OpenCore()
     {
         if(IsConnected)return;
+        RequireAttachedSettings();
         try {
             if(_binding is null) {
                 var address = VisaAddress; var driver = DriverId; var timeout = IoTimeoutMilliseconds;
@@ -137,7 +142,7 @@ public abstract class DeviceInstrument : Instrument
             // A failed disposal still retires this binding exactly once. A rejected
             // active-operation release has not started and must leave it attached.
             if (binding is not null && binding.ReleaseStarted && ReferenceEquals(_binding, binding))
-            { _binding = null; _ownsHandle = false; _presentation = null; }
+            { _binding = null; _ownsHandle = false; _presentation = null; _attachedSettings = null; }
         }
     }
     private void ClearIdentity()=>IdentityFields=new();
@@ -168,6 +173,21 @@ public abstract class DeviceInstrument : Instrument
     public RfSignalGenerator AsRfSignalGenerator()=>new(RequireKind("RfSignalGenerator"));
     public RfReceiver AsRfReceiver()=>new(RequireKind("RfReceiver"));
     public DigitalIo AsDigitalIo()=>new(RequireKind("DigitalIo"));
+    /// <summary>Pin one target and preflight all capabilities for a multi-call step.
+    /// Calls remain separate SDK operations; close makes later calls fail, never target a replacement.</summary>
+    public ICatalogExecutor CaptureExecutor(IEnumerable<CatalogOperation> operations)
+    {
+        ArgumentNullException.ThrowIfNull(operations);
+        Volatile.Read(ref _binding)?.RejectActiveLifecycleChange();
+        lock (_lifecycleGate)
+        {
+            var binding=RequireBinding();
+            foreach(var operation in operations)
+                if(!Enum.IsDefined(operation)||binding.ClosingRequested||!binding.Operations.Contains(operation.Runtime()))
+                    throw new DriverException(DriverErrorKind.UnsupportedOperation,"Selected device does not support "+operation);
+            return binding;
+        }
+    }
     /// <summary>Capture immutable provenance from the same binding used for this request.</summary>
     public OpenTapExecutionResult ExecuteForResult(CatalogRequest request)
     {
@@ -178,7 +198,15 @@ public abstract class DeviceInstrument : Instrument
         return new(binding.Invoke(request), context);
     }
     public CatalogReply Execute(CatalogRequest request) { ArgumentNullException.ThrowIfNull(request); return RequireBinding().Invoke(request); }
-    public CatalogIdentity QueryIdentity(){var identity=RequireBinding().Invoke(new QueryIdentityRequest()).IntoIdentity();IdentityFields.CopyFrom(identity);return identity;}
+    public CatalogIdentity QueryIdentity()
+    {
+        OpenTapHandleBinding binding; DeviceIdentityFields fields;
+        Volatile.Read(ref _binding)?.RejectActiveLifecycleChange();
+        lock (_lifecycleGate) { binding=RequireBinding();fields=IdentityFields; }
+        var identity=binding.Invoke(new QueryIdentityRequest()).IntoIdentity();
+        // Close installs a new fields object. Never write the old device into it.
+        fields.CopyFrom(identity);return identity;
+    }
     public void Reset()=>RequireBinding().Invoke(new ResetRequest()).IntoUnit();
     public void Shutdown()=>RequireBinding().Invoke(new ShutdownRequest()).IntoUnit();
     public void ClearStatus()=>RequireBinding().Invoke(new ClearStatusRequest()).IntoUnit();

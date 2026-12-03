@@ -37,7 +37,7 @@ public sealed class FgenConfigureOutputStep : InstrumentBoundStep<FunctionGenera
         if (!TryGetInstrument(out var instrument))
             return;
 
-        var fgen = instrument.Generator;
+        var fgen = new InstrumentComponents.Drivers.Catalog.FunctionGenerator(instrument.CaptureExecutor(RequiredOperations));
         fgen.SetWaveform(Waveform);
         fgen.SetFrequency(FrequencyHz);
         fgen.SetAmplitude(AmplitudeVpp);
