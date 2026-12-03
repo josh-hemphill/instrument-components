@@ -44,6 +44,9 @@ jobs:
         env:
           INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR: ${{ matrix.runtime }}
         run: |
+          # OpenTAP's MSBuild task writes its generated props in each project/obj,
+          # even when .NET artifacts are redirected to a separate directory.
+          Get-ChildItem dotnet -Recurse -Filter '*.csproj' | ForEach-Object { New-Item -ItemType Directory -Force (Join-Path $_.DirectoryName 'obj') | Out-Null }
           $proof = "${{ runner.temp }}/opentap-guidance"
           New-Item -ItemType Directory -Force $proof | Out-Null
           $env:INSTRUMENT_COMPONENTS_RUNTIME_RECEIPT = "$proof/runtime.json"
