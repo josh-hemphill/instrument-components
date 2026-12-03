@@ -64,7 +64,7 @@ public class ManifestValidationTests
 
     private static Type ViewType(OperationRecord operation)
     {
-        if (operation.Kind == "utility")
+        if (operation.Kind == "utility" || operation.InstrumentKind == "Common")
             return typeof(DeviceInstrument);
 
         var instrument = typeof(DeviceInstrument).Assembly.GetType($"InstrumentComponents.OpenTap.{operation.InstrumentType}")
@@ -98,6 +98,7 @@ public class ManifestValidationTests
         public string Id { get; set; } = "";
         public string StepTypeName { get; set; } = "";
         public string Kind { get; set; } = "";
+        public string InstrumentKind { get; set; } = "";
         public string InstrumentType { get; set; } = "";
         public string Accessor { get; set; } = "";
         public string DisplayName { get; set; } = "";

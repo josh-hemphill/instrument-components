@@ -55,7 +55,8 @@
         "displayName",
         "displayGroups",
         "publish",
-        "since"
+        "since",
+        "requiredOperations"
       ],
       "additionalProperties": false,
       "properties": {
@@ -135,6 +136,14 @@
         },
         "publish": {
           "$ref": "#/$defs/publish"
+        },
+        "requiredOperations": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string"
+          }
         }
       },
       "allOf": [
@@ -196,7 +205,8 @@
             "double",
             "bool",
             "nullableDouble",
-            "enum"
+            "enum",
+            "channelSelection"
           ]
         },
         "enumType": {
@@ -231,7 +241,11 @@
             "double",
             "bool",
             "trace",
-            "uint"
+            "uint",
+            "quantity",
+            "amplitude",
+            "calibratedWaveform",
+            "spectrumTrace"
           ]
         },
         "operationId": {
@@ -270,7 +284,13 @@
             "sample",
             "scalar",
             "sampleAndScalar",
-            "multiScalar"
+            "multiScalar",
+            "typedQuantity",
+            "typedBoolean",
+            "typedCount",
+            "typedAmplitude",
+            "typedWaveform",
+            "typedSpectrum"
           ]
         },
         "name": {

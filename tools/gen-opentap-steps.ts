@@ -38,6 +38,7 @@ interface Operation {
   parameters?: Parameter[];
   invoke?: Invoke;
   composite?: Invoke[];
+  requiredOperations: string[];
   publish: { mode: string; name?: string; unit?: string; unitFrom?: string; supportsLimits?: boolean };
 }
 
@@ -57,14 +58,15 @@ function csharpType(parameter: Parameter): string {
     bool: "bool",
     nullableDouble: "double?",
     enum: parameter.enumType ?? "string",
+    channelSelection: "string",
   }[parameter.type] ?? "object";
 }
 
 function defaultSuffix(parameter: Parameter): string {
   if (parameter.default === undefined) return "";
-  if (parameter.type === "string") return ` = ${JSON.stringify(parameter.default)};`;
+  if (["string","channelSelection"].includes(parameter.type)) return ` = ${JSON.stringify(parameter.default)};`;
   if (parameter.type === "bool") return ` = ${parameter.default ? "true" : "false"};`;
-  if (parameter.type === "enum") return ` = ${parameter.enumType}.${parameter.default};`;
+  if (parameter.type === "enum") return ` = global::InstrumentComponents.Drivers.Catalog.${parameter.enumType}.${parameter.default};`;
   return ` = ${parameter.default};`;
 }
 
@@ -85,7 +87,7 @@ function emitProperty(parameter: Parameter): string {
 function callArgs(operation: Operation): string {
   const args = operation.invoke?.args ?? [];
   if (args.length === 0) return "";
-  return args.map((arg) => arg.parameter).join(", ");
+  return args.map((arg) => operation.parameters?.find(p=>p.name===arg.parameter)?.type === "channelSelection" ? `ChannelSelections.Parse(${arg.parameter})` : arg.parameter).join(", ");
 }
 
 function needsClassesUsing(operations: Operation[]): boolean {
@@ -105,6 +107,8 @@ function emitConstructor(operation: Operation, parameters: Parameter[]): string 
     }
   }
   for (const parameter of parameters) {
+    if(parameter.type === "channelSelection")rules.push(`        Rules.Add(() => ChannelSelections.IsValid(${parameter.name}), "Use a bounded unique logical channel list/range.", nameof(${parameter.name}));`);
+    if(parameter.type === "enum")rules.push(`        Rules.Add(() => Enum.IsDefined(${parameter.name}), "Select a defined ${parameter.displayName}.", nameof(${parameter.name}));`);
     if (parameter.type === "uint" && constraints.get(parameter.name) === "byte") {
       rules.push(`        Rules.Add(() => ${parameter.name} <= 255, "${parameter.displayName} must be between 0 and 255.", nameof(${parameter.name}));`);
     } else if (parameter.type === "uint") {
@@ -149,7 +153,10 @@ function emitClass(
   runBody: string,
 ): string {
   const parameters = emittedParameters(operation);
-  const properties = parameters.map(emitProperty).join("\n\n");
+  let properties = parameters.map(emitProperty).join("\n\n");
+  const selection=parameters.find(p=>p.type==="channelSelection");
+  if(selection)properties+=`\n\n    [Display("Expanded logical routes (host declared)", Order: 80)]\n    [System.ComponentModel.ReadOnly(true)]\n    public string RoutePreview => ChannelSelections.Preview(${selection.name}, Instrument?.Presentation);`;
+
   const ctor = emitConstructor(operation, parameters);
   const header = `[Display(${JSON.stringify(operation.displayName)}, Groups: [${groupsLiteral(operation.displayGroups)}], Description: ${JSON.stringify(operation.description ?? "")})]`;
   const members = [properties, ctor.trimEnd() ? ctor.trimEnd() : "", `    public override void Run()\n    {\n${runBody}\n    }`]
@@ -164,9 +171,9 @@ ${members}
 
 function emitScalarStep(operation: Operation): string {
   const resultName = operation.publish.name ?? operation.displayName;
-  const unit = operation.publish.unitFrom ? `instrument.${operation.accessor}.${operation.publish.unitFrom}` : JSON.stringify(operation.publish.unit ?? "");
+  const unit = operation.publish.unitFrom ? `instrument.${operation.instrumentKind === "Common" ? "" : operation.accessor + "."}${operation.publish.unitFrom}` : JSON.stringify(operation.publish.unit ?? "");
   const args = callArgs(operation);
-  const invoke = `instrument.${operation.accessor}.${operation.invoke!.method}(${args})`;
+  const invoke = `instrument.${operation.instrumentKind === "Common" ? "" : operation.accessor + "."}${operation.invoke!.method}(${args})`;
   const valueExpr = operation.invoke!.returns === "bool" ? `${invoke} ? 1.0 : 0.0` : "quantity";
   const acquisition = operation.invoke!.returns === "bool" ? "" : `        var quantity = ${invoke};\n`;
   const physicalUnit = ["bool", "uint"].includes(operation.invoke!.returns!) ? unit : "PhaseIResults.UnitSymbol(quantity.Unit)";
@@ -188,7 +195,7 @@ function emitCommandStep(operation: Operation): string {
     `        if (!TryGetInstrument(out var instrument))
             return;
 
-        instrument.${operation.accessor}.${operation.invoke!.method}(${args});
+        instrument.${operation.instrumentKind === "Common" ? "" : operation.accessor + "."}${operation.invoke!.method}(${args});
         UpgradeVerdict(Verdict.Pass);`,
   );
 }
@@ -202,14 +209,31 @@ function emitSampleTraceStep(operation: Operation): string {
     `        if (!TryGetInstrument(out var instrument))
             return;
 
-        var samples = instrument.${operation.accessor}.${operation.invoke!.method}(${args});
+        var samples = instrument.${operation.instrumentKind === "Common" ? "" : operation.accessor + "."}${operation.invoke!.method}(${args});
         for (var i = 0; i < samples.Values.Count; i++)
             PhaseIResults.PublishSample(Results, ${JSON.stringify(channel)}, i, samples.Values[i],PhaseIResults.UnitSymbol(samples.Unit));
         UpgradeVerdict(samples.Values.All(double.IsFinite) ? Verdict.Pass : Verdict.Fail);`,
   );
 }
 
+function emitTypedStep(operation: Operation): string {
+  const args=callArgs(operation), id=operation.invoke!.operationId;
+  const call=`instrument.${operation.instrumentKind === "Common" ? "" : operation.accessor + "."}${operation.invoke!.method}(${args})`;
+  let publish="", verdict="Verdict.Pass";
+  switch(operation.publish.mode) {
+    case "typedQuantity": publish=`TypedResults.PublishQuantity(Results, ${JSON.stringify(id)}, value, instrument, request, execution.Context);`;verdict="value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail";break;
+    case "typedBoolean": publish=`TypedResults.PublishBoolean(Results, ${JSON.stringify(id)}, value, instrument, request, execution.Context);`;break;
+    case "typedCount": publish=`TypedResults.PublishCount(Results, ${JSON.stringify(id)}, value, instrument, request, execution.Context);`;break;
+    case "typedAmplitude":publish=`TypedResults.PublishAmplitude(Results, ${JSON.stringify(id)}, value, instrument${id === "FunctionGeneratorProgramAmplitude" ? ", request.Value, request.MaximumError" : ", null, null"}, request, execution.Context);`;break;
+    case "typedWaveform":publish="TypedResults.PublishWaveform(Results, value, request.Channel, instrument, request, execution.Context);";break;
+    case "typedSpectrum":publish="TypedResults.PublishSpectrum(Results, value, instrument, request, execution.Context);";break;
+    default:throw new Error("Unknown typed result mode");
+  }
+  return emitClass(operation,`InstrumentBoundStep<${operation.instrumentType}>`, `        if (!TryGetInstrument(out var instrument))\n            return;\n\n        var request = new global::InstrumentComponents.Drivers.Catalog.${id}Request(${args});\n        var execution = instrument.ExecuteForResult(request);\n        var value = execution.Reply.${({quantity:"IntoQuantity",bool:"IntoBoolean",uint:"IntoCount",amplitude:"IntoAmplitude",calibratedWaveform:"IntoCalibratedWaveform",spectrumTrace:"IntoSpectrumTrace"})[operation.invoke!.returns!]}();\n        ${publish}\n        UpgradeVerdict(${verdict});`);
+}
+
 function emitOperation(operation: Operation): string {
+  if(operation.publish.mode.startsWith("typed"))return emitTypedStep(operation);
   if (operation.kind !== "invoke" || operation.invoke == null) {
     throw new Error(`${operation.id}: generated operations must be kind invoke`);
   }
@@ -266,11 +290,18 @@ function main() {
   }
 
   const names = generated.map((operation) => `        typeof(${operation.stepTypeName}),`).join("\n");
+  const requirements=manifest.operations.map(o=>`        [typeof(${o.stepTypeName})] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { ${o.requiredOperations.map(id=>`InstrumentComponents.Drivers.Catalog.CatalogOperation.${id}`).join(", ")} }),`).join("\n");
   const catalog = `${GENERATED_HEADER}
 namespace InstrumentComponents.OpenTap;
 
 public static class GeneratedOperationCatalog
 {
+    private static readonly System.Collections.Generic.IReadOnlyDictionary<Type, System.Collections.Generic.IReadOnlyList<InstrumentComponents.Drivers.Catalog.CatalogOperation>> Requirements =
+        new System.Collections.Generic.Dictionary<Type, System.Collections.Generic.IReadOnlyList<InstrumentComponents.Drivers.Catalog.CatalogOperation>>
+    {
+${requirements}
+    };
+    public static System.Collections.Generic.IReadOnlyList<InstrumentComponents.Drivers.Catalog.CatalogOperation> RequiredFor(Type stepType) => Requirements.TryGetValue(stepType, out var required) ? required : Array.Empty<InstrumentComponents.Drivers.Catalog.CatalogOperation>();
     public static readonly Type[] StepTypes =
     [
 ${names}

@@ -1,4 +1,364 @@
 {
+  "AbortAndResetStep": {
+    "fullName": "InstrumentComponents.OpenTap.AbortAndResetStep",
+    "displayName": "Abort And Reset",
+    "groups": [
+      "Instrument Components",
+      "Recovery",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation AbortAndReset. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DeviceInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Abort And Reset"
+      }
+    ]
+  },
+  "AbortStep": {
+    "fullName": "InstrumentComponents.OpenTap.AbortStep",
+    "displayName": "Abort",
+    "groups": [
+      "Instrument Components",
+      "Recovery",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation Abort. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DeviceInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Abort"
+      }
+    ]
+  },
+  "ClearStatusStep": {
+    "fullName": "InstrumentComponents.OpenTap.ClearStatusStep",
+    "displayName": "Clear Status",
+    "groups": [
+      "Instrument Components",
+      "Recovery",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation ClearStatus. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DeviceInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Clear Status"
+      }
+    ]
+  },
+  "CounterConfigureInputStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterConfigureInputStep",
+    "displayName": "Counter Configure Input",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterConfigureInput. Availability and device limits depend on the commissioned factory and transport. Qualified 53132 CH1/CH2 conditioning includes AC/DC, slope, explicit level, attenuation and a 100 kHz LPF toggle. Channel support is driver-qualified.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "LevelVolts",
+        "type": "System.Double",
+        "displayName": "Level Volts",
+        "order": 3,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Slope",
+        "type": "InstrumentComponents.Drivers.Catalog.EdgeSlope",
+        "displayName": "Slope",
+        "order": 4,
+        "group": [],
+        "defaultValue": "Positive"
+      },
+      {
+        "name": "Coupling",
+        "type": "InstrumentComponents.Drivers.Catalog.SignalCoupling",
+        "displayName": "Coupling",
+        "order": 5,
+        "group": [],
+        "defaultValue": "Dc"
+      },
+      {
+        "name": "LowPassEnabled",
+        "type": "System.Boolean",
+        "displayName": "Low Pass Enabled",
+        "order": 6,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Attenuation",
+        "type": "System.Double",
+        "displayName": "Attenuation",
+        "order": 7,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Configure Input"
+      }
+    ]
+  },
+  "CounterMeasureDutyCycleChannelStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterMeasureDutyCycleChannelStep",
+    "displayName": "Counter Measure Duty Cycle Channel",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterMeasureDutyCycleChannel. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "GateSeconds",
+        "type": "System.Double",
+        "displayName": "Gate Seconds",
+        "order": 3,
+        "group": [],
+        "defaultValue": "0.1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Measure Duty Cycle Channel"
+      }
+    ]
+  },
+  "CounterMeasureFrequencyChannelStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterMeasureFrequencyChannelStep",
+    "displayName": "Counter Measure Frequency Channel",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterMeasureFrequencyChannel. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "GateSeconds",
+        "type": "System.Double",
+        "displayName": "Gate Seconds",
+        "order": 3,
+        "group": [],
+        "defaultValue": "0.1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Measure Frequency Channel"
+      }
+    ]
+  },
+  "CounterMeasureFrequencyQuantityStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterMeasureFrequencyQuantityStep",
+    "displayName": "Counter Measure Frequency Quantity",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Typed staged frequency measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Measure Frequency Quantity"
+      }
+    ]
+  },
   "CounterMeasureFrequencyStep": {
     "fullName": "InstrumentComponents.OpenTap.CounterMeasureFrequencyStep",
     "displayName": "Counter Measure Frequency",
@@ -54,6 +414,102 @@
       }
     ]
   },
+  "CounterMeasurePeriodChannelStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterMeasurePeriodChannelStep",
+    "displayName": "Counter Measure Period Channel",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterMeasurePeriodChannel. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "GateSeconds",
+        "type": "System.Double",
+        "displayName": "Gate Seconds",
+        "order": 3,
+        "group": [],
+        "defaultValue": "0.1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Measure Period Channel"
+      }
+    ]
+  },
+  "CounterMeasurePeriodQuantityStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterMeasurePeriodQuantityStep",
+    "displayName": "Counter Measure Period Quantity",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Typed staged period measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Measure Period Quantity"
+      }
+    ]
+  },
   "CounterMeasurePeriodStep": {
     "fullName": "InstrumentComponents.OpenTap.CounterMeasurePeriodStep",
     "displayName": "Counter Measure Period",
@@ -106,6 +562,174 @@
           "Common"
         ],
         "defaultValue": "Counter Measure Period"
+      }
+    ]
+  },
+  "CounterMeasurePulseWidthChannelStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterMeasurePulseWidthChannelStep",
+    "displayName": "Counter Measure Pulse Width Channel",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterMeasurePulseWidthChannel. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "GateSeconds",
+        "type": "System.Double",
+        "displayName": "Gate Seconds",
+        "order": 3,
+        "group": [],
+        "defaultValue": "0.1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Measure Pulse Width Channel"
+      }
+    ]
+  },
+  "CounterMeasureTimeIntervalStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterMeasureTimeIntervalStep",
+    "displayName": "Counter Measure Time Interval",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterMeasureTimeInterval. Availability and device limits depend on the commissioned factory and transport. Qualified 53132 time interval is CH1 to CH2 (1\u21922); other routes require a driver that explicitly supports them.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "StartChannel",
+        "type": "System.UInt32",
+        "displayName": "Start Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "StopChannel",
+        "type": "System.UInt32",
+        "displayName": "Stop Channel",
+        "order": 3,
+        "group": [],
+        "defaultValue": "2"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Measure Time Interval"
+      }
+    ]
+  },
+  "CounterReadTotalizeChannelStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterReadTotalizeChannelStep",
+    "displayName": "Counter Read Totalize Channel",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterReadTotalizeChannel. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "ResetAfter",
+        "type": "System.Boolean",
+        "displayName": "Reset After",
+        "order": 3,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Read Totalize Channel"
       }
     ]
   },
@@ -301,6 +925,62 @@
       }
     ]
   },
+  "CounterSetInputThresholdStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterSetInputThresholdStep",
+    "displayName": "Counter Set Input Threshold",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation CounterSetInputThreshold. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Volts",
+        "type": "System.Double",
+        "displayName": "Volts",
+        "order": 3,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Set Input Threshold"
+      }
+    ]
+  },
   "DataAcquisitionMeasureVoltageDcStep": {
     "fullName": "InstrumentComponents.OpenTap.DataAcquisitionMeasureVoltageDcStep",
     "displayName": "Measure DC voltage",
@@ -372,6 +1052,206 @@
       }
     ]
   },
+  "DcPowerSupplyChannelCountStep": {
+    "fullName": "InstrumentComponents.OpenTap.DcPowerSupplyChannelCountStep",
+    "displayName": "Dc Power Supply Channel Count",
+    "groups": [
+      "Instrument Components",
+      "PSU",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DcPowerSupplyChannelCount. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DcPowerSupplyInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dc Power Supply Channel Count"
+      }
+    ]
+  },
+  "DcPowerSupplySetSenseModeStep": {
+    "fullName": "InstrumentComponents.OpenTap.DcPowerSupplySetSenseModeStep",
+    "displayName": "Dc Power Supply Set Sense Mode",
+    "groups": [
+      "Instrument Components",
+      "PSU",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DcPowerSupplySetSenseMode. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DcPowerSupplyInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Mode",
+        "type": "InstrumentComponents.Drivers.Catalog.SenseMode",
+        "displayName": "Mode",
+        "order": 3,
+        "group": [],
+        "defaultValue": "Internal"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dc Power Supply Set Sense Mode"
+      }
+    ]
+  },
+  "DeviceClearStep": {
+    "fullName": "InstrumentComponents.OpenTap.DeviceClearStep",
+    "displayName": "Device Clear",
+    "groups": [
+      "Instrument Components",
+      "Recovery",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DeviceClear. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DeviceInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Device Clear"
+      }
+    ]
+  },
+  "DigitalIoProgramClockFrequencyStep": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoProgramClockFrequencyStep",
+    "displayName": "Digital Io Program Clock Frequency",
+    "groups": [
+      "Instrument Components",
+      "Digital IO",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DigitalIoProgramClockFrequency. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Module",
+        "type": "System.UInt32",
+        "displayName": "Module",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Hz",
+        "type": "System.Double",
+        "displayName": "Hz",
+        "order": 3,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "MaximumError",
+        "type": "System.Double",
+        "displayName": "Maximum Error",
+        "order": 4,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital Io Program Clock Frequency"
+      }
+    ]
+  },
   "DigitalIoReadByteStep": {
     "fullName": "InstrumentComponents.OpenTap.DigitalIoReadByteStep",
     "displayName": "Read byte",
@@ -435,6 +1315,318 @@
       }
     ]
   },
+  "DigitalIoReadClockEnabledStep": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoReadClockEnabledStep",
+    "displayName": "Digital Io Read Clock Enabled",
+    "groups": [
+      "Instrument Components",
+      "Digital IO",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DigitalIoReadClockEnabled. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Module",
+        "type": "System.UInt32",
+        "displayName": "Module",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital Io Read Clock Enabled"
+      }
+    ]
+  },
+  "DigitalIoReadClockFrequencyStep": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoReadClockFrequencyStep",
+    "displayName": "Digital Io Read Clock Frequency",
+    "groups": [
+      "Instrument Components",
+      "Digital IO",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DigitalIoReadClockFrequency. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Module",
+        "type": "System.UInt32",
+        "displayName": "Module",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital Io Read Clock Frequency"
+      }
+    ]
+  },
+  "DigitalIoReadClockLevelStep": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoReadClockLevelStep",
+    "displayName": "Digital Io Read Clock Level",
+    "groups": [
+      "Instrument Components",
+      "Digital IO",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DigitalIoReadClockLevel. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Module",
+        "type": "System.UInt32",
+        "displayName": "Module",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital Io Read Clock Level"
+      }
+    ]
+  },
+  "DigitalIoSetClockEnabledStep": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoSetClockEnabledStep",
+    "displayName": "Digital Io Set Clock Enabled",
+    "groups": [
+      "Instrument Components",
+      "Digital IO",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DigitalIoSetClockEnabled. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Module",
+        "type": "System.UInt32",
+        "displayName": "Module",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "StateEnabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 3,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital Io Set Clock Enabled"
+      }
+    ]
+  },
+  "DigitalIoSetClockFrequencyStep": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoSetClockFrequencyStep",
+    "displayName": "Digital Io Set Clock Frequency",
+    "groups": [
+      "Instrument Components",
+      "Digital IO",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DigitalIoSetClockFrequency. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Module",
+        "type": "System.UInt32",
+        "displayName": "Module",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Hz",
+        "type": "System.Double",
+        "displayName": "Hz",
+        "order": 3,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital Io Set Clock Frequency"
+      }
+    ]
+  },
+  "DigitalIoSetClockLevelStep": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoSetClockLevelStep",
+    "displayName": "Digital Io Set Clock Level",
+    "groups": [
+      "Instrument Components",
+      "Digital IO",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DigitalIoSetClockLevel. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Module",
+        "type": "System.UInt32",
+        "displayName": "Module",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Volts",
+        "type": "System.Double",
+        "displayName": "Volts",
+        "order": 3,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital Io Set Clock Level"
+      }
+    ]
+  },
   "DigitalIoWriteByteStep": {
     "fullName": "InstrumentComponents.OpenTap.DigitalIoWriteByteStep",
     "displayName": "Write byte",
@@ -487,6 +1679,54 @@
           "Common"
         ],
         "defaultValue": "Write byte"
+      }
+    ]
+  },
+  "DmmArmImmediateStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmArmImmediateStep",
+    "displayName": "Dmm Arm Immediate",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Arm immediate acquisition. A continuous no-store arm does not return a reading stream; device firmware and recovery requirements are enforced by the selected driver.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Continuous",
+        "type": "System.Boolean",
+        "displayName": "Continuous",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Arm Immediate"
       }
     ]
   },
@@ -714,6 +1954,62 @@
       }
     ]
   },
+  "DmmConfigureVoltageAcBandwidthStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmConfigureVoltageAcBandwidthStep",
+    "displayName": "Dmm Configure Voltage Ac Bandwidth",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DmmConfigureVoltageAcBandwidth. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Range",
+        "type": "System.Double?",
+        "displayName": "Range",
+        "order": 2,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "MinimumBandwidthHz",
+        "type": "System.Double",
+        "displayName": "Minimum Bandwidth Hz",
+        "order": 3,
+        "group": [],
+        "defaultValue": "3"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Configure Voltage Ac Bandwidth"
+      }
+    ]
+  },
   "DmmConfigureVoltageAcStep": {
     "fullName": "InstrumentComponents.OpenTap.DmmConfigureVoltageAcStep",
     "displayName": "Configure AC Voltage",
@@ -770,6 +2066,62 @@
       }
     ]
   },
+  "DmmConfigureVoltageDcIntegrationStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmConfigureVoltageDcIntegrationStep",
+    "displayName": "Dmm Configure Voltage Dc Integration",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DmmConfigureVoltageDcIntegration. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Range",
+        "type": "System.Double?",
+        "displayName": "Range",
+        "order": 2,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Nplc",
+        "type": "System.Double",
+        "displayName": "Nplc",
+        "order": 3,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Configure Voltage Dc Integration"
+      }
+    ]
+  },
   "DmmConfigureVoltageDcStep": {
     "fullName": "InstrumentComponents.OpenTap.DmmConfigureVoltageDcStep",
     "displayName": "Configure DC Voltage",
@@ -823,6 +2175,46 @@
           "Common"
         ],
         "defaultValue": "Configure DC Voltage"
+      }
+    ]
+  },
+  "DmmFetchQuantityStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmFetchQuantityStep",
+    "displayName": "Dmm Fetch Quantity",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DmmFetch. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Fetch Quantity"
       }
     ]
   },
@@ -1178,6 +2570,54 @@
       }
     ]
   },
+  "DmmMeasureResistanceStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmMeasureResistanceStep",
+    "displayName": "Dmm Measure Resistance",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DmmMeasureResistance. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Range",
+        "type": "System.Double?",
+        "displayName": "Range",
+        "order": 2,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Measure Resistance"
+      }
+    ]
+  },
   "DmmMeasureScalarStep": {
     "fullName": "InstrumentComponents.OpenTap.DmmMeasureScalarStep",
     "displayName": "DMM Measure Scalar",
@@ -1437,6 +2877,126 @@
           "Common"
         ],
         "defaultValue": "DMM Measure Voltage DC"
+      }
+    ]
+  },
+  "DmmReadAcBandwidthStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmReadAcBandwidthStep",
+    "displayName": "Dmm Read Ac Bandwidth",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DmmReadAcBandwidth. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Read Ac Bandwidth"
+      }
+    ]
+  },
+  "DmmReadNplcStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmReadNplcStep",
+    "displayName": "Dmm Read Nplc",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DmmReadNplc. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Read Nplc"
+      }
+    ]
+  },
+  "DmmReadQuantityStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmReadQuantityStep",
+    "displayName": "Dmm Read Quantity",
+    "groups": [
+      "Instrument Components",
+      "DMM",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation DmmRead. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Read Quantity"
       }
     ]
   },
@@ -1855,6 +3415,894 @@
       }
     ]
   },
+  "FunctionGeneratorOutputEnableStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorOutputEnableStep",
+    "displayName": "Function Generator Output Enable",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Standalone OutputEnable action; does not perform the other mutations in a legacy composite.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "StateEnabled",
+        "type": "System.Boolean",
+        "displayName": "StateEnabled",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Output Enable"
+      }
+    ]
+  },
+  "FunctionGeneratorProgramAmplitudeStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorProgramAmplitudeStep",
+    "displayName": "Function Generator Program Amplitude",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Program in the explicitly selected amplitude unit and verify the observed setting within the requested programming error. Does not enable output or claim measured electrical accuracy. Value and Maximum Error both use the selected amplitude unit (Vpp, Vrms or dBm).",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Value",
+        "type": "System.Double",
+        "displayName": "Value",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "AmplitudeUnit",
+        "type": "InstrumentComponents.Drivers.Catalog.AmplitudeUnit",
+        "displayName": "Amplitude Unit",
+        "order": 3,
+        "group": [],
+        "defaultValue": "Vpp"
+      },
+      {
+        "name": "MaximumError",
+        "type": "System.Double",
+        "displayName": "Maximum Error",
+        "order": 4,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Program Amplitude"
+      }
+    ]
+  },
+  "FunctionGeneratorReadAmplitudeStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorReadAmplitudeStep",
+    "displayName": "Function Generator Read Amplitude",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorReadAmplitude. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Read Amplitude"
+      }
+    ]
+  },
+  "FunctionGeneratorReadFrequencyStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorReadFrequencyStep",
+    "displayName": "Function Generator Read Frequency",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorReadFrequency. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Read Frequency"
+      }
+    ]
+  },
+  "FunctionGeneratorReadOffsetStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorReadOffsetStep",
+    "displayName": "Function Generator Read Offset",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorReadOffset. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Read Offset"
+      }
+    ]
+  },
+  "FunctionGeneratorReadPulseWidthStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorReadPulseWidthStep",
+    "displayName": "Function Generator Read Pulse Width",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorReadPulseWidth. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Read Pulse Width"
+      }
+    ]
+  },
+  "FunctionGeneratorReadRampSymmetryStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorReadRampSymmetryStep",
+    "displayName": "Function Generator Read Ramp Symmetry",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorReadRampSymmetry. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Read Ramp Symmetry"
+      }
+    ]
+  },
+  "FunctionGeneratorSetAmplitudeUnitStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetAmplitudeUnitStep",
+    "displayName": "Function Generator Set Amplitude Unit",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetAmplitudeUnit. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "AmplitudeUnit",
+        "type": "InstrumentComponents.Drivers.Catalog.AmplitudeUnit",
+        "displayName": "Amplitude Unit",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Vpp"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Amplitude Unit"
+      }
+    ]
+  },
+  "FunctionGeneratorSetAmplitudeVppStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetAmplitudeVppStep",
+    "displayName": "Function Generator Set Amplitude Vpp",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Legacy Vpp amplitude action. Does not change amplitude unit or output enable. Prefer explicit ProgramAmplitude for selected units and observed programming tolerance.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Vpp",
+        "type": "System.Double",
+        "displayName": "Vpp",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Amplitude Vpp"
+      }
+    ]
+  },
+  "FunctionGeneratorSetFrequencyStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetFrequencyStep",
+    "displayName": "Function Generator Set Frequency",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Standalone SetFrequency action; does not perform the other mutations in a legacy composite.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Hz",
+        "type": "System.Double",
+        "displayName": "Hz",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Frequency"
+      }
+    ]
+  },
+  "FunctionGeneratorSetOffsetStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetOffsetStep",
+    "displayName": "Function Generator Set Offset",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Standalone SetOffset action; does not perform the other mutations in a legacy composite.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Volts",
+        "type": "System.Double",
+        "displayName": "Volts",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Offset"
+      }
+    ]
+  },
+  "FunctionGeneratorSetOutputInvertedStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetOutputInvertedStep",
+    "displayName": "Function Generator Set Output Inverted",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetOutputInverted. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Inverted",
+        "type": "System.Boolean",
+        "displayName": "Inverted",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Output Inverted"
+      }
+    ]
+  },
+  "FunctionGeneratorSetPulseDutyCycleStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetPulseDutyCycleStep",
+    "displayName": "Function Generator Set Pulse Duty Cycle",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetPulseDutyCycle. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Percent",
+        "type": "System.Double",
+        "displayName": "Percent",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Pulse Duty Cycle"
+      }
+    ]
+  },
+  "FunctionGeneratorSetPulseHoldStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetPulseHoldStep",
+    "displayName": "Function Generator Set Pulse Hold",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetPulseHold. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Mode",
+        "type": "InstrumentComponents.Drivers.Catalog.PulseHoldMode",
+        "displayName": "Mode",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Width"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Pulse Hold"
+      }
+    ]
+  },
+  "FunctionGeneratorSetPulseTransitionStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetPulseTransitionStep",
+    "displayName": "Function Generator Set Pulse Transition",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetPulseTransition. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Seconds",
+        "type": "System.Double",
+        "displayName": "Seconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0.001"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Pulse Transition"
+      }
+    ]
+  },
+  "FunctionGeneratorSetPulseWidthStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetPulseWidthStep",
+    "displayName": "Function Generator Set Pulse Width",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetPulseWidth. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Seconds",
+        "type": "System.Double",
+        "displayName": "Seconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0.001"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Pulse Width"
+      }
+    ]
+  },
+  "FunctionGeneratorSetRampSymmetryStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetRampSymmetryStep",
+    "displayName": "Function Generator Set Ramp Symmetry",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetRampSymmetry. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Percent",
+        "type": "System.Double",
+        "displayName": "Percent",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Ramp Symmetry"
+      }
+    ]
+  },
+  "FunctionGeneratorSetSyncOutputStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetSyncOutputStep",
+    "displayName": "Function Generator Set Sync Output",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation FunctionGeneratorSetSyncOutput. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "StateEnabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Sync Output"
+      }
+    ]
+  },
+  "FunctionGeneratorSetWaveformStep": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorSetWaveformStep",
+    "displayName": "Function Generator Set Waveform",
+    "groups": [
+      "Instrument Components",
+      "FGen",
+      "Typed Operations"
+    ],
+    "description": "Standalone SetWaveform action; does not perform the other mutations in a legacy composite.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Waveform",
+        "type": "InstrumentComponents.Drivers.Catalog.Waveform",
+        "displayName": "Waveform",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Sine"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator Set Waveform"
+      }
+    ]
+  },
   "IdentityQueryStep": {
     "fullName": "InstrumentComponents.OpenTap.IdentityQueryStep",
     "displayName": "Identity Query",
@@ -1891,6 +4339,678 @@
           "Common"
         ],
         "defaultValue": "Identity Query"
+      }
+    ]
+  },
+  "OscilloscopeAutosetStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeAutosetStep",
+    "displayName": "Oscilloscope Autoset",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Run Autoset with caller-selected settle time. Settling is not an OPC completion guarantee.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "SettleSeconds",
+        "type": "System.Double",
+        "displayName": "Settle Seconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Autoset"
+      }
+    ]
+  },
+  "OscilloscopeCaptureWaveformStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeCaptureWaveformStep",
+    "displayName": "Oscilloscope Capture Waveform",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeCaptureWaveform. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Capture Waveform"
+      }
+    ]
+  },
+  "OscilloscopeReadChannelPositionStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeReadChannelPositionStep",
+    "displayName": "Oscilloscope Read Channel Position",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeReadChannelPosition. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Read Channel Position"
+      }
+    ]
+  },
+  "OscilloscopeReadTimebaseScaleStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeReadTimebaseScaleStep",
+    "displayName": "Oscilloscope Read Timebase Scale",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeReadTimebaseScale. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Read Timebase Scale"
+      }
+    ]
+  },
+  "OscilloscopeReadTriggerHoldoffStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeReadTriggerHoldoffStep",
+    "displayName": "Oscilloscope Read Trigger Holdoff",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeReadTriggerHoldoff. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Read Trigger Holdoff"
+      }
+    ]
+  },
+  "OscilloscopeSetAcquisitionModeStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetAcquisitionModeStep",
+    "displayName": "Oscilloscope Set Acquisition Mode",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetAcquisitionMode. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Mode",
+        "type": "InstrumentComponents.Drivers.Catalog.AcquisitionMode",
+        "displayName": "Mode",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Sample"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Acquisition Mode"
+      }
+    ]
+  },
+  "OscilloscopeSetAverageCountStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetAverageCountStep",
+    "displayName": "Oscilloscope Set Average Count",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetAverageCount. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Count",
+        "type": "System.UInt32",
+        "displayName": "Count",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Average Count"
+      }
+    ]
+  },
+  "OscilloscopeSetChannelBandwidthLimitStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetChannelBandwidthLimitStep",
+    "displayName": "Oscilloscope Set Channel Bandwidth Limit",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetChannelBandwidthLimit. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "StateEnabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 3,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Channel Bandwidth Limit"
+      }
+    ]
+  },
+  "OscilloscopeSetChannelInvertedStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetChannelInvertedStep",
+    "displayName": "Oscilloscope Set Channel Inverted",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetChannelInverted. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Inverted",
+        "type": "System.Boolean",
+        "displayName": "Inverted",
+        "order": 3,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Channel Inverted"
+      }
+    ]
+  },
+  "OscilloscopeSetChannelPositionStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetChannelPositionStep",
+    "displayName": "Oscilloscope Set Channel Position",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetChannelPosition. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Divisions",
+        "type": "System.Double",
+        "displayName": "Divisions",
+        "order": 3,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Channel Position"
+      }
+    ]
+  },
+  "OscilloscopeSetTriggerCouplingStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetTriggerCouplingStep",
+    "displayName": "Oscilloscope Set Trigger Coupling",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetTriggerCoupling. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Coupling",
+        "type": "InstrumentComponents.Drivers.Catalog.TriggerCoupling",
+        "displayName": "Coupling",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Dc"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Trigger Coupling"
+      }
+    ]
+  },
+  "OscilloscopeSetTriggerHoldoffStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetTriggerHoldoffStep",
+    "displayName": "Oscilloscope Set Trigger Holdoff",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetTriggerHoldoff. Availability and device limits depend on the commissioned factory and transport. Qualified TDS1002 holdoff and PeakDetect/sample ownership remain explicit; envelope intervals do not identify extrema times.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Seconds",
+        "type": "System.Double",
+        "displayName": "Seconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0.001"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Trigger Holdoff"
+      }
+    ]
+  },
+  "OscilloscopeSetTriggerModeStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetTriggerModeStep",
+    "displayName": "Oscilloscope Set Trigger Mode",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeSetTriggerMode. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Mode",
+        "type": "InstrumentComponents.Drivers.Catalog.TriggerMode",
+        "displayName": "Mode",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Auto"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Trigger Mode"
+      }
+    ]
+  },
+  "OscilloscopeWaitSingleStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeWaitSingleStep",
+    "displayName": "Oscilloscope Wait Single",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation OscilloscopeWaitSingle. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Wait Single"
       }
     ]
   },
@@ -2776,6 +5896,46 @@
           "Common"
         ],
         "defaultValue": "Set Voltage"
+      }
+    ]
+  },
+  "ResetStep": {
+    "fullName": "InstrumentComponents.OpenTap.ResetStep",
+    "displayName": "Reset",
+    "groups": [
+      "Instrument Components",
+      "Recovery",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation Reset. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DeviceInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Reset"
       }
     ]
   },
@@ -3738,6 +6898,166 @@
       }
     ]
   },
+  "ShutdownStep": {
+    "fullName": "InstrumentComponents.OpenTap.ShutdownStep",
+    "displayName": "Shutdown",
+    "groups": [
+      "Instrument Components",
+      "Recovery",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation Shutdown. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DeviceInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Shutdown"
+      }
+    ]
+  },
+  "SpectrumAnalyzerClearDisplayStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerClearDisplayStep",
+    "displayName": "Spectrum Analyzer Clear Display",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerClearDisplay. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Clear Display"
+      }
+    ]
+  },
+  "SpectrumAnalyzerClearTraceStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerClearTraceStep",
+    "displayName": "Spectrum Analyzer Clear Trace",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerClearTrace. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Clear Trace"
+      }
+    ]
+  },
+  "SpectrumAnalyzerFetchSpectrumStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerFetchSpectrumStep",
+    "displayName": "Spectrum Analyzer Fetch Spectrum",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Fetch a verified typed spectrum record. Fresh-sweep versus stored semantics belong to the selected driver; PointSamples and PeakBins stay distinct.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Fetch Spectrum"
+      }
+    ]
+  },
   "SpectrumAnalyzerFetchTraceStep": {
     "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerFetchTraceStep",
     "displayName": "Fetch Trace",
@@ -3778,6 +7098,54 @@
       }
     ]
   },
+  "SpectrumAnalyzerManualPointStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerManualPointStep",
+    "displayName": "Spectrum Analyzer Manual Point",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerManualPoint. Availability and device limits depend on the commissioned factory and transport. For qualified HP 3585B, host selects the native manual point/range and explicitly configures tracking before acquisition.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Hz",
+        "type": "System.Double",
+        "displayName": "Hz",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Manual Point"
+      }
+    ]
+  },
   "SpectrumAnalyzerMarkerPeakStep": {
     "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerMarkerPeakStep",
     "displayName": "Spectrum Analyzer Marker Peak",
@@ -3814,6 +7182,86 @@
           "Common"
         ],
         "defaultValue": "Spectrum Analyzer Marker Peak"
+      }
+    ]
+  },
+  "SpectrumAnalyzerMarkerXStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerMarkerXStep",
+    "displayName": "Spectrum Analyzer MarkerX",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Standalone MarkerX action; does not perform the other mutations in a legacy composite.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer MarkerX"
+      }
+    ]
+  },
+  "SpectrumAnalyzerMarkerYStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerMarkerYStep",
+    "displayName": "Spectrum Analyzer MarkerY",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Standalone MarkerY action; does not perform the other mutations in a legacy composite.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer MarkerY"
       }
     ]
   },
@@ -3862,6 +7310,198 @@
           "Common"
         ],
         "defaultValue": "Set Center Frequency"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetFrequencyRangeStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetFrequencyRangeStep",
+    "displayName": "Spectrum Analyzer Set Frequency Range",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetFrequencyRange. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "StartHz",
+        "type": "System.Double",
+        "displayName": "Start Hz",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "StopHz",
+        "type": "System.Double",
+        "displayName": "Stop Hz",
+        "order": 3,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Frequency Range"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetInputImpedanceStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetInputImpedanceStep",
+    "displayName": "Spectrum Analyzer Set Input Impedance",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetInputImpedance. Availability and device limits depend on the commissioned factory and transport. Qualified HP 3585B uses 50/75 Ohm; 1 MOhm requires established calibration.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Ohms",
+        "type": "System.Double",
+        "displayName": "Ohms",
+        "order": 2,
+        "group": [],
+        "defaultValue": "50"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Input Impedance"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetInputRangeStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetInputRangeStep",
+    "displayName": "Spectrum Analyzer Set Input Range",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetInputRange. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Range",
+        "type": "System.UInt32",
+        "displayName": "Range",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Input Range"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetMarkerPeakStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetMarkerPeakStep",
+    "displayName": "Spectrum Analyzer Marker Peak",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Standalone MarkerPeak action; does not perform the other mutations in a legacy composite.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Marker Peak"
       }
     ]
   },
@@ -4009,6 +7649,246 @@
       }
     ]
   },
+  "SpectrumAnalyzerSetStartFrequencyStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetStartFrequencyStep",
+    "displayName": "Spectrum Analyzer Set Start Frequency",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetStartFrequency. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Hz",
+        "type": "System.Double",
+        "displayName": "Hz",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Start Frequency"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetStopFrequencyStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetStopFrequencyStep",
+    "displayName": "Spectrum Analyzer Set Stop Frequency",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetStopFrequency. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Hz",
+        "type": "System.Double",
+        "displayName": "Hz",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Stop Frequency"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetSweepTimeStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetSweepTimeStep",
+    "displayName": "Spectrum Analyzer Set Sweep Time",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetSweepTime. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Seconds",
+        "type": "System.Double",
+        "displayName": "Seconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": "0.001"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Sweep Time"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetTrackingOffsetEnabledStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetTrackingOffsetEnabledStep",
+    "displayName": "Spectrum Analyzer Set Tracking Offset Enabled",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetTrackingOffsetEnabled. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "StateEnabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Tracking Offset Enabled"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetTrackingOffsetStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetTrackingOffsetStep",
+    "displayName": "Spectrum Analyzer Set Tracking Offset",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetTrackingOffset. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Hz",
+        "type": "System.Double",
+        "displayName": "Hz",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1000"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Tracking Offset"
+      }
+    ]
+  },
   "SpectrumAnalyzerSetVbwStep": {
     "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetVbwStep",
     "displayName": "Set VBW",
@@ -4054,6 +7934,102 @@
           "Common"
         ],
         "defaultValue": "Set VBW"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetVerticalScaleStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetVerticalScaleStep",
+    "displayName": "Spectrum Analyzer Set Vertical Scale",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetVerticalScale. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "DbPerDivision",
+        "type": "System.Double",
+        "displayName": "Db Per Division",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Vertical Scale"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetVideoFilterStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetVideoFilterStep",
+    "displayName": "Spectrum Analyzer Set Video Filter",
+    "groups": [
+      "Instrument Components",
+      "SpecAn",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SpectrumAnalyzerSetVideoFilter. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "StateEnabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Set Video Filter"
       }
     ]
   },
@@ -4248,6 +8224,54 @@
       }
     ]
   },
+  "SwitchChannelsAreClosedStep": {
+    "fullName": "InstrumentComponents.OpenTap.SwitchChannelsAreClosedStep",
+    "displayName": "Switch Channels Are Closed",
+    "groups": [
+      "Instrument Components",
+      "Switch",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SwitchChannelsAreClosed. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SwitchInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channels",
+        "type": "System.String",
+        "displayName": "Channels",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Switch Channels Are Closed"
+      }
+    ]
+  },
   "SwitchCloseChannelStep": {
     "fullName": "InstrumentComponents.OpenTap.SwitchCloseChannelStep",
     "displayName": "Close channel",
@@ -4292,6 +8316,54 @@
           "Common"
         ],
         "defaultValue": "Close channel"
+      }
+    ]
+  },
+  "SwitchCloseChannelsStep": {
+    "fullName": "InstrumentComponents.OpenTap.SwitchCloseChannelsStep",
+    "displayName": "Switch Close Channels",
+    "groups": [
+      "Instrument Components",
+      "Switch",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SwitchCloseChannels. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SwitchInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channels",
+        "type": "System.String",
+        "displayName": "Channels",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Switch Close Channels"
       }
     ]
   },
@@ -4505,6 +8577,54 @@
           "Common"
         ],
         "defaultValue": "Open channel"
+      }
+    ]
+  },
+  "SwitchOpenChannelsStep": {
+    "fullName": "InstrumentComponents.OpenTap.SwitchOpenChannelsStep",
+    "displayName": "Switch Open Channels",
+    "groups": [
+      "Instrument Components",
+      "Switch",
+      "Typed Operations"
+    ],
+    "description": "Execute the selected driver operation SwitchOpenChannels. Availability and device limits depend on the commissioned factory and transport.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SwitchInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channels",
+        "type": "System.String",
+        "displayName": "Channels",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Switch Open Channels"
       }
     ]
   },

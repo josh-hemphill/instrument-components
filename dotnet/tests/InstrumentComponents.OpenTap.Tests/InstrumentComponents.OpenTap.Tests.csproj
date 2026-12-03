@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework Condition="'$(OpenTapTestFramework)' == ''">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(OpenTapTestFramework)' != ''">$(OpenTapTestFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
@@ -24,4 +25,5 @@
   </ItemGroup>
 
   <ItemGroup><Using Include="InstrumentComponents.Validation"/><Compile Include="../../../validation/neutral/OpaqueDevice.cs" Link="OpaqueDevice.cs"/></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/InstrumentComponents.Scpi/InstrumentComponents.Scpi.csproj" /></ItemGroup>
 </Project>

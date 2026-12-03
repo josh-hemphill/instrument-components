@@ -23,6 +23,59 @@ public sealed class SwitchChannelIsClosedStep : OptionalLimitStep<SwitchInstrume
     }
 }
 
+[Display("Switch Channels Are Closed", Groups: ["Instrument Components", "Switch", "Typed Operations"], Description: "Execute the selected driver operation SwitchChannelsAreClosed. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SwitchChannelsAreClosedStep : InstrumentBoundStep<SwitchInstrument>
+{
+    [Display("Channels", Order: 2)]
+    public string Channels { get; set; } = "1";
+
+    [Display("Expanded logical routes (host declared)", Order: 80)]
+    [System.ComponentModel.ReadOnly(true)]
+    public string RoutePreview => ChannelSelections.Preview(Channels, Instrument?.Presentation);
+
+    public SwitchChannelsAreClosedStep()
+    {
+        Rules.Add(() => ChannelSelections.IsValid(Channels), "Use a bounded unique logical channel list/range.", nameof(Channels));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SwitchChannelsAreClosedRequest(ChannelSelections.Parse(Channels));
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoBoolean();
+        TypedResults.PublishBoolean(Results, "SwitchChannelsAreClosed", value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Switch Close Channels", Groups: ["Instrument Components", "Switch", "Typed Operations"], Description: "Execute the selected driver operation SwitchCloseChannels. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SwitchCloseChannelsStep : InstrumentBoundStep<SwitchInstrument>
+{
+    [Display("Channels", Order: 2)]
+    public string Channels { get; set; } = "1";
+
+    [Display("Expanded logical routes (host declared)", Order: 80)]
+    [System.ComponentModel.ReadOnly(true)]
+    public string RoutePreview => ChannelSelections.Preview(Channels, Instrument?.Presentation);
+
+    public SwitchCloseChannelsStep()
+    {
+        Rules.Add(() => ChannelSelections.IsValid(Channels), "Use a bounded unique logical channel list/range.", nameof(Channels));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Matrix.CloseChannels(ChannelSelections.Parse(Channels));
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Close channel", Groups: ["Instrument Components", "Switch"], Description: "Close one named normally-open/common path.")]
 public sealed class SwitchCloseChannelStep : InstrumentBoundStep<SwitchInstrument>
 {
@@ -66,6 +119,31 @@ public sealed class SwitchIsClosedStep : OptionalLimitStep<SwitchInstrument>
             return;
 
         PublishScalar("Closed", instrument.Matrix.IsClosed(Channel1, Channel2) ? 1.0 : 0.0, "");
+    }
+}
+
+[Display("Switch Open Channels", Groups: ["Instrument Components", "Switch", "Typed Operations"], Description: "Execute the selected driver operation SwitchOpenChannels. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SwitchOpenChannelsStep : InstrumentBoundStep<SwitchInstrument>
+{
+    [Display("Channels", Order: 2)]
+    public string Channels { get; set; } = "1";
+
+    [Display("Expanded logical routes (host declared)", Order: 80)]
+    [System.ComponentModel.ReadOnly(true)]
+    public string RoutePreview => ChannelSelections.Preview(Channels, Instrument?.Presentation);
+
+    public SwitchOpenChannelsStep()
+    {
+        Rules.Add(() => ChannelSelections.IsValid(Channels), "Use a bounded unique logical channel list/range.", nameof(Channels));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Matrix.OpenChannels(ChannelSelections.Parse(Channels));
+        UpgradeVerdict(Verdict.Pass);
     }
 }
 

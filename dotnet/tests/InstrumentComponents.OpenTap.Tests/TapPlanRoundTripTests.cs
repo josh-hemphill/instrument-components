@@ -56,7 +56,7 @@ public class TapPlanRoundTripTests
                 var xml = File.ReadAllText(planPath);
                 foreach (var type in OpenTapCatalog.StepTypes())
                     Assert.Contains(type.FullName!, xml, StringComparison.Ordinal);
-                foreach (var type in OpenTapCatalog.InstrumentTypes())
+                foreach (var type in instruments.Values.Where(i=>loadedInstrumentsInPlan(plan).Contains(i)).Select(i=>i.GetType()))
                     Assert.Contains($"emb:{type.FullName!}", xml, StringComparison.Ordinal);
 
                 InstrumentSettings.Current.Clear();
@@ -81,6 +81,27 @@ public class TapPlanRoundTripTests
             }
         });
     }
+
+    [Fact]
+    public void BaselineSerializedLegacyPlanLoadsAndExecutesUnmodified()
+    {
+        InstrumentSettingsScope.Run(() => {
+            var fixture=RepoPaths.Golden("Legacy.TapPlan");
+            using(var settings=File.OpenRead(RepoPaths.Golden("Legacy.Instruments.xml")))ComponentSettings.SetCurrent(settings);
+            var plan=TestPlan.Load(fixture);
+            var source=Assert.IsType<FgenConfigureOutputStep>(plan.ChildTestSteps[0]);Assert.True(source.OutputEnabled);
+            var scalar=Assert.IsType<DmmMeasureScalarStep>(plan.ChildTestSteps[1]);var samples=Assert.IsType<DmmMeasureVoltageDcStep>(plan.ChildTestSteps[2]);
+            Assert.Same(scalar.Instrument,samples.Instrument);
+            var generator=new OpaqueDevice();var dmm=new OpaqueDevice();source.Instrument.AttachDevice(generator.OpenHandle(),true);scalar.Instrument.AttachDevice(dmm.OpenHandle(),true);
+            var tables=new ExtendedOperationOracleTests.Tables();Assert.Equal(Verdict.Pass,plan.Execute([tables]).Verdict);
+            Assert.Equal(1,generator.Closes);Assert.Equal(1,dmm.Closes);
+            Assert.Contains(generator.Calls,c=>c is InstrumentComponents.Drivers.Catalog.FunctionGeneratorOutputEnableRequest output&&output.Enabled);
+            Assert.Contains(tables.Values,t=>t.Name==PhaseIResults.ScalarTable&&t.Columns.Select(c=>c.Name).SequenceEqual(PhaseIResults.ScalarColumns));
+            Assert.Contains(tables.Values,t=>t.Name==PhaseIResults.SampleTable&&t.Columns.Select(c=>c.Name).SequenceEqual(PhaseIResults.SampleColumns));
+        });
+    }
+
+    private static HashSet<DeviceInstrument> loadedInstrumentsInPlan(TestPlan plan) => plan.ChildTestSteps.Select(InstrumentOf).ToHashSet();
 
     private static Dictionary<Type, DeviceInstrument> CreateNamedInstruments()
     {
@@ -109,7 +130,7 @@ public class TapPlanRoundTripTests
     private static DeviceInstrument ResolveInstrument(Type instrumentType, IReadOnlyDictionary<Type, DeviceInstrument> instruments)
     {
         if (instrumentType == typeof(DeviceInstrument))
-            return instruments[typeof(DmmInstrument)];
+            return instruments[typeof(GenericDeviceInstrument)];
         if (instruments.TryGetValue(instrumentType, out var instrument))
             return instrument;
         throw new InvalidOperationException($"no instrument registered for {instrumentType.FullName}");

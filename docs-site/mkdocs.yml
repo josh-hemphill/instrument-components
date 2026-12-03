@@ -86,4 +86,5 @@ nav:
       - Async: csharp/async.md
       - Errors: csharp/errors.md
       - OpenTAP: csharp/opentap.md
+      - Extended OpenTAP support: csharp/opentap-guidance-support.md
       - VISA: csharp/visa.md

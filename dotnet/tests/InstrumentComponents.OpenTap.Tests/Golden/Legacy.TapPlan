@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TestPlan type="OpenTap.TestPlan">
+  <Steps>
+    <TestStep type="InstrumentComponents.OpenTap.FgenConfigureOutputStep" Id="3a1b2549-ac4e-4471-888f-bc2ee6aef56a">
+      <Waveform>Sine</Waveform>
+      <FrequencyHz>1000</FrequencyHz>
+      <AmplitudeVpp>1</AmplitudeVpp>
+      <OffsetVolts>0</OffsetVolts>
+      <OutputEnabled>true</OutputEnabled>
+      <Instrument type="emb:InstrumentComponents.OpenTap.FunctionGeneratorInstrument" Source="OpenTap.InstrumentSettings">Baseline FGen</Instrument>
+      <Name Metadata="Step Name">FGen Configure Output</Name>
+      <ChildTestSteps />
+    </TestStep>
+    <TestStep type="InstrumentComponents.OpenTap.DmmMeasureScalarStep" Id="3906a4a0-79bd-46fa-8fa5-857922f0541b">
+      <MetricName>VDC</MetricName>
+      <Unit>V</Unit>
+      <LimitLow type="System.Double">1.25</LimitLow>
+      <LimitHigh type="System.Double">1.25</LimitHigh>
+      <Instrument type="emb:InstrumentComponents.OpenTap.DmmInstrument" Source="OpenTap.InstrumentSettings">Baseline DMM</Instrument>
+      <Name Metadata="Step Name">DMM Measure Scalar</Name>
+      <ChildTestSteps />
+    </TestStep>
+    <TestStep type="InstrumentComponents.OpenTap.DmmMeasureVoltageDcStep" Id="f2bee662-ee41-4d81-9e2a-ee6eafe5401a">
+      <Channel>VDC</Channel>
+      <SampleCount>1</SampleCount>
+      <IntervalMs>0</IntervalMs>
+      <Instrument type="emb:InstrumentComponents.OpenTap.DmmInstrument" Source="OpenTap.InstrumentSettings">Baseline DMM</Instrument>
+      <Name Metadata="Step Name">DMM Measure Voltage DC</Name>
+      <ChildTestSteps />
+    </TestStep>
+  </Steps>
+  <Package.Dependencies>
+    <Package Name="OpenTAP" Version="^9.32.2+e74c0d2d" />
+  </Package.Dependencies>
+</TestPlan>

@@ -1,6 +1,6 @@
 {
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:followup-sdk-0.4"
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-premerge-r2"
   ],
   "openTapSteps": [
     {
@@ -74,9 +74,9 @@
   ],
   "oracle": "validation/neutral/additional-opentap-oracle.json",
   "oracleSha256": "72868e6cde4e87a30c1456cf797efe360af950b65c93bac758efb31901fe9b37",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "scope": "Unreleased neutral DAQ/RF, channel switch and digital byte additions; original migration47hints/83operations/458symbols/74steps and prior raw evidence remain historical records. No external implementation dependency.",
-  "developmentSdkOnlyOperations": [
+  "extendedSdkOperations": [
     "ClearStatus",
     "DeviceClear",
     "Abort",
@@ -145,5 +145,6 @@
     "OscilloscopeSetTriggerHoldoff",
     "OscilloscopeReadTriggerHoldoff"
   ],
-  "developmentSdkOnlyDisposition": "Unpublished 0.4 SDK contracts. No additional OpenTAP step or historical execution evidence is claimed; validation is specified in spec/extended-capabilities.md and current source/package proofs."
+  "extendedSdkDisposition": "Qualified unpublished SDK contracts implemented by external factories. Their OpenTAP mappings and actual executed plugin evidence are separately indexed in spec/opentap-guidance-coverage.json; unavailable device/transport operations remain refused.",
+  "pluginStepAdditions": "spec/opentap-guidance-coverage.json"
 }

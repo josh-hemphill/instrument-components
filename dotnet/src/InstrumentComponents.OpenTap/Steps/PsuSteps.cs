@@ -23,7 +23,7 @@ public sealed class PsuConfigureOutputStep : InstrumentBoundStep<DcPowerSupplyIn
     {
         Rules.Add(() => Channel >= 1, "Channel must be at least 1.", nameof(Channel));
         Rules.Add(() => double.IsFinite(Voltage), "Voltage must be a finite number.", nameof(Voltage));
-        Rules.Add(() => double.IsFinite(CurrentLimit), "Current limit must be a finite number.", nameof(CurrentLimit));
+        Rules.Add(() => double.IsFinite(CurrentLimit) && CurrentLimit >= 0, "Current limit must be a finite non-negative number.", nameof(CurrentLimit));
     }
 
     public override void Run()
@@ -31,7 +31,7 @@ public sealed class PsuConfigureOutputStep : InstrumentBoundStep<DcPowerSupplyIn
         if (!TryGetInstrument(out var instrument))
             return;
 
-        var psu = instrument.Supply;
+        var psu = new InstrumentComponents.Drivers.Catalog.DcPowerSupply(instrument.CaptureExecutor(RequiredOperations));
         psu.SetVoltage(Channel, Voltage);
         psu.SetCurrentLimit(Channel, CurrentLimit);
         psu.OutputEnable(Channel, OutputEnabled);
@@ -57,7 +57,7 @@ public sealed class PsuReadbackStep : InstrumentBoundStep<DcPowerSupplyInstrumen
         if (!TryGetInstrument(out var instrument))
             return;
 
-        var psu = instrument.Supply;
+        var psu = new InstrumentComponents.Drivers.Catalog.DcPowerSupply(instrument.CaptureExecutor(RequiredOperations));
         var volts = psu.ReadVoltage(Channel);
         var amps = psu.ReadCurrent(Channel);
         PhaseIResults.PublishSample(Results, $"CH{Channel}.V", 0, volts);

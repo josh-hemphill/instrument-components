@@ -20,7 +20,10 @@
       "parameters": [],
       "publish": {
         "mode": "identity"
-      }
+      },
+      "requiredOperations": [
+        "QueryIdentity"
+      ]
     },
     {
       "id": "safe_shutdown",
@@ -40,7 +43,11 @@
       "parameters": [],
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "Shutdown",
+        "Reset"
+      ]
     },
     {
       "id": "dmm_measure_voltage_dc",
@@ -90,7 +97,10 @@
       "publish": {
         "mode": "sample",
         "unit": "V"
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureVoltageDc"
+      ]
     },
     {
       "id": "dmm_measure_scalar",
@@ -145,7 +155,10 @@
         "mode": "scalar",
         "unit": "V",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureVoltageDc"
+      ]
     },
     {
       "id": "psu_configure_output",
@@ -238,7 +251,12 @@
       ],
       "publish": {
         "mode": "multiScalar"
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplySetVoltage",
+        "DcPowerSupplySetCurrentLimit",
+        "DcPowerSupplyOutputEnable"
+      ]
     },
     {
       "id": "psu_readback",
@@ -289,7 +307,11 @@
       ],
       "publish": {
         "mode": "sampleAndScalar"
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyReadVoltage",
+        "DcPowerSupplyReadCurrent"
+      ]
     },
     {
       "id": "fgen_configure_output",
@@ -402,7 +424,14 @@
       ],
       "publish": {
         "mode": "multiScalar"
-      }
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetWaveform",
+        "FunctionGeneratorSetFrequency",
+        "FunctionGeneratorSetAmplitude",
+        "FunctionGeneratorSetOffset",
+        "FunctionGeneratorOutputEnable"
+      ]
     },
     {
       "id": "scope_measure_vpp",
@@ -455,7 +484,10 @@
         "mode": "scalar",
         "unit": "V",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeMeasureVpp"
+      ]
     },
     {
       "id": "scope_measure_frequency",
@@ -508,7 +540,10 @@
         "mode": "scalar",
         "unit": "Hz",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeMeasureFrequency"
+      ]
     },
     {
       "id": "scope_capture_trace",
@@ -548,7 +583,10 @@
       "publish": {
         "mode": "sample",
         "unit": "V"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeCaptureVoltageTrace"
+      ]
     },
     {
       "id": "switch_close_route",
@@ -597,7 +635,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SwitchCloseRoute"
+      ]
     },
     {
       "id": "switch_open_route",
@@ -646,7 +687,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SwitchOpenRoute"
+      ]
     },
     {
       "id": "switch_open_all",
@@ -672,7 +716,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SwitchOpenAll"
+      ]
     },
     {
       "id": "counter_measure_frequency",
@@ -713,7 +760,10 @@
         "mode": "scalar",
         "unit": "Hz",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "CounterMeasureFrequency"
+      ]
     },
     {
       "id": "counter_measure_period",
@@ -754,7 +804,10 @@
         "mode": "scalar",
         "unit": "s",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "CounterMeasurePeriod"
+      ]
     },
     {
       "id": "power_meter_read",
@@ -794,7 +847,10 @@
       "publish": {
         "mode": "scalar",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "PowerMeterRead"
+      ]
     },
     {
       "id": "specan_marker_peak",
@@ -832,7 +888,12 @@
       ],
       "publish": {
         "mode": "multiScalar"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerMarkerPeak",
+        "SpectrumAnalyzerMarkerX",
+        "SpectrumAnalyzerMarkerY"
+      ]
     },
     {
       "id": "dmm_measure_voltage_ac",
@@ -887,7 +948,10 @@
         "name": "Voltage AC",
         "unit": "V",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureVoltageAc"
+      ]
     },
     {
       "id": "dmm_measure_current_dc",
@@ -942,7 +1006,10 @@
         "name": "Current DC",
         "unit": "A",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureCurrentDc"
+      ]
     },
     {
       "id": "dmm_measure_current_ac",
@@ -997,7 +1064,10 @@
         "name": "Current AC",
         "unit": "A",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureCurrentAc"
+      ]
     },
     {
       "id": "dmm_measure_resistance_2w",
@@ -1052,7 +1122,10 @@
         "name": "Resistance",
         "unit": "Ohm",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureResistance2Wire"
+      ]
     },
     {
       "id": "dmm_configure_voltage_dc",
@@ -1102,7 +1175,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmConfigureVoltageDc"
+      ]
     },
     {
       "id": "dmm_initiate",
@@ -1129,7 +1205,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmInitiate"
+      ]
     },
     {
       "id": "dmm_fetch",
@@ -1171,7 +1250,10 @@
         "mode": "scalar",
         "name": "Fetch",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmFetch"
+      ]
     },
     {
       "id": "dmm_read",
@@ -1213,7 +1295,10 @@
         "mode": "scalar",
         "name": "Read",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmRead"
+      ]
     },
     {
       "id": "dmm_software_trigger",
@@ -1240,7 +1325,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmSoftwareTrigger"
+      ]
     },
     {
       "id": "dmm_measure_resistance_4w",
@@ -1295,7 +1383,10 @@
         "name": "Resistance 4W",
         "unit": "Ohm",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureResistance4Wire"
+      ]
     },
     {
       "id": "dmm_measure_temperature",
@@ -1349,7 +1440,10 @@
         "name": "Temperature",
         "unit": "Unknown",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DmmMeasureTemperature"
+      ]
     },
     {
       "id": "dmm_configure_voltage_ac",
@@ -1399,7 +1493,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmConfigureVoltageAc"
+      ]
     },
     {
       "id": "dmm_configure_current_dc",
@@ -1449,7 +1546,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmConfigureCurrentDc"
+      ]
     },
     {
       "id": "dmm_configure_current_ac",
@@ -1499,7 +1599,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmConfigureCurrentAc"
+      ]
     },
     {
       "id": "dmm_configure_resistance",
@@ -1549,7 +1652,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmConfigureResistance"
+      ]
     },
     {
       "id": "dmm_configure_resistance_4w",
@@ -1599,7 +1705,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DmmConfigureResistance4Wire"
+      ]
     },
     {
       "id": "psu_set_voltage",
@@ -1649,7 +1758,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplySetVoltage"
+      ]
     },
     {
       "id": "psu_set_current_limit",
@@ -1699,7 +1811,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplySetCurrentLimit"
+      ]
     },
     {
       "id": "psu_output_enable",
@@ -1749,7 +1864,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyOutputEnable"
+      ]
     },
     {
       "id": "psu_output_state_query",
@@ -1804,7 +1922,10 @@
         "name": "Output State",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyOutputStateQuery"
+      ]
     },
     {
       "id": "psu_ovp_level",
@@ -1854,7 +1975,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyOvpLevel"
+      ]
     },
     {
       "id": "psu_ovp_enable",
@@ -1904,7 +2028,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyOvpEnable"
+      ]
     },
     {
       "id": "psu_ovp_query",
@@ -1959,7 +2086,10 @@
         "name": "OVP",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyOvpQuery"
+      ]
     },
     {
       "id": "psu_read_voltage",
@@ -2014,7 +2144,10 @@
         "name": "Voltage",
         "unit": "V",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyReadVoltage"
+      ]
     },
     {
       "id": "psu_read_current",
@@ -2069,7 +2202,10 @@
         "name": "Current",
         "unit": "A",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DcPowerSupplyReadCurrent"
+      ]
     },
     {
       "id": "fgen_set_duty_cycle",
@@ -2110,7 +2246,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetDutyCycle"
+      ]
     },
     {
       "id": "fgen_set_load",
@@ -2151,7 +2290,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetLoad"
+      ]
     },
     {
       "id": "fgen_set_burst_count",
@@ -2191,7 +2333,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetBurstCount"
+      ]
     },
     {
       "id": "fgen_set_burst_state",
@@ -2231,7 +2376,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetBurstState"
+      ]
     },
     {
       "id": "fgen_set_burst_trigger",
@@ -2271,7 +2419,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetBurstTriggerSource"
+      ]
     },
     {
       "id": "scope_set_timebase_scale",
@@ -2312,7 +2463,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSetTimebaseScale"
+      ]
     },
     {
       "id": "scope_set_channel_scale",
@@ -2363,7 +2517,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSetChannelScale"
+      ]
     },
     {
       "id": "scope_set_channel_display",
@@ -2413,7 +2570,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSetChannelDisplay"
+      ]
     },
     {
       "id": "scope_set_channel_coupling",
@@ -2463,7 +2623,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSetChannelCoupling"
+      ]
     },
     {
       "id": "scope_set_trigger_source",
@@ -2503,7 +2666,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSetTriggerSource"
+      ]
     },
     {
       "id": "scope_set_trigger_level",
@@ -2543,7 +2709,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSetTriggerLevel"
+      ]
     },
     {
       "id": "scope_set_trigger_slope",
@@ -2583,7 +2752,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSetTriggerSlope"
+      ]
     },
     {
       "id": "scope_run",
@@ -2610,7 +2782,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeRun"
+      ]
     },
     {
       "id": "scope_stop",
@@ -2637,7 +2812,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeStop"
+      ]
     },
     {
       "id": "scope_single",
@@ -2664,7 +2842,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "OscilloscopeSingle"
+      ]
     },
     {
       "id": "switch_is_closed",
@@ -2729,7 +2910,10 @@
         "name": "Closed",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "SwitchIsClosed"
+      ]
     },
     {
       "id": "counter_set_gate_time",
@@ -2770,7 +2954,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "CounterSetGateTime"
+      ]
     },
     {
       "id": "counter_select_channel",
@@ -2810,7 +2997,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "CounterSelectChannel"
+      ]
     },
     {
       "id": "counter_reset_totalize",
@@ -2837,7 +3027,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "CounterResetTotalize"
+      ]
     },
     {
       "id": "counter_read_totalize",
@@ -2880,7 +3073,10 @@
         "name": "Totalize",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "CounterReadTotalize"
+      ]
     },
     {
       "id": "pwrmeter_configure_measurement",
@@ -2961,7 +3157,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "PowerMeterConfigureMeasurement"
+      ]
     },
     {
       "id": "pwrmeter_initiate",
@@ -2988,7 +3187,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "PowerMeterInitiate"
+      ]
     },
     {
       "id": "pwrmeter_fetch",
@@ -3031,7 +3233,10 @@
         "name": "Fetch",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "PowerMeterFetch"
+      ]
     },
     {
       "id": "specan_set_center_frequency",
@@ -3072,7 +3277,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetCenterFrequency"
+      ]
     },
     {
       "id": "specan_set_span",
@@ -3113,7 +3321,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetSpan"
+      ]
     },
     {
       "id": "specan_set_rbw",
@@ -3154,7 +3365,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetRbw"
+      ]
     },
     {
       "id": "specan_set_vbw",
@@ -3195,7 +3409,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetVbw"
+      ]
     },
     {
       "id": "specan_set_ref_level",
@@ -3235,7 +3452,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetRefLevel"
+      ]
     },
     {
       "id": "specan_sweep_continuous",
@@ -3275,7 +3495,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSweepContinuous"
+      ]
     },
     {
       "id": "specan_single_sweep",
@@ -3302,7 +3525,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSingleSweep"
+      ]
     },
     {
       "id": "specan_wait_opc",
@@ -3329,7 +3555,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerWaitOpc"
+      ]
     },
     {
       "id": "specan_fetch_trace",
@@ -3357,7 +3586,10 @@
       "publish": {
         "mode": "sample",
         "name": "Trace"
-      }
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerFetchTraceAscii"
+      ]
     },
     {
       "id": "daq_measure_voltage_dc",
@@ -3421,7 +3653,10 @@
         "name": "Voltage",
         "unit": "V",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DataAcquisitionMeasureVoltageDc"
+      ]
     },
     {
       "id": "rf_generator_configure",
@@ -3472,7 +3707,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "RfSignalGeneratorConfigure"
+      ]
     },
     {
       "id": "rf_generator_output_enable",
@@ -3511,7 +3749,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "RfSignalGeneratorOutputEnable"
+      ]
     },
     {
       "id": "rf_generator_output_state",
@@ -3554,7 +3795,10 @@
         "name": "Output State",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "RfSignalGeneratorOutputStateQuery"
+      ]
     },
     {
       "id": "rf_receiver_frequency",
@@ -3597,7 +3841,10 @@
         "name": "Frequency",
         "unit": "Hz",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "RfReceiverMeasureFrequency"
+      ]
     },
     {
       "id": "rf_receiver_power",
@@ -3640,7 +3887,10 @@
         "name": "Power",
         "unit": "dBm",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "RfReceiverMeasurePower"
+      ]
     },
     {
       "id": "switch_close_channel",
@@ -3679,7 +3929,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SwitchCloseChannel"
+      ]
     },
     {
       "id": "switch_open_channel",
@@ -3718,7 +3971,10 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "SwitchOpenChannel"
+      ]
     },
     {
       "id": "switch_channel_is_closed",
@@ -3772,7 +4028,10 @@
         "name": "Closed",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "SwitchChannelIsClosed"
+      ]
     },
     {
       "id": "digital_io_read_byte",
@@ -3826,7 +4085,10 @@
         "name": "Byte",
         "unit": "",
         "supportsLimits": true
-      }
+      },
+      "requiredOperations": [
+        "DigitalIoReadByte"
+      ]
     },
     {
       "id": "digital_io_write_byte",
@@ -3875,7 +4137,3685 @@
       },
       "publish": {
         "mode": "none"
-      }
+      },
+      "requiredOperations": [
+        "DigitalIoWriteByte"
+      ]
+    },
+    {
+      "id": "extended_dmm_measure_resistance",
+      "stepTypeName": "DmmMeasureResistanceStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Measure Resistance",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DmmMeasureResistance. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Range",
+          "displayName": "Range",
+          "type": "nullableDouble",
+          "order": 2,
+          "unit": "Ohm"
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmMeasureResistance",
+        "method": "MeasureResistance",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Range"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DmmMeasureResistance"
+      ]
+    },
+    {
+      "id": "extended_dc_power_supply_channel_count",
+      "stepTypeName": "DcPowerSupplyChannelCountStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DcPowerSupply",
+      "instrumentType": "DcPowerSupplyInstrument",
+      "accessor": "Supply",
+      "displayName": "Dc Power Supply Channel Count",
+      "displayGroups": [
+        "Instrument Components",
+        "PSU",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DcPowerSupplyChannelCount. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DcPowerSupplyChannelCount",
+        "method": "ChannelCount",
+        "returns": "uint",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedCount"
+      },
+      "requiredOperations": [
+        "DcPowerSupplyChannelCount"
+      ]
+    },
+    {
+      "id": "extended_function_generator_read_frequency",
+      "stepTypeName": "FunctionGeneratorReadFrequencyStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Read Frequency",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorReadFrequency. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "FunctionGeneratorReadFrequency",
+        "method": "ReadFrequency",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorReadFrequency"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_read_timebase_scale",
+      "stepTypeName": "OscilloscopeReadTimebaseScaleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Timebase Scale",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeReadTimebaseScale. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeReadTimebaseScale",
+        "method": "ReadTimebaseScale",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadTimebaseScale"
+      ]
+    },
+    {
+      "id": "extended_dc_power_supply_set_sense_mode",
+      "stepTypeName": "DcPowerSupplySetSenseModeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DcPowerSupply",
+      "instrumentType": "DcPowerSupplyInstrument",
+      "accessor": "Supply",
+      "displayName": "Dc Power Supply Set Sense Mode",
+      "displayGroups": [
+        "Instrument Components",
+        "PSU",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DcPowerSupplySetSenseMode. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Mode",
+          "displayName": "Mode",
+          "type": "enum",
+          "order": 3,
+          "enumType": "SenseMode",
+          "default": "Internal"
+        }
+      ],
+      "invoke": {
+        "operationId": "DcPowerSupplySetSenseMode",
+        "method": "SetSenseMode",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "Mode"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DcPowerSupplySetSenseMode"
+      ]
+    },
+    {
+      "id": "extended_clear_status",
+      "stepTypeName": "ClearStatusStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Common",
+      "instrumentType": "DeviceInstrument",
+      "accessor": "Device",
+      "displayName": "Clear Status",
+      "displayGroups": [
+        "Instrument Components",
+        "Recovery",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation ClearStatus. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "ClearStatus",
+        "method": "ClearStatus",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "ClearStatus"
+      ]
+    },
+    {
+      "id": "extended_device_clear",
+      "stepTypeName": "DeviceClearStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Common",
+      "instrumentType": "DeviceInstrument",
+      "accessor": "Device",
+      "displayName": "Device Clear",
+      "displayGroups": [
+        "Instrument Components",
+        "Recovery",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DeviceClear. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DeviceClear",
+        "method": "DeviceClear",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DeviceClear"
+      ]
+    },
+    {
+      "id": "extended_abort",
+      "stepTypeName": "AbortStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Common",
+      "instrumentType": "DeviceInstrument",
+      "accessor": "Device",
+      "displayName": "Abort",
+      "displayGroups": [
+        "Instrument Components",
+        "Recovery",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation Abort. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "Abort",
+        "method": "Abort",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "Abort"
+      ]
+    },
+    {
+      "id": "extended_dmm_configure_voltage_dc_integration",
+      "stepTypeName": "DmmConfigureVoltageDcIntegrationStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Configure Voltage Dc Integration",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DmmConfigureVoltageDcIntegration. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Range",
+          "displayName": "Range",
+          "type": "nullableDouble",
+          "order": 2,
+          "unit": "V"
+        },
+        {
+          "name": "Nplc",
+          "displayName": "Nplc",
+          "type": "double",
+          "order": 3,
+          "default": 1,
+          "unit": "NPLC"
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmConfigureVoltageDcIntegration",
+        "method": "ConfigureVoltageDcIntegration",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Range"
+          },
+          {
+            "parameter": "Nplc"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmConfigureVoltageDcIntegration"
+      ]
+    },
+    {
+      "id": "extended_dmm_configure_voltage_ac_bandwidth",
+      "stepTypeName": "DmmConfigureVoltageAcBandwidthStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Configure Voltage Ac Bandwidth",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DmmConfigureVoltageAcBandwidth. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Range",
+          "displayName": "Range",
+          "type": "nullableDouble",
+          "order": 2,
+          "unit": "V"
+        },
+        {
+          "name": "MinimumBandwidthHz",
+          "displayName": "Minimum Bandwidth Hz",
+          "type": "double",
+          "order": 3,
+          "default": 3,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmConfigureVoltageAcBandwidth",
+        "method": "ConfigureVoltageAcBandwidth",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Range"
+          },
+          {
+            "parameter": "MinimumBandwidthHz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmConfigureVoltageAcBandwidth"
+      ]
+    },
+    {
+      "id": "extended_dmm_arm_immediate",
+      "stepTypeName": "DmmArmImmediateStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Arm Immediate",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Arm immediate acquisition. A continuous no-store arm does not return a reading stream; device firmware and recovery requirements are enforced by the selected driver.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Continuous",
+          "displayName": "Continuous",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmArmImmediate",
+        "method": "ArmImmediate",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Continuous"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmArmImmediate"
+      ]
+    },
+    {
+      "id": "extended_dmm_read_nplc",
+      "stepTypeName": "DmmReadNplcStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Nplc",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DmmReadNplc. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadNplc",
+        "method": "ReadNplc",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DmmReadNplc"
+      ]
+    },
+    {
+      "id": "extended_dmm_read_ac_bandwidth",
+      "stepTypeName": "DmmReadAcBandwidthStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Ac Bandwidth",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DmmReadAcBandwidth. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadAcBandwidth",
+        "method": "ReadAcBandwidth",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DmmReadAcBandwidth"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_amplitude_unit",
+      "stepTypeName": "FunctionGeneratorSetAmplitudeUnitStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Amplitude Unit",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetAmplitudeUnit. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "AmplitudeUnit",
+          "displayName": "Amplitude Unit",
+          "type": "enum",
+          "order": 2,
+          "enumType": "AmplitudeUnit",
+          "default": "Vpp"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetAmplitudeUnit",
+        "method": "SetAmplitudeUnit",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "AmplitudeUnit"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetAmplitudeUnit"
+      ]
+    },
+    {
+      "id": "extended_function_generator_program_amplitude",
+      "stepTypeName": "FunctionGeneratorProgramAmplitudeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Program Amplitude",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Program in the explicitly selected amplitude unit and verify the observed setting within the requested programming error. Does not enable output or claim measured electrical accuracy. Value and Maximum Error both use the selected amplitude unit (Vpp, Vrms or dBm).",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Value",
+          "displayName": "Value",
+          "type": "double",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "AmplitudeUnit",
+          "displayName": "Amplitude Unit",
+          "type": "enum",
+          "order": 3,
+          "enumType": "AmplitudeUnit",
+          "default": "Vpp"
+        },
+        {
+          "name": "MaximumError",
+          "displayName": "Maximum Error",
+          "type": "double",
+          "order": 4,
+          "default": 0
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorProgramAmplitude",
+        "method": "ProgramAmplitude",
+        "returns": "amplitude",
+        "args": [
+          {
+            "parameter": "Value"
+          },
+          {
+            "parameter": "AmplitudeUnit"
+          },
+          {
+            "parameter": "MaximumError"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedAmplitude"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorProgramAmplitude"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_pulse_width",
+      "stepTypeName": "FunctionGeneratorSetPulseWidthStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Pulse Width",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetPulseWidth. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Seconds",
+          "type": "double",
+          "order": 2,
+          "default": 0.001,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetPulseWidth",
+        "method": "SetPulseWidth",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetPulseWidth"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_pulse_transition",
+      "stepTypeName": "FunctionGeneratorSetPulseTransitionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Pulse Transition",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetPulseTransition. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Seconds",
+          "type": "double",
+          "order": 2,
+          "default": 0.001,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetPulseTransition",
+        "method": "SetPulseTransition",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetPulseTransition"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_ramp_symmetry",
+      "stepTypeName": "FunctionGeneratorSetRampSymmetryStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Ramp Symmetry",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetRampSymmetry. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Percent",
+          "displayName": "Percent",
+          "type": "double",
+          "order": 2,
+          "default": 0,
+          "unit": "%"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetRampSymmetry",
+        "method": "SetRampSymmetry",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Percent"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetRampSymmetry"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_sync_output",
+      "stepTypeName": "FunctionGeneratorSetSyncOutputStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Sync Output",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetSyncOutput. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "StateEnabled",
+          "displayName": "Enabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetSyncOutput",
+        "method": "SetSyncOutput",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "StateEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetSyncOutput"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_output_inverted",
+      "stepTypeName": "FunctionGeneratorSetOutputInvertedStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Output Inverted",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetOutputInverted. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Inverted",
+          "displayName": "Inverted",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetOutputInverted",
+        "method": "SetOutputInverted",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Inverted"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetOutputInverted"
+      ]
+    },
+    {
+      "id": "extended_function_generator_read_offset",
+      "stepTypeName": "FunctionGeneratorReadOffsetStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Read Offset",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorReadOffset. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "FunctionGeneratorReadOffset",
+        "method": "ReadOffset",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorReadOffset"
+      ]
+    },
+    {
+      "id": "extended_function_generator_read_pulse_width",
+      "stepTypeName": "FunctionGeneratorReadPulseWidthStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Read Pulse Width",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorReadPulseWidth. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "FunctionGeneratorReadPulseWidth",
+        "method": "ReadPulseWidth",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorReadPulseWidth"
+      ]
+    },
+    {
+      "id": "extended_function_generator_read_ramp_symmetry",
+      "stepTypeName": "FunctionGeneratorReadRampSymmetryStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Read Ramp Symmetry",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorReadRampSymmetry. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "FunctionGeneratorReadRampSymmetry",
+        "method": "ReadRampSymmetry",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorReadRampSymmetry"
+      ]
+    },
+    {
+      "id": "extended_counter_configure_input",
+      "stepTypeName": "CounterConfigureInputStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Configure Input",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterConfigureInput. Availability and device limits depend on the commissioned factory and transport. Qualified 53132 CH1/CH2 conditioning includes AC/DC, slope, explicit level, attenuation and a 100 kHz LPF toggle. Channel support is driver-qualified.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "LevelVolts",
+          "displayName": "Level Volts",
+          "type": "double",
+          "order": 3,
+          "default": 0,
+          "unit": "V"
+        },
+        {
+          "name": "Slope",
+          "displayName": "Slope",
+          "type": "enum",
+          "order": 4,
+          "enumType": "EdgeSlope",
+          "default": "Positive"
+        },
+        {
+          "name": "Coupling",
+          "displayName": "Coupling",
+          "type": "enum",
+          "order": 5,
+          "enumType": "SignalCoupling",
+          "default": "Dc"
+        },
+        {
+          "name": "LowPassEnabled",
+          "displayName": "Low Pass Enabled",
+          "type": "bool",
+          "order": 6,
+          "default": false
+        },
+        {
+          "name": "Attenuation",
+          "displayName": "Attenuation",
+          "type": "double",
+          "order": 7,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterConfigureInput",
+        "method": "ConfigureInput",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "LevelVolts"
+          },
+          {
+            "parameter": "Slope"
+          },
+          {
+            "parameter": "Coupling"
+          },
+          {
+            "parameter": "LowPassEnabled"
+          },
+          {
+            "parameter": "Attenuation"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "CounterConfigureInput"
+      ]
+    },
+    {
+      "id": "extended_counter_measure_time_interval",
+      "stepTypeName": "CounterMeasureTimeIntervalStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Measure Time Interval",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterMeasureTimeInterval. Availability and device limits depend on the commissioned factory and transport. Qualified 53132 time interval is CH1 to CH2 (1\u21922); other routes require a driver that explicitly supports them.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "StartChannel",
+          "displayName": "Start Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "StopChannel",
+          "displayName": "Stop Channel",
+          "type": "uint",
+          "order": 3,
+          "default": 2
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterMeasureTimeInterval",
+        "method": "MeasureTimeInterval",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "StartChannel"
+          },
+          {
+            "parameter": "StopChannel"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "CounterMeasureTimeInterval"
+      ]
+    },
+    {
+      "id": "extended_switch_close_channels",
+      "stepTypeName": "SwitchCloseChannelsStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Switch",
+      "instrumentType": "SwitchInstrument",
+      "accessor": "Matrix",
+      "displayName": "Switch Close Channels",
+      "displayGroups": [
+        "Instrument Components",
+        "Switch",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SwitchCloseChannels. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channels",
+          "displayName": "Channels",
+          "type": "channelSelection",
+          "order": 2,
+          "default": "1"
+        }
+      ],
+      "invoke": {
+        "operationId": "SwitchCloseChannels",
+        "method": "CloseChannels",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channels"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SwitchCloseChannels"
+      ]
+    },
+    {
+      "id": "extended_switch_open_channels",
+      "stepTypeName": "SwitchOpenChannelsStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Switch",
+      "instrumentType": "SwitchInstrument",
+      "accessor": "Matrix",
+      "displayName": "Switch Open Channels",
+      "displayGroups": [
+        "Instrument Components",
+        "Switch",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SwitchOpenChannels. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channels",
+          "displayName": "Channels",
+          "type": "channelSelection",
+          "order": 2,
+          "default": "1"
+        }
+      ],
+      "invoke": {
+        "operationId": "SwitchOpenChannels",
+        "method": "OpenChannels",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channels"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SwitchOpenChannels"
+      ]
+    },
+    {
+      "id": "extended_switch_channels_are_closed",
+      "stepTypeName": "SwitchChannelsAreClosedStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Switch",
+      "instrumentType": "SwitchInstrument",
+      "accessor": "Matrix",
+      "displayName": "Switch Channels Are Closed",
+      "displayGroups": [
+        "Instrument Components",
+        "Switch",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SwitchChannelsAreClosed. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channels",
+          "displayName": "Channels",
+          "type": "channelSelection",
+          "order": 2,
+          "default": "1"
+        }
+      ],
+      "invoke": {
+        "operationId": "SwitchChannelsAreClosed",
+        "method": "ChannelsAreClosed",
+        "returns": "bool",
+        "args": [
+          {
+            "parameter": "Channels"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "SwitchChannelsAreClosed"
+      ]
+    },
+    {
+      "id": "extended_digital_io_set_clock_frequency",
+      "stepTypeName": "DigitalIoSetClockFrequencyStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DigitalIo",
+      "instrumentType": "DigitalIoInstrument",
+      "accessor": "Io",
+      "displayName": "Digital Io Set Clock Frequency",
+      "displayGroups": [
+        "Instrument Components",
+        "Digital IO",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DigitalIoSetClockFrequency. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Module",
+          "displayName": "Module",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Hz",
+          "displayName": "Hz",
+          "type": "double",
+          "order": 3,
+          "default": 1000,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "DigitalIoSetClockFrequency",
+        "method": "SetClockFrequency",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Module"
+          },
+          {
+            "parameter": "Hz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DigitalIoSetClockFrequency"
+      ]
+    },
+    {
+      "id": "extended_digital_io_read_clock_frequency",
+      "stepTypeName": "DigitalIoReadClockFrequencyStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DigitalIo",
+      "instrumentType": "DigitalIoInstrument",
+      "accessor": "Io",
+      "displayName": "Digital Io Read Clock Frequency",
+      "displayGroups": [
+        "Instrument Components",
+        "Digital IO",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DigitalIoReadClockFrequency. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Module",
+          "displayName": "Module",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "DigitalIoReadClockFrequency",
+        "method": "ReadClockFrequency",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Module"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DigitalIoReadClockFrequency"
+      ]
+    },
+    {
+      "id": "extended_digital_io_set_clock_level",
+      "stepTypeName": "DigitalIoSetClockLevelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DigitalIo",
+      "instrumentType": "DigitalIoInstrument",
+      "accessor": "Io",
+      "displayName": "Digital Io Set Clock Level",
+      "displayGroups": [
+        "Instrument Components",
+        "Digital IO",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DigitalIoSetClockLevel. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Module",
+          "displayName": "Module",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Volts",
+          "displayName": "Volts",
+          "type": "double",
+          "order": 3,
+          "default": 1,
+          "unit": "V"
+        }
+      ],
+      "invoke": {
+        "operationId": "DigitalIoSetClockLevel",
+        "method": "SetClockLevel",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Module"
+          },
+          {
+            "parameter": "Volts"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DigitalIoSetClockLevel"
+      ]
+    },
+    {
+      "id": "extended_digital_io_read_clock_level",
+      "stepTypeName": "DigitalIoReadClockLevelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DigitalIo",
+      "instrumentType": "DigitalIoInstrument",
+      "accessor": "Io",
+      "displayName": "Digital Io Read Clock Level",
+      "displayGroups": [
+        "Instrument Components",
+        "Digital IO",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DigitalIoReadClockLevel. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Module",
+          "displayName": "Module",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "DigitalIoReadClockLevel",
+        "method": "ReadClockLevel",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Module"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DigitalIoReadClockLevel"
+      ]
+    },
+    {
+      "id": "extended_digital_io_set_clock_enabled",
+      "stepTypeName": "DigitalIoSetClockEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DigitalIo",
+      "instrumentType": "DigitalIoInstrument",
+      "accessor": "Io",
+      "displayName": "Digital Io Set Clock Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Digital IO",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DigitalIoSetClockEnabled. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Module",
+          "displayName": "Module",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "StateEnabled",
+          "displayName": "Enabled",
+          "type": "bool",
+          "order": 3,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DigitalIoSetClockEnabled",
+        "method": "SetClockEnabled",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Module"
+          },
+          {
+            "parameter": "StateEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DigitalIoSetClockEnabled"
+      ]
+    },
+    {
+      "id": "extended_digital_io_read_clock_enabled",
+      "stepTypeName": "DigitalIoReadClockEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DigitalIo",
+      "instrumentType": "DigitalIoInstrument",
+      "accessor": "Io",
+      "displayName": "Digital Io Read Clock Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Digital IO",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DigitalIoReadClockEnabled. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Module",
+          "displayName": "Module",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "DigitalIoReadClockEnabled",
+        "method": "ReadClockEnabled",
+        "returns": "bool",
+        "args": [
+          {
+            "parameter": "Module"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "DigitalIoReadClockEnabled"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_acquisition_mode",
+      "stepTypeName": "OscilloscopeSetAcquisitionModeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Acquisition Mode",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetAcquisitionMode. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Mode",
+          "displayName": "Mode",
+          "type": "enum",
+          "order": 2,
+          "enumType": "AcquisitionMode",
+          "default": "Sample"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetAcquisitionMode",
+        "method": "SetAcquisitionMode",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Mode"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetAcquisitionMode"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_average_count",
+      "stepTypeName": "OscilloscopeSetAverageCountStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Average Count",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetAverageCount. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Count",
+          "displayName": "Count",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetAverageCount",
+        "method": "SetAverageCount",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Count"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetAverageCount"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_trigger_coupling",
+      "stepTypeName": "OscilloscopeSetTriggerCouplingStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Trigger Coupling",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetTriggerCoupling. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Coupling",
+          "displayName": "Coupling",
+          "type": "enum",
+          "order": 2,
+          "enumType": "TriggerCoupling",
+          "default": "Dc"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetTriggerCoupling",
+        "method": "SetTriggerCoupling",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Coupling"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetTriggerCoupling"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_channel_position",
+      "stepTypeName": "OscilloscopeSetChannelPositionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Channel Position",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetChannelPosition. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Divisions",
+          "displayName": "Divisions",
+          "type": "double",
+          "order": 3,
+          "default": 0,
+          "unit": "div"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetChannelPosition",
+        "method": "SetChannelPosition",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "Divisions"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetChannelPosition"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_channel_bandwidth_limit",
+      "stepTypeName": "OscilloscopeSetChannelBandwidthLimitStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Channel Bandwidth Limit",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetChannelBandwidthLimit. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "StateEnabled",
+          "displayName": "Enabled",
+          "type": "bool",
+          "order": 3,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetChannelBandwidthLimit",
+        "method": "SetChannelBandwidthLimit",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "StateEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetChannelBandwidthLimit"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_channel_inverted",
+      "stepTypeName": "OscilloscopeSetChannelInvertedStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Channel Inverted",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetChannelInverted. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Inverted",
+          "displayName": "Inverted",
+          "type": "bool",
+          "order": 3,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetChannelInverted",
+        "method": "SetChannelInverted",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "Inverted"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetChannelInverted"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_autoset",
+      "stepTypeName": "OscilloscopeAutosetStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Autoset",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Run Autoset with caller-selected settle time. Settling is not an OPC completion guarantee.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "SettleSeconds",
+          "displayName": "Settle Seconds",
+          "type": "double",
+          "order": 2,
+          "default": 1,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeAutoset",
+        "method": "Autoset",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "SettleSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeAutoset"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_wait_single",
+      "stepTypeName": "OscilloscopeWaitSingleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Wait Single",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeWaitSingle. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeWaitSingle",
+        "method": "WaitSingle",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeWaitSingle"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_capture_waveform",
+      "stepTypeName": "OscilloscopeCaptureWaveformStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Capture Waveform",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeCaptureWaveform. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeCaptureWaveform",
+        "method": "CaptureWaveform",
+        "returns": "calibratedWaveform",
+        "args": [
+          {
+            "parameter": "Channel"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedWaveform"
+      },
+      "requiredOperations": [
+        "OscilloscopeCaptureWaveform"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_start_frequency",
+      "stepTypeName": "SpectrumAnalyzerSetStartFrequencyStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Start Frequency",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetStartFrequency. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Hz",
+          "displayName": "Hz",
+          "type": "double",
+          "order": 2,
+          "default": 1000,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetStartFrequency",
+        "method": "SetStartFrequency",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Hz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetStartFrequency"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_stop_frequency",
+      "stepTypeName": "SpectrumAnalyzerSetStopFrequencyStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Stop Frequency",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetStopFrequency. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Hz",
+          "displayName": "Hz",
+          "type": "double",
+          "order": 2,
+          "default": 1000,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetStopFrequency",
+        "method": "SetStopFrequency",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Hz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetStopFrequency"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_input_impedance",
+      "stepTypeName": "SpectrumAnalyzerSetInputImpedanceStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Input Impedance",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetInputImpedance. Availability and device limits depend on the commissioned factory and transport. Qualified HP 3585B uses 50/75 Ohm; 1 MOhm requires established calibration.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Ohms",
+          "displayName": "Ohms",
+          "type": "double",
+          "order": 2,
+          "default": 50,
+          "unit": "Ohm"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetInputImpedance",
+        "method": "SetInputImpedance",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Ohms"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetInputImpedance"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_vertical_scale",
+      "stepTypeName": "SpectrumAnalyzerSetVerticalScaleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Vertical Scale",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetVerticalScale. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "DbPerDivision",
+          "displayName": "Db Per Division",
+          "type": "double",
+          "order": 2,
+          "default": 1,
+          "unit": "dB/div"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetVerticalScale",
+        "method": "SetVerticalScale",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "DbPerDivision"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetVerticalScale"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_sweep_time",
+      "stepTypeName": "SpectrumAnalyzerSetSweepTimeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Sweep Time",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetSweepTime. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Seconds",
+          "type": "double",
+          "order": 2,
+          "default": 0.001,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetSweepTime",
+        "method": "SetSweepTime",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetSweepTime"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_video_filter",
+      "stepTypeName": "SpectrumAnalyzerSetVideoFilterStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Video Filter",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetVideoFilter. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "StateEnabled",
+          "displayName": "Enabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetVideoFilter",
+        "method": "SetVideoFilter",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "StateEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetVideoFilter"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_input_range",
+      "stepTypeName": "SpectrumAnalyzerSetInputRangeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Input Range",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetInputRange. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Range",
+          "displayName": "Range",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetInputRange",
+        "method": "SetInputRange",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Range"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetInputRange"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_tracking_offset",
+      "stepTypeName": "SpectrumAnalyzerSetTrackingOffsetStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Tracking Offset",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetTrackingOffset. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Hz",
+          "displayName": "Hz",
+          "type": "double",
+          "order": 2,
+          "default": 1000,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetTrackingOffset",
+        "method": "SetTrackingOffset",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Hz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetTrackingOffset"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_tracking_offset_enabled",
+      "stepTypeName": "SpectrumAnalyzerSetTrackingOffsetEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Tracking Offset Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetTrackingOffsetEnabled. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "StateEnabled",
+          "displayName": "Enabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetTrackingOffsetEnabled",
+        "method": "SetTrackingOffsetEnabled",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "StateEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetTrackingOffsetEnabled"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_fetch_spectrum",
+      "stepTypeName": "SpectrumAnalyzerFetchSpectrumStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Fetch Spectrum",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Fetch a verified typed spectrum record. Fresh-sweep versus stored semantics belong to the selected driver; PointSamples and PeakBins stay distinct.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerFetchTrace",
+        "method": "FetchTrace",
+        "returns": "spectrumTrace",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedSpectrum"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerFetchTrace"
+      ]
+    },
+    {
+      "id": "extended_abort_and_reset",
+      "stepTypeName": "AbortAndResetStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Common",
+      "instrumentType": "DeviceInstrument",
+      "accessor": "Device",
+      "displayName": "Abort And Reset",
+      "displayGroups": [
+        "Instrument Components",
+        "Recovery",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation AbortAndReset. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "AbortAndReset",
+        "method": "AbortAndReset",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "AbortAndReset"
+      ]
+    },
+    {
+      "id": "extended_function_generator_read_amplitude",
+      "stepTypeName": "FunctionGeneratorReadAmplitudeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Read Amplitude",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorReadAmplitude. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "FunctionGeneratorReadAmplitude",
+        "method": "ReadAmplitude",
+        "returns": "amplitude",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedAmplitude"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorReadAmplitude"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_pulse_duty_cycle",
+      "stepTypeName": "FunctionGeneratorSetPulseDutyCycleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Pulse Duty Cycle",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetPulseDutyCycle. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Percent",
+          "displayName": "Percent",
+          "type": "double",
+          "order": 2,
+          "default": 0,
+          "unit": "%"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetPulseDutyCycle",
+        "method": "SetPulseDutyCycle",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Percent"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetPulseDutyCycle"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_pulse_hold",
+      "stepTypeName": "FunctionGeneratorSetPulseHoldStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Pulse Hold",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation FunctionGeneratorSetPulseHold. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Mode",
+          "displayName": "Mode",
+          "type": "enum",
+          "order": 2,
+          "enumType": "PulseHoldMode",
+          "default": "Width"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetPulseHold",
+        "method": "SetPulseHold",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Mode"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetPulseHold"
+      ]
+    },
+    {
+      "id": "extended_counter_measure_frequency_channel",
+      "stepTypeName": "CounterMeasureFrequencyChannelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Measure Frequency Channel",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterMeasureFrequencyChannel. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "GateSeconds",
+          "displayName": "Gate Seconds",
+          "type": "double",
+          "order": 3,
+          "default": 0.1,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterMeasureFrequencyChannel",
+        "method": "MeasureFrequencyChannel",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "GateSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "CounterMeasureFrequencyChannel"
+      ]
+    },
+    {
+      "id": "extended_counter_measure_period_channel",
+      "stepTypeName": "CounterMeasurePeriodChannelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Measure Period Channel",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterMeasurePeriodChannel. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "GateSeconds",
+          "displayName": "Gate Seconds",
+          "type": "double",
+          "order": 3,
+          "default": 0.1,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterMeasurePeriodChannel",
+        "method": "MeasurePeriodChannel",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "GateSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "CounterMeasurePeriodChannel"
+      ]
+    },
+    {
+      "id": "extended_counter_measure_pulse_width_channel",
+      "stepTypeName": "CounterMeasurePulseWidthChannelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Measure Pulse Width Channel",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterMeasurePulseWidthChannel. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "GateSeconds",
+          "displayName": "Gate Seconds",
+          "type": "double",
+          "order": 3,
+          "default": 0.1,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterMeasurePulseWidthChannel",
+        "method": "MeasurePulseWidthChannel",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "GateSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "CounterMeasurePulseWidthChannel"
+      ]
+    },
+    {
+      "id": "extended_counter_measure_duty_cycle_channel",
+      "stepTypeName": "CounterMeasureDutyCycleChannelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Measure Duty Cycle Channel",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterMeasureDutyCycleChannel. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "GateSeconds",
+          "displayName": "Gate Seconds",
+          "type": "double",
+          "order": 3,
+          "default": 0.1,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterMeasureDutyCycleChannel",
+        "method": "MeasureDutyCycleChannel",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "GateSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "CounterMeasureDutyCycleChannel"
+      ]
+    },
+    {
+      "id": "extended_counter_read_totalize_channel",
+      "stepTypeName": "CounterReadTotalizeChannelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Read Totalize Channel",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterReadTotalizeChannel. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "ResetAfter",
+          "displayName": "Reset After",
+          "type": "bool",
+          "order": 3,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterReadTotalizeChannel",
+        "method": "ReadTotalizeChannel",
+        "returns": "uint",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "ResetAfter"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedCount"
+      },
+      "requiredOperations": [
+        "CounterReadTotalizeChannel"
+      ]
+    },
+    {
+      "id": "extended_counter_set_input_threshold",
+      "stepTypeName": "CounterSetInputThresholdStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Set Input Threshold",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation CounterSetInputThreshold. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Volts",
+          "displayName": "Volts",
+          "type": "double",
+          "order": 3,
+          "default": 0,
+          "unit": "V"
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterSetInputThreshold",
+        "method": "SetInputThreshold",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "Volts"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "CounterSetInputThreshold"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_frequency_range",
+      "stepTypeName": "SpectrumAnalyzerSetFrequencyRangeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Set Frequency Range",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerSetFrequencyRange. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "StartHz",
+          "displayName": "Start Hz",
+          "type": "double",
+          "order": 2,
+          "default": 0,
+          "unit": "Hz"
+        },
+        {
+          "name": "StopHz",
+          "displayName": "Stop Hz",
+          "type": "double",
+          "order": 3,
+          "default": 1000,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetFrequencyRange",
+        "method": "SetFrequencyRange",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "StartHz"
+          },
+          {
+            "parameter": "StopHz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetFrequencyRange"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_manual_point",
+      "stepTypeName": "SpectrumAnalyzerManualPointStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Manual Point",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerManualPoint. Availability and device limits depend on the commissioned factory and transport. For qualified HP 3585B, host selects the native manual point/range and explicitly configures tracking before acquisition.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Hz",
+          "displayName": "Hz",
+          "type": "double",
+          "order": 2,
+          "default": 1000,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerManualPoint",
+        "method": "ManualPoint",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Hz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerManualPoint"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_clear_trace",
+      "stepTypeName": "SpectrumAnalyzerClearTraceStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Clear Trace",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerClearTrace. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerClearTrace",
+        "method": "ClearTrace",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerClearTrace"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_clear_display",
+      "stepTypeName": "SpectrumAnalyzerClearDisplayStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Clear Display",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation SpectrumAnalyzerClearDisplay. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerClearDisplay",
+        "method": "ClearDisplay",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerClearDisplay"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_read_channel_position",
+      "stepTypeName": "OscilloscopeReadChannelPositionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Channel Position",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeReadChannelPosition. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeReadChannelPosition",
+        "method": "ReadChannelPosition",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Channel"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadChannelPosition"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_trigger_mode",
+      "stepTypeName": "OscilloscopeSetTriggerModeStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Trigger Mode",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetTriggerMode. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Mode",
+          "displayName": "Mode",
+          "type": "enum",
+          "order": 2,
+          "enumType": "TriggerMode",
+          "default": "Auto"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetTriggerMode",
+        "method": "SetTriggerMode",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Mode"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetTriggerMode"
+      ]
+    },
+    {
+      "id": "extended_digital_io_program_clock_frequency",
+      "stepTypeName": "DigitalIoProgramClockFrequencyStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "DigitalIo",
+      "instrumentType": "DigitalIoInstrument",
+      "accessor": "Io",
+      "displayName": "Digital Io Program Clock Frequency",
+      "displayGroups": [
+        "Instrument Components",
+        "Digital IO",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DigitalIoProgramClockFrequency. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Module",
+          "displayName": "Module",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Hz",
+          "displayName": "Hz",
+          "type": "double",
+          "order": 3,
+          "default": 1000,
+          "unit": "Hz"
+        },
+        {
+          "name": "MaximumError",
+          "displayName": "Maximum Error",
+          "type": "double",
+          "order": 4,
+          "default": 0,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "DigitalIoProgramClockFrequency",
+        "method": "ProgramClockFrequency",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Module"
+          },
+          {
+            "parameter": "Hz"
+          },
+          {
+            "parameter": "MaximumError"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DigitalIoProgramClockFrequency"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_set_trigger_holdoff",
+      "stepTypeName": "OscilloscopeSetTriggerHoldoffStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Trigger Holdoff",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeSetTriggerHoldoff. Availability and device limits depend on the commissioned factory and transport. Qualified TDS1002 holdoff and PeakDetect/sample ownership remain explicit; envelope intervals do not identify extrema times.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Seconds",
+          "type": "double",
+          "order": 2,
+          "default": 0.001,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetTriggerHoldoff",
+        "method": "SetTriggerHoldoff",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetTriggerHoldoff"
+      ]
+    },
+    {
+      "id": "extended_oscilloscope_read_trigger_holdoff",
+      "stepTypeName": "OscilloscopeReadTriggerHoldoffStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Trigger Holdoff",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation OscilloscopeReadTriggerHoldoff. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeReadTriggerHoldoff",
+        "method": "ReadTriggerHoldoff",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadTriggerHoldoff"
+      ]
+    },
+    {
+      "id": "extended_reset",
+      "stepTypeName": "ResetStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Common",
+      "instrumentType": "DeviceInstrument",
+      "accessor": "Device",
+      "displayName": "Reset",
+      "displayGroups": [
+        "Instrument Components",
+        "Recovery",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation Reset. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "Reset",
+        "method": "Reset",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "Reset"
+      ]
+    },
+    {
+      "id": "extended_shutdown",
+      "stepTypeName": "ShutdownStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Common",
+      "instrumentType": "DeviceInstrument",
+      "accessor": "Device",
+      "displayName": "Shutdown",
+      "displayGroups": [
+        "Instrument Components",
+        "Recovery",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation Shutdown. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "Shutdown",
+        "method": "Shutdown",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "Shutdown"
+      ]
+    },
+    {
+      "id": "extended_dmm_fetch_quantity",
+      "stepTypeName": "DmmFetchQuantityStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Fetch Quantity",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DmmFetch. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmFetch",
+        "method": "Fetch",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DmmFetch"
+      ]
+    },
+    {
+      "id": "extended_dmm_read_quantity",
+      "stepTypeName": "DmmReadQuantityStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Quantity",
+      "displayGroups": [
+        "Instrument Components",
+        "DMM",
+        "Typed Operations"
+      ],
+      "description": "Execute the selected driver operation DmmRead. Availability and device limits depend on the commissioned factory and transport.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmRead",
+        "method": "Read",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DmmRead"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_waveform",
+      "stepTypeName": "FunctionGeneratorSetWaveformStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Waveform",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Standalone SetWaveform action; does not perform the other mutations in a legacy composite.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Waveform",
+          "displayName": "Waveform",
+          "type": "enum",
+          "order": 2,
+          "enumType": "Waveform",
+          "default": "Sine"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetWaveform",
+        "method": "SetWaveform",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Waveform"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetWaveform"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_frequency",
+      "stepTypeName": "FunctionGeneratorSetFrequencyStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Frequency",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Standalone SetFrequency action; does not perform the other mutations in a legacy composite.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Hz",
+          "displayName": "Hz",
+          "type": "double",
+          "order": 2,
+          "default": 1000,
+          "unit": "Hz"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetFrequency",
+        "method": "SetFrequency",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Hz"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetFrequency"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_amplitude_vpp",
+      "stepTypeName": "FunctionGeneratorSetAmplitudeVppStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Amplitude Vpp",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Legacy Vpp amplitude action. Does not change amplitude unit or output enable. Prefer explicit ProgramAmplitude for selected units and observed programming tolerance.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Vpp",
+          "displayName": "Vpp",
+          "type": "double",
+          "order": 2,
+          "default": 1,
+          "unit": "V"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetAmplitude",
+        "method": "SetAmplitude",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Vpp"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetAmplitude"
+      ]
+    },
+    {
+      "id": "extended_function_generator_set_offset",
+      "stepTypeName": "FunctionGeneratorSetOffsetStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Set Offset",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Standalone SetOffset action; does not perform the other mutations in a legacy composite.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Volts",
+          "displayName": "Volts",
+          "type": "double",
+          "order": 2,
+          "default": 0,
+          "unit": "V"
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorSetOffset",
+        "method": "SetOffset",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Volts"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorSetOffset"
+      ]
+    },
+    {
+      "id": "extended_function_generator_output_enable",
+      "stepTypeName": "FunctionGeneratorOutputEnableStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "FunctionGenerator",
+      "instrumentType": "FunctionGeneratorInstrument",
+      "accessor": "Generator",
+      "displayName": "Function Generator Output Enable",
+      "displayGroups": [
+        "Instrument Components",
+        "FGen",
+        "Typed Operations"
+      ],
+      "description": "Standalone OutputEnable action; does not perform the other mutations in a legacy composite.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "StateEnabled",
+          "displayName": "StateEnabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "FunctionGeneratorOutputEnable",
+        "method": "OutputEnable",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "StateEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "FunctionGeneratorOutputEnable"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_marker_peak",
+      "stepTypeName": "SpectrumAnalyzerSetMarkerPeakStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Marker Peak",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Standalone MarkerPeak action; does not perform the other mutations in a legacy composite.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerMarkerPeak",
+        "method": "MarkerPeak",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerMarkerPeak"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_marker_x",
+      "stepTypeName": "SpectrumAnalyzerMarkerXStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer MarkerX",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Standalone MarkerX action; does not perform the other mutations in a legacy composite.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerMarkerX",
+        "method": "MarkerX",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerMarkerX"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_marker_y",
+      "stepTypeName": "SpectrumAnalyzerMarkerYStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer MarkerY",
+      "displayGroups": [
+        "Instrument Components",
+        "SpecAn",
+        "Typed Operations"
+      ],
+      "description": "Standalone MarkerY action; does not perform the other mutations in a legacy composite.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerMarkerY",
+        "method": "MarkerY",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerMarkerY"
+      ]
+    },
+    {
+      "id": "extended_counter_measure_frequency_quantity",
+      "stepTypeName": "CounterMeasureFrequencyQuantityStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Measure Frequency Quantity",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Typed staged frequency measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "CounterMeasureFrequency",
+        "method": "MeasureFrequency",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "CounterMeasureFrequency"
+      ]
+    },
+    {
+      "id": "extended_counter_measure_period_quantity",
+      "stepTypeName": "CounterMeasurePeriodQuantityStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Measure Period Quantity",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Typed staged period measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "CounterMeasurePeriod",
+        "method": "MeasurePeriod",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "CounterMeasurePeriod"
+      ]
     }
   ]
 }

@@ -1,9 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework Condition="'$(OpenTapTestFramework)' == ''">net8.0</TargetFramework>
+    <TargetFramework Condition="'$(OpenTapTestFramework)' != ''">$(OpenTapTestFramework)</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
@@ -23,4 +25,5 @@
     <ProjectReference Include="..\..\src\InstrumentComponents.OpenTap.Visa\InstrumentComponents.OpenTap.Visa.csproj" />
   </ItemGroup>
 
+  <ItemGroup><Compile Include="../../../validation/root-packages/visa-driver-sdk/dotnet/FakeGpib.cs" Link="Support/FakeGpib.cs" /></ItemGroup>
 </Project>
