@@ -36,7 +36,7 @@ var receipt=Environment.GetEnvironmentVariable("INSTRUMENT_COMPONENTS_CONSUMER_R
 if(receipt is not null)File.WriteAllText(receipt,System.Text.Json.JsonSerializer.Serialize(new {
  actualRuntime=Environment.Version.ToString(),os=System.Runtime.InteropServices.RuntimeInformation.OSDescription,
  architecture=System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),openTapAssembly=actualTap.ToString(),
- stepCount=OpenTapCatalog.StepTypes().Count,
+ stepCount=typeof(DeviceInstrument).Assembly.GetTypes().Count(t=>typeof(TestStep).IsAssignableFrom(t)&&!t.IsAbstract),
  loadedAssemblies=AppDomain.CurrentDomain.GetAssemblies().Where(a=>!a.IsDynamic&&File.Exists(a.Location)).OrderBy(a=>a.FullName).Select(a=>new { identity=a.FullName,sha256=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(a.Location))).ToLowerInvariant() }).ToArray()
 }));
 
