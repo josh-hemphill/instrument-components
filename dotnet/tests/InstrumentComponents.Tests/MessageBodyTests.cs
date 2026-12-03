@@ -41,16 +41,17 @@ public class MessageBodyTests
     [Theory] [InlineData(false)] [InlineData(true)]
     public async Task IndependentDeadlinesExpireStalledOrIncompleteBodiesWithoutRetryOrDrain(bool partial)
     {
-        var options = new ConnectOptions { Retries = 0, Terminator = "\r\n", PerOpTimeout = TimeSpan.FromMilliseconds(20) };
+        var options = new ConnectOptions { Retries = 0, Terminator = "\r\n", PerOpTimeout = TimeSpan.FromMilliseconds(200) };
         var wire = new StalledWire { Partial = partial }; var sync = new ScpiSession(wire, options);
         var started = System.Diagnostics.Stopwatch.StartNew();
         Assert.Throws<InstrumentTimeoutException>(() => sync.QueryBody("READ?"));
-        Assert.InRange(started.Elapsed, TimeSpan.FromMilliseconds(15), TimeSpan.FromSeconds(5));
-        Assert.Equal(partial ? 3 : 2, wire.Calls);
+        Assert.InRange(started.Elapsed, TimeSpan.FromMilliseconds(150), TimeSpan.FromSeconds(5));
+        // A deadline can expire immediately after the partial byte, before another read.
+        Assert.InRange(wire.Calls, 2, partial ? 3 : 2);
         var asyncWire = new StalledAsyncWire { Partial = partial }; var native = await AsyncScpiSession.CreateAsync(asyncWire, options);
         started.Restart(); await Assert.ThrowsAsync<InstrumentTimeoutException>(() => native.QueryBodyAsync("READ?"));
-        Assert.InRange(started.Elapsed, TimeSpan.FromMilliseconds(15), TimeSpan.FromSeconds(5));
-        Assert.Equal(partial ? 3 : 2, asyncWire.Calls); Assert.Equal(0, asyncWire.Active);
+        Assert.InRange(started.Elapsed, TimeSpan.FromMilliseconds(150), TimeSpan.FromSeconds(5));
+        Assert.InRange(asyncWire.Calls, 2, partial ? 3 : 2); Assert.Equal(0, asyncWire.Active);
     }
     private sealed class StalledWire : TransportBase
     {

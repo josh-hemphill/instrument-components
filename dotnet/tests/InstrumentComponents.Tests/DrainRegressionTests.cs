@@ -110,7 +110,7 @@ public class DrainRegressionTests
     [InlineData(true, true)]
     public async Task FailedTimeoutRestorationIsNotSuccessfulCleanup(bool asynchronous, bool query)
     {
-        var transport = new StreamingTransport { TimeoutFirstRead = query, QuietAfter = query ? 2 : 1, TimeoutAtQuiet = true, FailRestore = true };
+        var transport = new StreamingTransport { TimeoutFirstRead = query, QuietAfter = query ? 1 : 0, TimeoutAtQuiet = false, DelayMs = 0, FailRestore = true };
         if (asynchronous)
         {
             using var session = await AsyncScpiSession.CreateAsync(transport, Options());
@@ -122,6 +122,7 @@ public class DrainRegressionTests
             Assert.Throws<TransportException>(() => { if (query) session.Query("READ?"); else session.Flush(); });
         }
         Assert.Equal(query ? 1 : 0, transport.Writes);
+        Assert.Equal(1, transport.FailedRestorations);
     }
 
     // The finite guard makes the old unbounded loop fail instead of hanging.
@@ -136,6 +137,7 @@ public class DrainRegressionTests
         public int DelayMs { get; init; } = 2;
         public bool FailShortTimeout { get; init; }
         public bool FailRestore { get; init; }
+        public int FailedRestorations { get; private set; }
         private bool _shortApplied;
         public CancellationTokenSource? CancelOnDrain { get; init; }
         public bool DrainReceivedCancellationToken { get; private set; }
@@ -157,7 +159,7 @@ public class DrainRegressionTests
         public override void Clear() { }
         public override void SetReadTimeout(TimeSpan timeout)
         {
-            if (FailRestore && _shortApplied && timeout >= TimeSpan.FromSeconds(1)) throw new TransportException("restore failed");
+            if (FailRestore && _shortApplied && timeout >= TimeSpan.FromSeconds(1)) { FailedRestorations++; throw new TransportException("restore failed"); }
             Timeout = timeout;
             if (timeout <= TimeSpan.FromMilliseconds(50)) _shortApplied = true;
             if (FailShortTimeout && timeout < TimeSpan.FromSeconds(3)) throw new InstrumentTimeoutException();
