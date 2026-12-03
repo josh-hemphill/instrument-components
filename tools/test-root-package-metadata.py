@@ -19,7 +19,7 @@ class MetadataTests(unittest.TestCase):
                 project=root/'dotnet/src'/name/(name+'.csproj');project.parent.mkdir(parents=True,exist_ok=True)
                 for attribute in ['Include','Update']:
                     project.write_text('<Project><PropertyGroup><PackageReadmeFile>README.md</PackageReadmeFile></PropertyGroup><ItemGroup><None '+attribute+'="'+include.replace('/','\\')+'" Pack="true" PackagePath="\\"/></ItemGroup></Project>')
-                    self.assertEqual(MODULE['package_readme_source'](root,name),expected)
+                    self.assertEqual(MODULE['package_readme_source'](root,name),expected.resolve())
             project.write_text('<Project><PackageReadmeFile>README.md</PackageReadmeFile></Project>')
             with self.assertRaises(ValueError):MODULE['package_readme_source'](root,name)
     def test_readme_refuses_ambiguous_or_outside_payload_paths(self):
