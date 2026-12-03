@@ -1,0 +1,389 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  InstrumentComponents.Abstractions -> /workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.Abstractions/release/InstrumentComponents.Abstractions.dll
+  InstrumentComponents.Runtime -> /workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.Runtime/release/InstrumentComponents.Runtime.dll
+  InstrumentComponents.Scpi -> /workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.Scpi/release/InstrumentComponents.Scpi.dll
+  InstrumentComponents -> /workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents/release/InstrumentComponents.dll
+  InstrumentComponents.OpenTap -> /workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap/release/InstrumentComponents.OpenTap.dll
+  InstrumentComponents.OpenTap.Tests -> /workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll
+Test run for /workspace/scratch/opentap-guidance-2026-12-02/repo/target/implementation-r1/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.31)
+[xUnit.net 00:00:00.06]   Discovering: InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.13]   Discovered:  InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.13]   Starting:    InstrumentComponents.OpenTap.Tests
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: True, expectedUnit: "Ohm") [375 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: False, expectedUnit: "A") [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.DriverReportedOverloadFailsScalarAndSampleVerdictsWithoutMagnitudeHeuristics [11 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 1.25, high: 1.25, expected: Pass) [19 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 2, high: 3, expected: Fail) [9 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScopeTraceAndSampleLoopPublishActualOwnedValues [12 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.TemperatureAndConfiguredReadsKeepUnknownPhysicalUnits [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.EveryShippedStepExecutesThroughOpaqueCapabilitiesAndPublishesItsShape [527 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestMethodsExistOnTypedInstrumentViews [32 ms]
+PASS extended-opentap:DmmMeasureResistanceStep:loaded:sync
+PASS extended-opentap:DcPowerSupplyChannelCountStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:loaded:sync
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:loaded:sync
+PASS extended-opentap:ClearStatusStep:loaded:sync
+PASS extended-opentap:DeviceClearStep:loaded:sync
+PASS extended-opentap:AbortStep:loaded:sync
+PASS extended-opentap:AbortAndResetStep:loaded:sync
+PASS extended-opentap:ResetStep:loaded:sync
+PASS extended-opentap:ShutdownStep:loaded:sync
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:loaded:sync
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:loaded:sync
+PASS extended-opentap:DmmArmImmediateStep:loaded:sync
+PASS extended-opentap:DmmReadNplcStep:loaded:sync
+PASS extended-opentap:DmmReadAcBandwidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:loaded:sync
+PASS extended-opentap:CounterConfigureInputStep:loaded:sync
+PASS extended-opentap:CounterMeasureTimeIntervalStep:loaded:sync
+PASS extended-opentap:SwitchCloseChannelsStep:loaded:sync
+PASS extended-opentap:SwitchOpenChannelsStep:loaded:sync
+PASS extended-opentap:SwitchChannelsAreClosedStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockLevelStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockLevelStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockEnabledStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockEnabledStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetAverageCountStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:loaded:sync
+PASS extended-opentap:OscilloscopeAutosetStep:loaded:sync
+PASS extended-opentap:OscilloscopeWaitSingleStep:loaded:sync
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:loaded:sync
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasurePeriodChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:loaded:sync
+PASS extended-opentap:CounterReadTotalizeChannelStep:loaded:sync
+PASS extended-opentap:CounterSetInputThresholdStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:loaded:sync
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:loaded:sync
+PASS extended-opentap:DmmFetchQuantityStep:loaded:sync
+PASS extended-opentap:DmmReadQuantityStep:loaded:sync
+PASS extended-opentap:DmmMeasureResistanceStep:direct:sync
+PASS extended-opentap:DcPowerSupplyChannelCountStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:direct:sync
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:direct:sync
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:direct:sync
+PASS extended-opentap:ClearStatusStep:direct:sync
+PASS extended-opentap:DeviceClearStep:direct:sync
+PASS extended-opentap:AbortStep:direct:sync
+PASS extended-opentap:AbortAndResetStep:direct:sync
+PASS extended-opentap:ResetStep:direct:sync
+PASS extended-opentap:ShutdownStep:direct:sync
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:direct:sync
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:direct:sync
+PASS extended-opentap:DmmArmImmediateStep:direct:sync
+PASS extended-opentap:DmmReadNplcStep:direct:sync
+PASS extended-opentap:DmmReadAcBandwidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:direct:sync
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:direct:sync
+PASS extended-opentap:CounterConfigureInputStep:direct:sync
+PASS extended-opentap:CounterMeasureTimeIntervalStep:direct:sync
+PASS extended-opentap:SwitchCloseChannelsStep:direct:sync
+PASS extended-opentap:SwitchOpenChannelsStep:direct:sync
+PASS extended-opentap:SwitchChannelsAreClosedStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockLevelStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockLevelStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockEnabledStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockEnabledStep:direct:sync
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:direct:sync
+PASS extended-opentap:OscilloscopeSetAverageCountStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:direct:sync
+PASS extended-opentap:OscilloscopeAutosetStep:direct:sync
+PASS extended-opentap:OscilloscopeWaitSingleStep:direct:sync
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:direct:sync
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:direct:sync
+PASS extended-opentap:CounterMeasurePeriodChannelStep:direct:sync
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:direct:sync
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:direct:sync
+PASS extended-opentap:CounterReadTotalizeChannelStep:direct:sync
+PASS extended-opentap:CounterSetInputThresholdStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:direct:sync
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:direct:sync
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:direct:sync
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:direct:sync
+PASS extended-opentap:DmmFetchQuantityStep:direct:sync
+PASS extended-opentap:DmmReadQuantityStep:direct:sync
+PASS extended-opentap:DmmMeasureResistanceStep:loaded:native
+PASS extended-opentap:DcPowerSupplyChannelCountStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:loaded:native
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:loaded:native
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:loaded:native
+PASS extended-opentap:ClearStatusStep:loaded:native
+PASS extended-opentap:DeviceClearStep:loaded:native
+PASS extended-opentap:AbortStep:loaded:native
+PASS extended-opentap:AbortAndResetStep:loaded:native
+PASS extended-opentap:ResetStep:loaded:native
+PASS extended-opentap:ShutdownStep:loaded:native
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:loaded:native
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:loaded:native
+PASS extended-opentap:DmmArmImmediateStep:loaded:native
+PASS extended-opentap:DmmReadNplcStep:loaded:native
+PASS extended-opentap:DmmReadAcBandwidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:loaded:native
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:loaded:native
+PASS extended-opentap:CounterConfigureInputStep:loaded:native
+PASS extended-opentap:CounterMeasureTimeIntervalStep:loaded:native
+PASS extended-opentap:SwitchCloseChannelsStep:loaded:native
+PASS extended-opentap:SwitchOpenChannelsStep:loaded:native
+PASS extended-opentap:SwitchChannelsAreClosedStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockLevelStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockLevelStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockEnabledStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockEnabledStep:loaded:native
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:loaded:native
+PASS extended-opentap:OscilloscopeSetAverageCountStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:loaded:native
+PASS extended-opentap:OscilloscopeAutosetStep:loaded:native
+PASS extended-opentap:OscilloscopeWaitSingleStep:loaded:native
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:loaded:native
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:loaded:native
+PASS extended-opentap:CounterMeasurePeriodChannelStep:loaded:native
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:loaded:native
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:loaded:native
+PASS extended-opentap:CounterReadTotalizeChannelStep:loaded:native
+PASS extended-opentap:CounterSetInputThresholdStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:loaded:native
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:loaded:native
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:loaded:native
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:loaded:native
+PASS extended-opentap:DmmFetchQuantityStep:loaded:native
+PASS extended-opentap:DmmReadQuantityStep:loaded:native
+PASS extended-opentap:DmmMeasureResistanceStep:direct:native
+PASS extended-opentap:DcPowerSupplyChannelCountStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:direct:native
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:direct:native
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:direct:native
+PASS extended-opentap:ClearStatusStep:direct:native
+PASS extended-opentap:DeviceClearStep:direct:native
+PASS extended-opentap:AbortStep:direct:native
+PASS extended-opentap:AbortAndResetStep:direct:native
+PASS extended-opentap:ResetStep:direct:native
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestCoversEveryShippedStepExactlyOnce [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestDisplayAndParametersMatchStepMetadata [29 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: False) [715 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: False) [276 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: True) [468 ms]
+PASS extended-opentap:ShutdownStep:direct:native
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:direct:native
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:direct:native
+PASS extended-opentap:DmmArmImmediateStep:direct:native
+PASS extended-opentap:DmmReadNplcStep:direct:native
+PASS extended-opentap:DmmReadAcBandwidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:direct:native
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:direct:native
+PASS extended-opentap:CounterConfigureInputStep:direct:native
+PASS extended-opentap:CounterMeasureTimeIntervalStep:direct:native
+PASS extended-opentap:SwitchCloseChannelsStep:direct:native
+PASS extended-opentap:SwitchOpenChannelsStep:direct:native
+PASS extended-opentap:SwitchChannelsAreClosedStep:direct:native
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:direct:native
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:direct:native
+PASS extended-opentap:DigitalIoSetClockLevelStep:direct:native
+PASS extended-opentap:DigitalIoReadClockLevelStep:direct:native
+PASS extended-opentap:DigitalIoSetClockEnabledStep:direct:native
+PASS extended-opentap:DigitalIoReadClockEnabledStep:direct:native
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:direct:native
+PASS extended-opentap:OscilloscopeSetAverageCountStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:direct:native
+PASS extended-opentap:OscilloscopeAutosetStep:direct:native
+PASS extended-opentap:OscilloscopeWaitSingleStep:direct:native
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:direct:native
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:direct:native
+PASS extended-opentap:CounterMeasurePeriodChannelStep:direct:native
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:direct:native
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:direct:native
+PASS extended-opentap:CounterReadTotalizeChannelStep:direct:native
+PASS extended-opentap:CounterSetInputThresholdStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:direct:native
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:direct:native
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:direct:native
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:direct:native
+PASS extended-opentap:DmmFetchQuantityStep:direct:native
+PASS extended-opentap:DmmReadQuantityStep:direct:native
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: True) [256 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.IndependentCasesJoinEveryAddedStepAndEverySdkOperationIsCovered [16 ms]
+  Passed InstrumentComponents.OpenTap.Tests.NativeBoardQueueTests.TapAbortCancelsTheRealPhysicalBoardQueueBeforeAnySecondEndpointTraffic [69 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.SafeShutdownCallsActionThenSeparateResetAndAbortsResetOnActionFailure [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ProviderReceivesSelectionAndClampedTimeoutAndFailedOpenCanRetry [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ClassViewsShareOneOpaqueHandleWithoutIdentityProbe [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ExactCapabilitiesAreCheckedAndNeverInferredFromPrimaryKind [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.FailedOpenCleansOwnedHandleAndPreservesCleanupFailure [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackageXmlBundlesPluginAndCoreWithoutVisa [< 1 ms]
+{"actualRuntime":"8.0.31","framework":".NET 8.0.31","architecture":"X64","os":"Debian GNU/Linux 13 (trixie)","openTapAssembly":"9.32.2.0","pluginAssembly":"0.4.0.0","stepCount":161,"hardwareValidated":false,"nativeAotClaim":false}
+  Passed InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackSourcesDoNotReferenceIviVisa [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.PackShipsTwelveInstrumentsAndCatalogedSteps [16 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.PhaseIResultTablesMatchGoldenCatalog [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.StepTypesMatchGoldenCatalog [72 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.InstrumentTypesMatchGoldenCatalog [8 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.AllLegacyPublicTypesSettingsDefaultsAndPhaseIContractsAreUnchanged [34 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OpenTapRuntimeReceiptTests.ActualRuntimeAndArchitectureMatchTheRequestedCiCell [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepWithDispatchedFailurePublishesNoSuccessfulResult [355 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: False) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: True) [8 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.NativePlanCancellationWhileQueuedOnTheHandleDispatchesNoSecondRequest [9 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LogicalRangesAndHostPreviewRemainPassiveFrozenAndDistinctFromWireAddresses [15 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepRefusesMissingCapabilityBeforeDispatch [237 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: False) [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: True) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1-4294967295") [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "3-1") [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1,,2") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1-1025") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1;*RST") [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1-2-3") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1,1") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "4294967296") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "0") [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "") [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "s911") [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.SynchronousAbortWithholdsTheResultAndWaitsForTheUnpreemptibleCall [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.MalformedNonfiniteOversizedOrWrongUnitRepliesPublishNoPartialTables [29 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FiniteOverloadIsMachineReadableAndFailsTheTypedQuantityStep [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 2) [8 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 0) [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 1) [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.FormattedNameIncludesAssignedInstrument [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepErrorsWhenInstrumentIsMissing [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.SampleCountAndLimitRulesSurfaceInTheEditor [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepBindsInstrumentAtDisplayOrderOne [1 ms]
+[xUnit.net 00:00:04.80]   Finished:    InstrumentComponents.OpenTap.Tests
+  Passed InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.AllEightInstrumentsRoundTripWithoutBroker [18 ms]
+  Passed InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.TestPlanRoundTripsEveryStepBoundToTypedInstruments [77 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: False) [333 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: True) [451 ms]
+Results File: /workspace/scratch/opentap-guidance-2026-12-02/evidence/results-r5/opentap-r5.trx
+
+Test Run Successful.
+Total tests: 63
+     Passed: 63
+ Total time: 5.2087 Seconds

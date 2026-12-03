@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<InstrumentSettings type="OpenTap.InstrumentSettings">
+  <DmmInstrument type="emb:InstrumentComponents.OpenTap.DmmInstrument" Source="">
+    <VisaAddress>opaque://legacy-dmm</VisaAddress>
+    <IoTimeoutMilliseconds>5000</IoTimeoutMilliseconds>
+    <DriverId></DriverId>
+    <Name>Baseline DMM</Name>
+    <IdentityFields.Manufacturer></IdentityFields.Manufacturer>
+    <IdentityFields.Model></IdentityFields.Model>
+    <IdentityFields.Serial></IdentityFields.Serial>
+    <IdentityFields.Firmware></IdentityFields.Firmware>
+  </DmmInstrument>
+  <FunctionGeneratorInstrument type="emb:InstrumentComponents.OpenTap.FunctionGeneratorInstrument" Source="">
+    <VisaAddress>opaque://legacy-fgen</VisaAddress>
+    <IoTimeoutMilliseconds>5000</IoTimeoutMilliseconds>
+    <DriverId></DriverId>
+    <Name>Baseline FGen</Name>
+    <IdentityFields.Manufacturer></IdentityFields.Manufacturer>
+    <IdentityFields.Model></IdentityFields.Model>
+    <IdentityFields.Serial></IdentityFields.Serial>
+    <IdentityFields.Firmware></IdentityFields.Firmware>
+  </FunctionGeneratorInstrument>
+  <Package.Dependencies>
+    <Package Name="OpenTAP" Version="^9.32.2+e74c0d2d" />
+  </Package.Dependencies>
+</InstrumentSettings>

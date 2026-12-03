@@ -377,6 +377,69 @@
       }
     ]
   },
+  "GenericDeviceInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.GenericDeviceInstrument",
+    "displayName": "Device",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Common capabilities of an explicitly selected device, including identity-only registrations.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Device"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
   "OscilloscopeInstrument": {
     "fullName": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
     "displayName": "Oscilloscope",

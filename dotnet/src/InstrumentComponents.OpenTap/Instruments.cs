@@ -89,3 +89,10 @@ public sealed class DigitalIoInstrument : DeviceInstrument
     protected override string PrimaryKind => "DigitalIo";
     public DigitalIo Io => AsDigitalIo();
 }
+
+[Display("Device", Groups: ["Instrument Components"], Description: "Common capabilities of an explicitly selected device, including identity-only registrations.")]
+public sealed class GenericDeviceInstrument : DeviceInstrument
+{
+    public GenericDeviceInstrument() => Name = "Device";
+    protected override string PrimaryKind => "Common";
+}

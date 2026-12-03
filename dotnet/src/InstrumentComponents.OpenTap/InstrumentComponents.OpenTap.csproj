@@ -2,6 +2,7 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <OpenTapSdkVersion Condition="'$(OpenTapSdkVersion)' == ''">9.32.2</OpenTapSdkVersion>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -24,12 +25,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="OpenTAP" Version="9.32.2" />
+    <PackageReference Include="OpenTAP" Version="$(OpenTapSdkVersion)" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\InstrumentComponents\InstrumentComponents.csproj" />
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Update="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <Import Project="../../DriverSdk.Package.targets" />

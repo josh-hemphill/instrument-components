@@ -1,0 +1,60 @@
+name: OpenTAP guidance
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plugin:
+    name: Plugin ${{ matrix.os }} / net${{ matrix.runtime }} / TAP ${{ matrix.tap }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        runtime: ['8', '10']
+        tap: ['9.32.2', '9.35.0']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate and reproduce step source
+        shell: bash
+        run: |
+          node tools/validate-opentap-operations.ts
+          python tools/test-opentap-guidance-manifest.py
+          node tools/gen-opentap-steps.ts
+          git diff --exit-code -- dotnet/src/InstrumentComponents.OpenTap/Steps/Generated
+      - name: Actual plugin and companion runtime execution
+        shell: pwsh
+        env:
+          INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR: ${{ matrix.runtime }}
+        run: |
+          $proof = "${{ runner.temp }}/opentap-guidance"
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          $env:INSTRUMENT_COMPONENTS_RUNTIME_RECEIPT = "$proof/runtime.json"
+          foreach ($part in @('OpenTap', 'OpenTap.Visa')) {
+            dotnet test "dotnet/tests/InstrumentComponents.$part.Tests/InstrumentComponents.$part.Tests.csproj" -c Release --artifacts-path "$PWD/target/opentap-guidance-build" -p:OpenTapTestFramework=net${{ matrix.runtime }}.0 -p:OpenTapSdkVersion=${{ matrix.tap }} --logger "trx;LogFileName=$part.trx" --results-directory "$proof/results" 2>&1 | Tee-Object -FilePath "$proof/$part.log"
+            if ($LASTEXITCODE -ne 0) { throw "$part tests failed" }
+          }
+          python tools/record-opentap-guidance-proof.py --output "$proof" --framework net${{ matrix.runtime }}.0 --opentap-sdk ${{ matrix.tap }} --candidate "${{ github.event.pull_request.head.sha || github.sha }}"
+          if ($LASTEXITCODE -ne 0) { throw "Proof receipt failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: opentap-guidance-${{ matrix.os }}-net${{ matrix.runtime }}-tap${{ matrix.tap }}
+          path: ${{ runner.temp }}/opentap-guidance

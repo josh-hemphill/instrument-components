@@ -1,0 +1,758 @@
+{
+  "CounterInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.CounterInstrument",
+    "displayName": "Counter",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered counter device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "DataAcquisitionInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.DataAcquisitionInstrument",
+    "displayName": "Data Acquisition",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered channel-aware acquisition capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Data Acquisition"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "DcPowerSupplyInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.DcPowerSupplyInstrument",
+    "displayName": "DC Power Supply",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered dc power supply device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "DC Power Supply"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "DigitalIoInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.DigitalIoInstrument",
+    "displayName": "Digital IO",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered byte input and output capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Digital IO"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "DmmInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.DmmInstrument",
+    "displayName": "DMM",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered dmm device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "DMM"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "FunctionGeneratorInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.FunctionGeneratorInstrument",
+    "displayName": "Function Generator",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered function generator device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Function Generator"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "OscilloscopeInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+    "displayName": "Oscilloscope",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered oscilloscope device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "PowerMeterInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.PowerMeterInstrument",
+    "displayName": "Power Meter",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered power meter device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Power Meter"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "RfReceiverInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.RfReceiverInstrument",
+    "displayName": "RF Receiver",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered absolute RF measurement capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "RF Receiver"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "RfSignalGeneratorInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.RfSignalGeneratorInstrument",
+    "displayName": "RF Signal Generator",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered RF source capabilities; output enable is explicit.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "RF Signal Generator"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "SpectrumAnalyzerInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+    "displayName": "Spectrum Analyzer",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered spectrum analyzer device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  },
+  "SwitchInstrument": {
+    "fullName": "InstrumentComponents.OpenTap.SwitchInstrument",
+    "displayName": "Switch",
+    "groups": [
+      "Instrument Components"
+    ],
+    "description": "Registered switch device capabilities.",
+    "settings": [
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Name",
+        "order": -3,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Switch"
+      },
+      {
+        "name": "VisaAddress",
+        "type": "System.String",
+        "displayName": "Resource Address",
+        "order": 1,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IoTimeoutMilliseconds",
+        "type": "System.Int32",
+        "displayName": "IO Timeout (ms)",
+        "order": 2,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": "5000"
+      },
+      {
+        "name": "DriverId",
+        "type": "System.String",
+        "displayName": "Driver ID",
+        "order": 3,
+        "group": [
+          "Communication"
+        ],
+        "defaultValue": ""
+      },
+      {
+        "name": "IdentityFields",
+        "type": "InstrumentComponents.OpenTap.DeviceIdentityFields",
+        "displayName": "Identity",
+        "order": 10,
+        "group": [],
+        "defaultValue": {
+          "manufacturer": "",
+          "model": "",
+          "serial": "",
+          "firmware": ""
+        }
+      }
+    ]
+  }
+}

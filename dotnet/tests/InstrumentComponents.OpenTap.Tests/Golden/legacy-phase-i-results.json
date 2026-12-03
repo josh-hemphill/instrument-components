@@ -1,0 +1,28 @@
+{
+  "sample": {
+    "table": "Sample",
+    "columns": [
+      "Channel",
+      "Index",
+      "Value",
+      "Unit"
+    ]
+  },
+  "scalar": {
+    "table": "Scalar",
+    "columns": [
+      "Name",
+      "Value",
+      "Unit",
+      "LimitLow",
+      "LimitHigh"
+    ]
+  },
+  "identity": {
+    "table": "Identity",
+    "columns": [
+      "Idn",
+      "DutSerial"
+    ]
+  }
+}

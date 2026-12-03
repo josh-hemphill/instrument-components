@@ -123,6 +123,23 @@ jobs:
           packages=(dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0/*.TapPackage)
           test "${#packages[@]}" -eq 1
           python tools/validate-opentap-release.py --package "${packages[0]}" --runtime dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0 --output "$PROOF_OUTPUT" --framework "net${{ matrix.sdk }}"
+      - name: Installed candidate with consuming application's OpenTAP 9.35 host
+        if: matrix.sdk == '10.0'
+        env:
+          PROOF_OUTPUT: ${{ runner.temp }}/opentap-installed-10.0-host935
+        run: |
+          packages=(dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0/*.TapPackage)
+          test "${#packages[@]}" -eq 1
+          python tools/validate-opentap-release.py --package "${packages[0]}" --runtime dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0 --output "$PROOF_OUTPUT" --framework net10.0 --host-opentap-version 9.35.0
+      - uses: actions/upload-artifact@v4
+        if: matrix.sdk == '10.0' && always()
+        with:
+          name: opentap-installed-10.0-host935
+          path: |
+            ${{ runner.temp }}/opentap-installed-10.0-host935/*.json
+            ${{ runner.temp }}/opentap-installed-10.0-host935/*.log
+            ${{ runner.temp }}/opentap-installed-10.0-host935/*.TapPackage
+            ${{ runner.temp }}/opentap-installed-10.0-host935/dependencies
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -130,6 +147,8 @@ jobs:
           path: |
             ${{ runner.temp }}/opentap-installed-${{ matrix.sdk }}/*.json
             ${{ runner.temp }}/opentap-installed-${{ matrix.sdk }}/*.log
+            ${{ runner.temp }}/opentap-installed-${{ matrix.sdk }}/*.TapPackage
+            ${{ runner.temp }}/opentap-installed-${{ matrix.sdk }}/dependencies
       - name: Install smoke
         working-directory: dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0
         run: |

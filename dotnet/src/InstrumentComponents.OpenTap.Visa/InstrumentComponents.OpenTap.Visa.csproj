@@ -24,7 +24,7 @@
   <ItemGroup>
     <ProjectReference Include="..\InstrumentComponents.OpenTap\InstrumentComponents.OpenTap.csproj" />
     <ProjectReference Include="..\InstrumentComponents.Visa\InstrumentComponents.Visa.csproj" />
-    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="../InstrumentComponents.OpenTap/README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 
   <Import Project="../../DriverSdk.Package.targets" />

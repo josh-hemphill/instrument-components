@@ -31,10 +31,10 @@ const KINDS = new Set([
 
 const IMPLEMENTATIONS = new Set(["handwritten", "generated"]);
 const OPERATION_KINDS = new Set(["invoke", "composite", "utility"]);
-const PARAM_TYPES = new Set(["string", "int", "uint", "double", "bool", "nullableDouble", "enum"]);
+const PARAM_TYPES = new Set(["string", "int", "uint", "double", "bool", "nullableDouble", "enum", "channelSelection"]);
 const RESERVED_PARAMETER_NAMES = new Set(["Enabled", "Name", "Id", "Verdict", "Instrument"]);
-const RETURN_TYPES = new Set(["void", "double", "bool", "trace", "uint"]);
-const PUBLISH_MODES = new Set(["none", "identity", "sample", "scalar", "sampleAndScalar", "multiScalar"]);
+const RETURN_TYPES = new Set(["void", "double", "bool", "trace", "uint", "quantity", "amplitude", "calibratedWaveform", "spectrumTrace"]);
+const PUBLISH_MODES = new Set(["none", "identity", "sample", "scalar", "sampleAndScalar", "multiScalar", "typedQuantity", "typedBoolean", "typedCount", "typedAmplitude", "typedWaveform", "typedSpectrum"]);
 const CAPABILITIES = new Set(["base", "extension"]);
 
 const OPERATION_KEYS = new Set([
@@ -54,6 +54,7 @@ const OPERATION_KEYS = new Set([
   "invoke",
   "composite",
   "publish",
+  "requiredOperations",
 ]);
 
 function requireString(value: unknown, label: string): string {
@@ -88,7 +89,7 @@ function assertInvoke(raw: Record<string, unknown>, label: string, operationIds:
   if (raw.operationId != null) {
     const key = requireString(raw.operationId, `${label}.operationId`);
     const operation=sdkCatalogue.operations.find((o:{id:string})=>o.id===key);
-    if(operation && raw.method!==key.slice(operation.kind.length))throw new Error(`${label}.method disagrees with operationId`);
+    if(operation && raw.method!==(operation.kind==="Common"?key:key.slice(operation.kind.length)))throw new Error(`${label}.method disagrees with operationId`);
     if (!operationIds.has(key)) {
       throw new Error(`${label}.operationId ${JSON.stringify(key)} is missing from spec/driver-operations.json`);
     }
@@ -146,6 +147,7 @@ function validateOperation(
   const since = requireString(raw.since, `${label}.since`);
   if (!VERSION_PATTERN.test(since)) throw new Error(`${label}.since is invalid`);
 
+  if(!Array.isArray(raw.requiredOperations) || raw.requiredOperations.length===0 || new Set(raw.requiredOperations).size!==raw.requiredOperations.length || raw.requiredOperations.some(id=>!sdkCatalogue.operations.some((o:{id:string})=>o.id===id)))throw new Error(`${label}: explicit valid requiredOperations are mandatory`);
   const operationIds = operationIdsFor(instrumentKind, contracts);
   if (kind === "invoke") {
     requireString(raw.accessor, `${label}.accessor`);
@@ -167,6 +169,9 @@ function validateOperation(
   } else if (raw.invoke != null || raw.composite != null || raw.accessor != null) {
     throw new Error(`${label}: utility operations cannot set invoke, composite, or accessor`);
   }
+
+  const dispatches=kind === "utility" ? (id === "identity_query" ? ["QueryIdentity"] : id === "safe_shutdown" ? ["Shutdown","Reset"] : null) : kind === "invoke" ? [(raw.invoke as Record<string,unknown>).operationId] : (raw.composite as Record<string,unknown>[]).map(i=>i.operationId);
+  if(dispatches === null || JSON.stringify([...new Set(dispatches)].sort()) !== JSON.stringify([...(raw.requiredOperations as string[])].sort()))throw new Error(`${label}: requiredOperations disagrees with actual dispatch`);
 
   if (raw.parameters != null) {
     if (!Array.isArray(raw.parameters)) throw new Error(`${label}.parameters must be an array`);

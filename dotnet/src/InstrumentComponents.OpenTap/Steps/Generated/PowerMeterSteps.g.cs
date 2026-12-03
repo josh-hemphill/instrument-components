@@ -8,7 +8,7 @@ namespace InstrumentComponents.OpenTap;
 public sealed class PowerMeterConfigureMeasurementStep : InstrumentBoundStep<PowerMeterInstrument>
 {
     [Display("Unit", Order: 2)]
-    public PowerUnit Unit { get; set; } = PowerUnit.Dbm;
+    public PowerUnit Unit { get; set; } = global::InstrumentComponents.Drivers.Catalog.PowerUnit.Dbm;
 
     [Display("Auto range", Order: 3)]
     public bool AutoRange { get; set; } = true;
@@ -26,6 +26,7 @@ public sealed class PowerMeterConfigureMeasurementStep : InstrumentBoundStep<Pow
 
     public PowerMeterConfigureMeasurementStep()
     {
+        Rules.Add(() => Enum.IsDefined(Unit), "Select a defined Unit.", nameof(Unit));
         Rules.Add(() => CorrectionFreqHz is null || double.IsFinite(CorrectionFreqHz.Value), "Correction frequency must be finite when set.", nameof(CorrectionFreqHz));
         Rules.Add(() => OffsetDb is null || double.IsFinite(OffsetDb.Value), "Offset must be finite when set.", nameof(OffsetDb));
         Rules.Add(() => CorrectionFreqHz is null || (CorrectionFreqHz.Value > 0), "Correction frequency violates the operation's positive constraint.", nameof(CorrectionFreqHz));

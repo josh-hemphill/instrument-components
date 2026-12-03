@@ -1,6 +1,6 @@
 # OpenTAP integration
 
-The OpenTAP pack supplies eight resource types and 74 generated operation steps. Resources derive from `DeviceInstrument` and use protocol-neutral handles. The host either calls `AttachDevice(handle, ownsHandle: false)` before Open or sets the session-local `OpenTapDevices.Provider` to an explicitly composed provider. The provider owns handles it opens. Resource Close disposes only owned handles.
+The OpenTAP pack supplies 13 resource types and 171 typed steps covering all 161 current SDK operation IDs. Resources derive from `DeviceInstrument` and use protocol-neutral handles. The host either calls `AttachDevice(handle, ownsHandle: false)` before Open or sets the session-local `OpenTapDevices.Provider` to an explicitly composed provider. The provider owns handles it opens. Resource Close disposes only owned handles.
 
 All class views use one attached handle. Resource Open validates class capabilities without sending an IDN query. Identity, Reset and Shutdown are explicit steps. SafeShutdown requests Shutdown before a separate Reset; a Shutdown failure aborts the Reset. Unknown complete output inventory must fail explicitly. There is no editable mutable output-channel count on the resource.
 
@@ -10,4 +10,4 @@ Quantity-bearing results publish their actual units, including Unknown. Sample r
 
 The OpenTAP host is validated separately from the Native AOT SDK consumer and is not claimed to be AOT compatible. Build the pack with the repository's OpenTAP packaging command after the .NET tests pass; deploy the selected external driver assemblies as part of the host application.
 
-For the new stateful operations, follow [the extended SDK integration plan](extended-capability-migration.md). The existing default VISA provider is text-only; use a host-composed coordinated GPIB provider before enabling raw waveform/spectrum and addressed-recovery capabilities. Newly generated SDK requests are not automatically new OpenTAP UI steps.
+For the new stateful operations, follow [the extended SDK integration plan](extended-capability-migration.md). The optional OpenTapGpibDeviceProvider now supplies coordinated GPIB adaptation over truthful host-owned sessions; the existing text-oriented provider remains separate. The [extended plugin support guide](opentap-guidance-support.md) documents new controls, schemas, lifecycle behavior and remaining application work. Future SDK operations still require a deliberate manifest mapping, implementation and execution proof.

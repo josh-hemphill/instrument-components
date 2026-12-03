@@ -26,8 +26,9 @@ public sealed class FgenConfigureOutputStep : InstrumentBoundStep<FunctionGenera
 
     public FgenConfigureOutputStep()
     {
+        Rules.Add(() => Enum.IsDefined(Waveform), "Select a defined waveform.", nameof(Waveform));
         Rules.Add(() => double.IsFinite(FrequencyHz) && FrequencyHz > 0, "Frequency must be a finite value greater than 0.", nameof(FrequencyHz));
-        Rules.Add(() => double.IsFinite(AmplitudeVpp) && AmplitudeVpp >= 0, "Amplitude must be a finite non-negative number.", nameof(AmplitudeVpp));
+        Rules.Add(() => double.IsFinite(AmplitudeVpp) && AmplitudeVpp > 0, "Amplitude must be a finite positive number.", nameof(AmplitudeVpp));
         Rules.Add(() => double.IsFinite(OffsetVolts), "Offset must be a finite number.", nameof(OffsetVolts));
     }
 

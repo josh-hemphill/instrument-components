@@ -3,6 +3,48 @@ using OpenTap;
 
 namespace InstrumentComponents.OpenTap;
 
+[Display("Spectrum Analyzer Clear Display", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerClearDisplay. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerClearDisplayStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.ClearDisplay();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Clear Trace", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerClearTrace. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerClearTraceStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.ClearTrace();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Fetch Spectrum", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Fetch a verified typed spectrum record. Fresh-sweep versus stored semantics belong to the selected driver; PointSamples and PeakBins stay distinct.")]
+public sealed class SpectrumAnalyzerFetchSpectrumStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerFetchTraceRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoSpectrumTrace();
+        TypedResults.PublishSpectrum(Results, value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Fetch Trace", Groups: ["Instrument Components", "SpecAn", "Acquire"], Description: "Fetch an ASCII trace as Phase I Sample rows.")]
 public sealed class SpectrumAnalyzerFetchTraceStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
 {
@@ -15,6 +57,61 @@ public sealed class SpectrumAnalyzerFetchTraceStep : InstrumentBoundStep<Spectru
         for (var i = 0; i < samples.Values.Count; i++)
             PhaseIResults.PublishSample(Results, "Trace", i, samples.Values[i],PhaseIResults.UnitSymbol(samples.Unit));
         UpgradeVerdict(samples.Values.All(double.IsFinite) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Spectrum Analyzer Manual Point", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerManualPoint. Availability and device limits depend on the commissioned factory and transport. For qualified HP 3585B, host selects the native manual point/range and explicitly configures tracking before acquisition.")]
+public sealed class SpectrumAnalyzerManualPointStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Hz", Order: 2)]
+    [Unit("Hz")]
+    public double Hz { get; set; } = 1000;
+
+    public SpectrumAnalyzerManualPointStep()
+    {
+        Rules.Add(() => double.IsFinite(Hz), "Hz must be a finite number.", nameof(Hz));
+        Rules.Add(() => (Hz >= 0), "Hz violates the operation's nonnegative constraint.", nameof(Hz));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.ManualPoint(Hz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer MarkerX", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Standalone MarkerX action; does not perform the other mutations in a legacy composite.")]
+public sealed class SpectrumAnalyzerMarkerXStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerMarkerXRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "SpectrumAnalyzerMarkerX", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Spectrum Analyzer MarkerY", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Standalone MarkerY action; does not perform the other mutations in a legacy composite.")]
+public sealed class SpectrumAnalyzerMarkerYStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerMarkerYRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "SpectrumAnalyzerMarkerY", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -37,6 +134,92 @@ public sealed class SpectrumAnalyzerSetCenterFrequencyStep : InstrumentBoundStep
             return;
 
         instrument.Analyzer.SetCenterFrequency(Hertz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Frequency Range", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetFrequencyRange. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetFrequencyRangeStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Start Hz", Order: 2)]
+    [Unit("Hz")]
+    public double StartHz { get; set; } = 0;
+
+    [Display("Stop Hz", Order: 3)]
+    [Unit("Hz")]
+    public double StopHz { get; set; } = 1000;
+
+    public SpectrumAnalyzerSetFrequencyRangeStep()
+    {
+        Rules.Add(() => double.IsFinite(StartHz), "Start Hz must be a finite number.", nameof(StartHz));
+        Rules.Add(() => double.IsFinite(StopHz), "Stop Hz must be a finite number.", nameof(StopHz));
+        Rules.Add(() => (StartHz >= 0), "Start Hz violates the operation's nonnegative constraint.", nameof(StartHz));
+        Rules.Add(() => (StopHz > 0), "Stop Hz violates the operation's positive constraint.", nameof(StopHz));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetFrequencyRange(StartHz, StopHz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Input Impedance", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetInputImpedance. Availability and device limits depend on the commissioned factory and transport. Qualified HP 3585B uses 50/75 Ohm; 1 MOhm requires established calibration.")]
+public sealed class SpectrumAnalyzerSetInputImpedanceStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Ohms", Order: 2)]
+    [Unit("Ohm")]
+    public double Ohms { get; set; } = 50;
+
+    public SpectrumAnalyzerSetInputImpedanceStep()
+    {
+        Rules.Add(() => double.IsFinite(Ohms), "Ohms must be a finite number.", nameof(Ohms));
+        Rules.Add(() => (Ohms > 0), "Ohms violates the operation's positive constraint.", nameof(Ohms));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetInputImpedance(Ohms);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Input Range", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetInputRange. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetInputRangeStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Range", Order: 2)]
+    public uint Range { get; set; } = 1;
+
+    public SpectrumAnalyzerSetInputRangeStep()
+    {
+        Rules.Add(() => Range >= 1, "Range must be at least 1.", nameof(Range));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetInputRange(Range);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Marker Peak", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Standalone MarkerPeak action; does not perform the other mutations in a legacy composite.")]
+public sealed class SpectrumAnalyzerSetMarkerPeakStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.MarkerPeak();
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -109,6 +292,113 @@ public sealed class SpectrumAnalyzerSetSpanStep : InstrumentBoundStep<SpectrumAn
     }
 }
 
+[Display("Spectrum Analyzer Set Start Frequency", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetStartFrequency. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetStartFrequencyStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Hz", Order: 2)]
+    [Unit("Hz")]
+    public double Hz { get; set; } = 1000;
+
+    public SpectrumAnalyzerSetStartFrequencyStep()
+    {
+        Rules.Add(() => double.IsFinite(Hz), "Hz must be a finite number.", nameof(Hz));
+        Rules.Add(() => (Hz >= 0), "Hz violates the operation's nonnegative constraint.", nameof(Hz));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetStartFrequency(Hz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Stop Frequency", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetStopFrequency. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetStopFrequencyStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Hz", Order: 2)]
+    [Unit("Hz")]
+    public double Hz { get; set; } = 1000;
+
+    public SpectrumAnalyzerSetStopFrequencyStep()
+    {
+        Rules.Add(() => double.IsFinite(Hz), "Hz must be a finite number.", nameof(Hz));
+        Rules.Add(() => (Hz >= 0), "Hz violates the operation's nonnegative constraint.", nameof(Hz));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetStopFrequency(Hz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Sweep Time", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetSweepTime. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetSweepTimeStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Seconds", Order: 2)]
+    [Unit("s")]
+    public double Seconds { get; set; } = 0.001;
+
+    public SpectrumAnalyzerSetSweepTimeStep()
+    {
+        Rules.Add(() => double.IsFinite(Seconds), "Seconds must be a finite number.", nameof(Seconds));
+        Rules.Add(() => (Seconds > 0), "Seconds violates the operation's positive constraint.", nameof(Seconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetSweepTime(Seconds);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Tracking Offset Enabled", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetTrackingOffsetEnabled. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetTrackingOffsetEnabledStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Enabled", Order: 2)]
+    public bool StateEnabled { get; set; } = false;
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetTrackingOffsetEnabled(StateEnabled);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Tracking Offset", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetTrackingOffset. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetTrackingOffsetStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Hz", Order: 2)]
+    [Unit("Hz")]
+    public double Hz { get; set; } = 1000;
+
+    public SpectrumAnalyzerSetTrackingOffsetStep()
+    {
+        Rules.Add(() => double.IsFinite(Hz), "Hz must be a finite number.", nameof(Hz));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetTrackingOffset(Hz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Set VBW", Groups: ["Instrument Components", "SpecAn", "Configure"], Description: "Set video bandwidth.")]
 public sealed class SpectrumAnalyzerSetVbwStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
 {
@@ -128,6 +418,45 @@ public sealed class SpectrumAnalyzerSetVbwStep : InstrumentBoundStep<SpectrumAna
             return;
 
         instrument.Analyzer.SetVbw(Hertz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Vertical Scale", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetVerticalScale. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetVerticalScaleStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Db Per Division", Order: 2)]
+    [Unit("dB/div")]
+    public double DbPerDivision { get; set; } = 1;
+
+    public SpectrumAnalyzerSetVerticalScaleStep()
+    {
+        Rules.Add(() => double.IsFinite(DbPerDivision), "Db Per Division must be a finite number.", nameof(DbPerDivision));
+        Rules.Add(() => (DbPerDivision > 0), "Db Per Division violates the operation's positive constraint.", nameof(DbPerDivision));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetVerticalScale(DbPerDivision);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Set Video Filter", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerSetVideoFilter. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class SpectrumAnalyzerSetVideoFilterStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Enabled", Order: 2)]
+    public bool StateEnabled { get; set; } = false;
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.SetVideoFilter(StateEnabled);
         UpgradeVerdict(Verdict.Pass);
     }
 }

@@ -3,6 +3,42 @@ using OpenTap;
 
 namespace InstrumentComponents.OpenTap;
 
+[Display("Digital Io Program Clock Frequency", Groups: ["Instrument Components", "Digital IO", "Typed Operations"], Description: "Execute the selected driver operation DigitalIoProgramClockFrequency. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DigitalIoProgramClockFrequencyStep : InstrumentBoundStep<DigitalIoInstrument>
+{
+    [Display("Module", Order: 2)]
+    public uint Module { get; set; } = 1;
+
+    [Display("Hz", Order: 3)]
+    [Unit("Hz")]
+    public double Hz { get; set; } = 1000;
+
+    [Display("Maximum Error", Order: 4)]
+    [Unit("Hz")]
+    public double MaximumError { get; set; } = 0;
+
+    public DigitalIoProgramClockFrequencyStep()
+    {
+        Rules.Add(() => Module >= 1, "Module must be at least 1.", nameof(Module));
+        Rules.Add(() => double.IsFinite(Hz), "Hz must be a finite number.", nameof(Hz));
+        Rules.Add(() => double.IsFinite(MaximumError), "Maximum Error must be a finite number.", nameof(MaximumError));
+        Rules.Add(() => (Hz > 0), "Hz violates the operation's positive constraint.", nameof(Hz));
+        Rules.Add(() => (MaximumError >= 0), "Maximum Error violates the operation's nonnegative constraint.", nameof(MaximumError));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoProgramClockFrequencyRequest(Module, Hz, MaximumError);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DigitalIoProgramClockFrequency", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
 [Display("Read byte", Groups: ["Instrument Components", "DigitalIo"], Description: "Sample one explicitly configured digital input byte.")]
 public sealed class DigitalIoReadByteStep : OptionalLimitStep<DigitalIoInstrument>
 {
@@ -21,6 +57,159 @@ public sealed class DigitalIoReadByteStep : OptionalLimitStep<DigitalIoInstrumen
 
         var quantity = instrument.Io.ReadByte(Port);
         PublishScalar("Byte", quantity, "");
+    }
+}
+
+[Display("Digital Io Read Clock Enabled", Groups: ["Instrument Components", "Digital IO", "Typed Operations"], Description: "Execute the selected driver operation DigitalIoReadClockEnabled. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DigitalIoReadClockEnabledStep : InstrumentBoundStep<DigitalIoInstrument>
+{
+    [Display("Module", Order: 2)]
+    public uint Module { get; set; } = 1;
+
+    public DigitalIoReadClockEnabledStep()
+    {
+        Rules.Add(() => Module >= 1, "Module must be at least 1.", nameof(Module));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoReadClockEnabledRequest(Module);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoBoolean();
+        TypedResults.PublishBoolean(Results, "DigitalIoReadClockEnabled", value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Digital Io Read Clock Frequency", Groups: ["Instrument Components", "Digital IO", "Typed Operations"], Description: "Execute the selected driver operation DigitalIoReadClockFrequency. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DigitalIoReadClockFrequencyStep : InstrumentBoundStep<DigitalIoInstrument>
+{
+    [Display("Module", Order: 2)]
+    public uint Module { get; set; } = 1;
+
+    public DigitalIoReadClockFrequencyStep()
+    {
+        Rules.Add(() => Module >= 1, "Module must be at least 1.", nameof(Module));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoReadClockFrequencyRequest(Module);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DigitalIoReadClockFrequency", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Digital Io Read Clock Level", Groups: ["Instrument Components", "Digital IO", "Typed Operations"], Description: "Execute the selected driver operation DigitalIoReadClockLevel. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DigitalIoReadClockLevelStep : InstrumentBoundStep<DigitalIoInstrument>
+{
+    [Display("Module", Order: 2)]
+    public uint Module { get; set; } = 1;
+
+    public DigitalIoReadClockLevelStep()
+    {
+        Rules.Add(() => Module >= 1, "Module must be at least 1.", nameof(Module));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoReadClockLevelRequest(Module);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DigitalIoReadClockLevel", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Digital Io Set Clock Enabled", Groups: ["Instrument Components", "Digital IO", "Typed Operations"], Description: "Execute the selected driver operation DigitalIoSetClockEnabled. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DigitalIoSetClockEnabledStep : InstrumentBoundStep<DigitalIoInstrument>
+{
+    [Display("Module", Order: 2)]
+    public uint Module { get; set; } = 1;
+
+    [Display("Enabled", Order: 3)]
+    public bool StateEnabled { get; set; } = false;
+
+    public DigitalIoSetClockEnabledStep()
+    {
+        Rules.Add(() => Module >= 1, "Module must be at least 1.", nameof(Module));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Io.SetClockEnabled(Module, StateEnabled);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Digital Io Set Clock Frequency", Groups: ["Instrument Components", "Digital IO", "Typed Operations"], Description: "Execute the selected driver operation DigitalIoSetClockFrequency. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DigitalIoSetClockFrequencyStep : InstrumentBoundStep<DigitalIoInstrument>
+{
+    [Display("Module", Order: 2)]
+    public uint Module { get; set; } = 1;
+
+    [Display("Hz", Order: 3)]
+    [Unit("Hz")]
+    public double Hz { get; set; } = 1000;
+
+    public DigitalIoSetClockFrequencyStep()
+    {
+        Rules.Add(() => Module >= 1, "Module must be at least 1.", nameof(Module));
+        Rules.Add(() => double.IsFinite(Hz), "Hz must be a finite number.", nameof(Hz));
+        Rules.Add(() => (Hz > 0), "Hz violates the operation's positive constraint.", nameof(Hz));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoSetClockFrequencyRequest(Module, Hz);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DigitalIoSetClockFrequency", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Digital Io Set Clock Level", Groups: ["Instrument Components", "Digital IO", "Typed Operations"], Description: "Execute the selected driver operation DigitalIoSetClockLevel. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DigitalIoSetClockLevelStep : InstrumentBoundStep<DigitalIoInstrument>
+{
+    [Display("Module", Order: 2)]
+    public uint Module { get; set; } = 1;
+
+    [Display("Volts", Order: 3)]
+    [Unit("V")]
+    public double Volts { get; set; } = 1;
+
+    public DigitalIoSetClockLevelStep()
+    {
+        Rules.Add(() => Module >= 1, "Module must be at least 1.", nameof(Module));
+        Rules.Add(() => double.IsFinite(Volts), "Volts must be a finite number.", nameof(Volts));
+        Rules.Add(() => (Volts > 0), "Volts violates the operation's positive constraint.", nameof(Volts));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Io.SetClockLevel(Module, Volts);
+        UpgradeVerdict(Verdict.Pass);
     }
 }
 

@@ -3,6 +3,22 @@ using OpenTap;
 
 namespace InstrumentComponents.OpenTap;
 
+[Display("Dmm Arm Immediate", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Arm immediate acquisition. A continuous no-store arm does not return a reading stream; device firmware and recovery requirements are enforced by the selected driver.")]
+public sealed class DmmArmImmediateStep : InstrumentBoundStep<DmmInstrument>
+{
+    [Display("Continuous", Order: 2)]
+    public bool Continuous { get; set; } = false;
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Dmm.ArmImmediate(Continuous);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Configure AC Current", Groups: ["Instrument Components", "DMM", "Configure"], Description: "Configure AC current range and resolution.")]
 public sealed class DmmConfigureCurrentAcStep : InstrumentBoundStep<DmmInstrument>
 {
@@ -119,6 +135,35 @@ public sealed class DmmConfigureResistanceStep : InstrumentBoundStep<DmmInstrume
     }
 }
 
+[Display("Dmm Configure Voltage Ac Bandwidth", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Execute the selected driver operation DmmConfigureVoltageAcBandwidth. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DmmConfigureVoltageAcBandwidthStep : InstrumentBoundStep<DmmInstrument>
+{
+    [Display("Range", Order: 2)]
+    [Unit("V")]
+    public double? Range { get; set; }
+
+    [Display("Minimum Bandwidth Hz", Order: 3)]
+    [Unit("Hz")]
+    public double MinimumBandwidthHz { get; set; } = 3;
+
+    public DmmConfigureVoltageAcBandwidthStep()
+    {
+        Rules.Add(() => Range is null || double.IsFinite(Range.Value), "Range must be finite when set.", nameof(Range));
+        Rules.Add(() => double.IsFinite(MinimumBandwidthHz), "Minimum Bandwidth Hz must be a finite number.", nameof(MinimumBandwidthHz));
+        Rules.Add(() => Range is null || (Range.Value > 0), "Range violates the operation's positive constraint.", nameof(Range));
+        Rules.Add(() => (MinimumBandwidthHz > 0), "Minimum Bandwidth Hz violates the operation's positive constraint.", nameof(MinimumBandwidthHz));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Dmm.ConfigureVoltageAcBandwidth(Range, MinimumBandwidthHz);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Configure AC Voltage", Groups: ["Instrument Components", "DMM", "Configure"], Description: "Configure AC voltage range and resolution.")]
 public sealed class DmmConfigureVoltageAcStep : InstrumentBoundStep<DmmInstrument>
 {
@@ -144,6 +189,35 @@ public sealed class DmmConfigureVoltageAcStep : InstrumentBoundStep<DmmInstrumen
             return;
 
         instrument.Dmm.ConfigureVoltageAc(Range, Resolution);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Dmm Configure Voltage Dc Integration", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Execute the selected driver operation DmmConfigureVoltageDcIntegration. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DmmConfigureVoltageDcIntegrationStep : InstrumentBoundStep<DmmInstrument>
+{
+    [Display("Range", Order: 2)]
+    [Unit("V")]
+    public double? Range { get; set; }
+
+    [Display("Nplc", Order: 3)]
+    [Unit("NPLC")]
+    public double Nplc { get; set; } = 1;
+
+    public DmmConfigureVoltageDcIntegrationStep()
+    {
+        Rules.Add(() => Range is null || double.IsFinite(Range.Value), "Range must be finite when set.", nameof(Range));
+        Rules.Add(() => double.IsFinite(Nplc), "Nplc must be a finite number.", nameof(Nplc));
+        Rules.Add(() => Range is null || (Range.Value > 0), "Range violates the operation's positive constraint.", nameof(Range));
+        Rules.Add(() => (Nplc > 0), "Nplc violates the operation's positive constraint.", nameof(Nplc));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Dmm.ConfigureVoltageDcIntegration(Range, Nplc);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -174,6 +248,22 @@ public sealed class DmmConfigureVoltageDcStep : InstrumentBoundStep<DmmInstrumen
 
         instrument.Dmm.ConfigureVoltageDc(Range, Resolution);
         UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Dmm Fetch Quantity", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Execute the selected driver operation DmmFetch. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DmmFetchQuantityStep : InstrumentBoundStep<DmmInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DmmFetchRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DmmFetch", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -295,6 +385,32 @@ public sealed class DmmMeasureResistance4WireStep : OptionalLimitStep<DmmInstrum
     }
 }
 
+[Display("Dmm Measure Resistance", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Execute the selected driver operation DmmMeasureResistance. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DmmMeasureResistanceStep : InstrumentBoundStep<DmmInstrument>
+{
+    [Display("Range", Order: 2)]
+    [Unit("Ohm")]
+    public double? Range { get; set; }
+
+    public DmmMeasureResistanceStep()
+    {
+        Rules.Add(() => Range is null || double.IsFinite(Range.Value), "Range must be finite when set.", nameof(Range));
+        Rules.Add(() => Range is null || (Range.Value > 0), "Range violates the operation's positive constraint.", nameof(Range));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DmmMeasureResistanceRequest(Range);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DmmMeasureResistance", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
 [Display("Measure Temperature", Groups: ["Instrument Components", "DMM", "Measure"], Description: "Measure temperature using the selected DMM.")]
 public sealed class DmmMeasureTemperatureStep : OptionalLimitStep<DmmInstrument>
 {
@@ -337,6 +453,54 @@ public sealed class DmmMeasureVoltageAcStep : OptionalLimitStep<DmmInstrument>
 
         var quantity = instrument.Dmm.MeasureVoltageAc(Range);
         PublishScalar("Voltage AC", quantity, PhaseIResults.UnitSymbol(quantity.Unit));
+    }
+}
+
+[Display("Dmm Read Ac Bandwidth", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Execute the selected driver operation DmmReadAcBandwidth. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DmmReadAcBandwidthStep : InstrumentBoundStep<DmmInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadAcBandwidthRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DmmReadAcBandwidth", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Dmm Read Nplc", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Execute the selected driver operation DmmReadNplc. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DmmReadNplcStep : InstrumentBoundStep<DmmInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadNplcRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DmmReadNplc", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Dmm Read Quantity", Groups: ["Instrument Components", "DMM", "Typed Operations"], Description: "Execute the selected driver operation DmmRead. Availability and device limits depend on the commissioned factory and transport.")]
+public sealed class DmmReadQuantityStep : InstrumentBoundStep<DmmInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "DmmRead", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 

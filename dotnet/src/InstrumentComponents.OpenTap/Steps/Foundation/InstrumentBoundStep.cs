@@ -10,9 +10,12 @@ public abstract class InstrumentBoundStep<TInstrument> : TestStep, IFormatName
     [Display("Instrument", Order: 1, Description: "Instrument resource that executes this step.")]
     public TInstrument Instrument { get; set; } = null!;
 
+    protected virtual IReadOnlyList<InstrumentComponents.Drivers.Catalog.CatalogOperation> RequiredOperations => GeneratedOperationCatalog.RequiredFor(GetType());
+
     protected InstrumentBoundStep()
     {
         Rules.Add(() => Instrument is not null, "Instrument must be assigned.", nameof(Instrument));
+        Rules.Add(() => Instrument is null || !Instrument.CapabilitiesKnown || RequiredOperations.All(Instrument.SupportsOperation), "Selected device lacks one or more operations required by this step. Choose a supporting commissioned factory.", nameof(Instrument));
     }
 
     public virtual string GetFormattedName()
@@ -33,6 +36,8 @@ public abstract class InstrumentBoundStep<TInstrument> : TestStep, IFormatName
         }
         if (Instrument is not null)
         {
+            TapThread.ThrowIfAborted();
+            Instrument.RequireOperations(RequiredOperations);
             instrument = Instrument;
             return true;
         }

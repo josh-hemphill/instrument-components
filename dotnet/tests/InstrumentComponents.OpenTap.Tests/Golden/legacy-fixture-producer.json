@@ -1,0 +1,10 @@
+{
+  "producerCommit": "7cc85b79cdf7ff40ac010ce22f2d05dd5feed9b1",
+  "producerStepCount": 85,
+  "openTapSdk": "9.32.2",
+  "source": "Saved by unmodified baseline plugin; no candidate serializer used to author these bytes.",
+  "files": {
+    "Legacy.TapPlan": "303662a6dda5f474e93eb22d020a252a7ca898c5896bc7081d00a993d4b92de8",
+    "Legacy.Instruments.xml": "c69fc08e153e7ed04b5b49b14786130b4aa0342ed4fa67ab264da80407d2a928"
+  }
+}

@@ -123,15 +123,39 @@ def check(index,parent=None,complete=False):
     additions=read(additions_path) if additions_path.exists() else None
     assert historical_steps<=set(current_steps),'Historical OpenTAP step lost'
     if additions:
-        assert additions['schemaVersion']==1
-        extra_steps={row['id'] for row in additions['openTapSteps']}
-        assert len(extra_steps)==len(additions['openTapSteps'])
+        assert additions['schemaVersion']==2
+        guidance=read(ROOT/additions['pluginStepAdditions'])
+        assert guidance['schemaVersion']==1
+        old_extra_steps={row['id'] for row in additions['openTapSteps']}
+        plugin_steps={row['id'] for row in guidance['openTapSteps']}
+        assert len(old_extra_steps)==len(additions['openTapSteps']) and len(plugin_steps)==len(guidance['openTapSteps'])
+        assert not old_extra_steps&plugin_steps
+        extra_steps=old_extra_steps|plugin_steps
         assert extra_steps==set(current_steps)-historical_steps,'Unreconciled added OpenTAP steps'
-        sdk_only=additions.get('developmentSdkOnlyOperations',[])
+        assert {row['operation'] for row in guidance['operations']}==operations and len(guidance['operations'])==len(operations),'Plugin operation coverage drift'
+        for row in guidance['operations']:
+            assert row['steps'] and row['supportLevel']=='capability-qualified-step'
+            for step in row['steps']:
+                matched=[o for o in current_steps.values() if o['stepTypeName']==step['stepTypeName']]
+                assert len(matched)==1 and row['operation'] in matched[0]['requiredOperations'],'Plugin requirement coverage differs from actual manifest'
+                assert (ROOT/step['source']).is_file() and (ROOT/step['oracle']).is_file()
+        assert len({row['id'] for row in guidance['guidanceClauses']})==len(guidance['guidanceClauses'])
+        for row in guidance['guidanceClauses']:
+            assert row['disposition'] and (ROOT/row['source']).is_file() and (ROOT/row['test']).is_file()
+        assert digest(ROOT/guidance['oracle'])==guidance['oracleSha256']
+        plugin_oracle={row['stepTypeName']:row for row in read(ROOT/guidance['oracle'])['cases']}
+        assert len(plugin_oracle)==len(guidance['openTapSteps'])
+        for row in guidance['openTapSteps']:
+            step=current_steps[row['id']]
+            assert step['stepTypeName']==row['stepTypeName'] and step['invoke']['operationId']==row['targetOperation']
+            assert plugin_oracle[row['stepTypeName']]['operation']==row['targetOperation']
+        assert set(plugin_oracle)=={row['stepTypeName'] for row in guidance['openTapSteps']}
+
+        sdk_only=additions.get('extendedSdkOperations',[])
         assert len(sdk_only)==len(set(sdk_only)) and not set(sdk_only)&set(additions['operations'])
         assert set(additions['operations'])|set(sdk_only)==operations-set(index['operations']),'Unreconciled added neutral operations'
         if sdk_only:
-            assert additions.get('developmentSdkOnlyDisposition'),'SDK-only additions require an explicit evidence disposition'
+            assert additions.get('extendedSdkDisposition'),'Extended SDK additions require an explicit evidence disposition'
             source_ops={o['id']for o in read(ROOT/'spec/driver-operations.json')['operations']if o.get('source',{}).get('path')=='spec/extended-capabilities.md'}
             assert set(sdk_only)==source_ops,'SDK-only additions must reconcile the development contracts'
         assert len(set(additions['operations']))==len(additions['operations'])
@@ -152,17 +176,26 @@ def check(index,parent=None,complete=False):
         assert additions['executionCellIds'],'Added steps require executed proof'
         assert digest(ROOT/additions['oracle'])==additions['oracleSha256']
         oracle={row['id']:row for row in read(ROOT/additions['oracle'])['cases']}
-        assert set(oracle)==extra_steps
+        assert set(oracle)==old_extra_steps
         for row in additions['openTapSteps']:
             assert oracle[row['id']]['stepTypeName']==row['stepTypeName']
             assert [call['operation'] for call in oracle[row['id']]['calls']]==[row['targetOperation']]
-        required_cases={'opentap:'+identity+':'+mode for identity in extra_steps for mode in ['nondefault','loaded-nondefault']}
+        required_cases={'opentap:'+identity+':'+mode for identity in old_extra_steps for mode in ['nondefault','loaded-nondefault']}
         for identity in additions['executionCellIds']:
             cell=cells[identity]
             assert cell['status']=='PASS' and cell['kind']=='opentap-exact-and-loaded'
             assert required_cases<=set(cell['caseIds'])
             assert cell['additionalOracle']==additions['oracle'] and cell['additionalOracleSha256']==additions['oracleSha256']
             for file,expected in cell['sourceFileSha256'].items():assert qualified_source_matches(file,expected),'Tested neutral addition source drift: '+file
+    if additions:
+        required_plugin_cases={'extended-opentap:'+row['stepTypeName']+':'+lane+':'+mode for row in guidance['openTapSteps'] for lane in ['direct','loaded'] for mode in ['sync','native']}
+        assert guidance['executionCellIds']
+        for identity in guidance['executionCellIds']:
+            cell=cells[identity]
+            assert cell['status']=='PASS' and cell['kind']=='opentap-exact-and-loaded'
+            assert required_plugin_cases<=set(cell['caseIds']),'Missing executed direct/loaded sync/native plugin case'
+            assert cell['pluginOracle']==guidance['oracle'] and cell['pluginOracleSha256']==guidance['oracleSha256']
+            for file,expected in cell['sourceFileSha256'].items():assert qualified_source_matches(file,expected),'Tested plugin source drift: '+file
     for cell in cells.values():
         for phase in cell.get('phaseLogs',[]):assert digest(ROOT/phase['log'])==phase['logSha256'],'Composition phase log drift'
         assert digest(ROOT/cell['log'])==cell['logSha256'],'Executed log drift: '+cell['id']

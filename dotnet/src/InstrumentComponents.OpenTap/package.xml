@@ -3,7 +3,7 @@
          xmlns="http://opentap.io/schemas/package"
          Version="0.4.0-alpha.1"
          OS="Windows,Linux,MacOS">
-  <Description>SCPI instruments for OpenTAP: DMM, DC power supply, function generator, oscilloscope, switch, counter, power meter, and spectrum analyzer. Session I/O is injected by the host; this pack does not open a vendor VISA resource manager.</Description>
+  <Description>Typed instrument resources, qualified steps and versioned results for OpenTAP. Protocol-neutral device handles and independently distributed driver factories are supplied explicitly by the host; no device implementation or commercial VISA provider is bundled.</Description>
   <Owner>josh-hemphill</Owner>
   <Dependencies>
     <PackageDependency Package="OpenTAP" Version="^9.32.0" />

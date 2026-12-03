@@ -23,7 +23,7 @@ public sealed class PsuConfigureOutputStep : InstrumentBoundStep<DcPowerSupplyIn
     {
         Rules.Add(() => Channel >= 1, "Channel must be at least 1.", nameof(Channel));
         Rules.Add(() => double.IsFinite(Voltage), "Voltage must be a finite number.", nameof(Voltage));
-        Rules.Add(() => double.IsFinite(CurrentLimit), "Current limit must be a finite number.", nameof(CurrentLimit));
+        Rules.Add(() => double.IsFinite(CurrentLimit) && CurrentLimit >= 0, "Current limit must be a finite non-negative number.", nameof(CurrentLimit));
     }
 
     public override void Run()

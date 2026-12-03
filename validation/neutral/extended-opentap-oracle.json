@@ -1,0 +1,1144 @@
+{
+  "schemaVersion": 1,
+  "source": "Hand-authored nondefault request, argument and typed-result expectations; not generated from the OpenTAP emitter.",
+  "cases": [
+    {
+      "stepTypeName": "DmmMeasureResistanceStep",
+      "operation": "DmmMeasureResistance",
+      "properties": {
+        "Range": 25000
+      },
+      "arguments": {
+        "range": 25000
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 1234.5,
+        "unit": "Ohm"
+      }
+    },
+    {
+      "stepTypeName": "DcPowerSupplyChannelCountStep",
+      "operation": "DcPowerSupplyChannelCount",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "count",
+        "value": 24
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorReadFrequencyStep",
+      "operation": "FunctionGeneratorReadFrequency",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 12345.5,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeReadTimebaseScaleStep",
+      "operation": "OscilloscopeReadTimebaseScale",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 2.5e-06,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "DcPowerSupplySetSenseModeStep",
+      "operation": "DcPowerSupplySetSenseMode",
+      "properties": {
+        "Channel": 3,
+        "Mode": "External"
+      },
+      "arguments": {
+        "channel": 3,
+        "mode": "External"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "ClearStatusStep",
+      "operation": "ClearStatus",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DeviceClearStep",
+      "operation": "DeviceClear",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "AbortStep",
+      "operation": "Abort",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "AbortAndResetStep",
+      "operation": "AbortAndReset",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "ResetStep",
+      "operation": "Reset",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "ShutdownStep",
+      "operation": "Shutdown",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmConfigureVoltageDcIntegrationStep",
+      "operation": "DmmConfigureVoltageDcIntegration",
+      "properties": {
+        "Range": 10,
+        "Nplc": 2.75
+      },
+      "arguments": {
+        "range": 10,
+        "nplc": 2.75
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmConfigureVoltageAcBandwidthStep",
+      "operation": "DmmConfigureVoltageAcBandwidth",
+      "properties": {
+        "Range": null,
+        "MinimumBandwidthHz": 20
+      },
+      "arguments": {
+        "range": null,
+        "minimum_bandwidth_hz": 20
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmArmImmediateStep",
+      "operation": "DmmArmImmediate",
+      "properties": {
+        "Continuous": true
+      },
+      "arguments": {
+        "continuous": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmReadNplcStep",
+      "operation": "DmmReadNplc",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 2.75,
+        "unit": "PowerLineCycle"
+      }
+    },
+    {
+      "stepTypeName": "DmmReadAcBandwidthStep",
+      "operation": "DmmReadAcBandwidth",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 20,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetAmplitudeUnitStep",
+      "operation": "FunctionGeneratorSetAmplitudeUnit",
+      "properties": {
+        "AmplitudeUnit": "Vrms"
+      },
+      "arguments": {
+        "amplitude_unit": "Vrms"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorProgramAmplitudeStep",
+      "operation": "FunctionGeneratorProgramAmplitude",
+      "properties": {
+        "Value": -13.75,
+        "AmplitudeUnit": "Dbm",
+        "MaximumError": 0.25
+      },
+      "arguments": {
+        "value": -13.75,
+        "amplitude_unit": "Dbm",
+        "maximum_error": 0.25
+      },
+      "result": {
+        "kind": "amplitude",
+        "value": -13.5,
+        "unit": "Dbm"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetPulseWidthStep",
+      "operation": "FunctionGeneratorSetPulseWidth",
+      "properties": {
+        "Seconds": 2.35e-05
+      },
+      "arguments": {
+        "seconds": 2.35e-05
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetPulseTransitionStep",
+      "operation": "FunctionGeneratorSetPulseTransition",
+      "properties": {
+        "Seconds": 1.25e-07
+      },
+      "arguments": {
+        "seconds": 1.25e-07
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetRampSymmetryStep",
+      "operation": "FunctionGeneratorSetRampSymmetry",
+      "properties": {
+        "Percent": 67.25
+      },
+      "arguments": {
+        "percent": 67.25
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetSyncOutputStep",
+      "operation": "FunctionGeneratorSetSyncOutput",
+      "properties": {
+        "StateEnabled": true
+      },
+      "arguments": {
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetOutputInvertedStep",
+      "operation": "FunctionGeneratorSetOutputInverted",
+      "properties": {
+        "Inverted": true
+      },
+      "arguments": {
+        "inverted": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorReadOffsetStep",
+      "operation": "FunctionGeneratorReadOffset",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": -0.375,
+        "unit": "Volt"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorReadPulseWidthStep",
+      "operation": "FunctionGeneratorReadPulseWidth",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 2.35e-05,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorReadRampSymmetryStep",
+      "operation": "FunctionGeneratorReadRampSymmetry",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 67.25,
+        "unit": "Percent"
+      }
+    },
+    {
+      "stepTypeName": "CounterConfigureInputStep",
+      "operation": "CounterConfigureInput",
+      "properties": {
+        "Channel": 2,
+        "LevelVolts": -0.375,
+        "Slope": "Negative",
+        "Coupling": "Ac",
+        "LowPassEnabled": true,
+        "Attenuation": 10
+      },
+      "arguments": {
+        "channel": 2,
+        "level_volts": -0.375,
+        "slope": "Negative",
+        "coupling": "Ac",
+        "low_pass_enabled": true,
+        "attenuation": 10
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "CounterMeasureTimeIntervalStep",
+      "operation": "CounterMeasureTimeInterval",
+      "properties": {
+        "StartChannel": 1,
+        "StopChannel": 2
+      },
+      "arguments": {
+        "start_channel": 1,
+        "stop_channel": 2
+      },
+      "result": {
+        "kind": "quantity",
+        "value": -4.25e-06,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "SwitchCloseChannelsStep",
+      "operation": "SwitchCloseChannels",
+      "properties": {
+        "Channels": "911,2001-2003,5007"
+      },
+      "arguments": {
+        "channels": [
+          911,
+          2001,
+          2002,
+          2003,
+          5007
+        ]
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SwitchOpenChannelsStep",
+      "operation": "SwitchOpenChannels",
+      "properties": {
+        "Channels": "911,2001-2003,5007"
+      },
+      "arguments": {
+        "channels": [
+          911,
+          2001,
+          2002,
+          2003,
+          5007
+        ]
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SwitchChannelsAreClosedStep",
+      "operation": "SwitchChannelsAreClosed",
+      "properties": {
+        "Channels": "911,2001-2003,5007"
+      },
+      "arguments": {
+        "channels": [
+          911,
+          2001,
+          2002,
+          2003,
+          5007
+        ]
+      },
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "stepTypeName": "DigitalIoSetClockFrequencyStep",
+      "operation": "DigitalIoSetClockFrequency",
+      "properties": {
+        "Module": 3,
+        "Hz": 12345.25
+      },
+      "arguments": {
+        "module": 3,
+        "hz": 12345.25
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 12345.5,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "DigitalIoReadClockFrequencyStep",
+      "operation": "DigitalIoReadClockFrequency",
+      "properties": {
+        "Module": 3
+      },
+      "arguments": {
+        "module": 3
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 12345.5,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "DigitalIoSetClockLevelStep",
+      "operation": "DigitalIoSetClockLevel",
+      "properties": {
+        "Module": 3,
+        "Volts": 3.3
+      },
+      "arguments": {
+        "module": 3,
+        "volts": 3.3
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DigitalIoReadClockLevelStep",
+      "operation": "DigitalIoReadClockLevel",
+      "properties": {
+        "Module": 3
+      },
+      "arguments": {
+        "module": 3
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 3.3,
+        "unit": "Volt"
+      }
+    },
+    {
+      "stepTypeName": "DigitalIoSetClockEnabledStep",
+      "operation": "DigitalIoSetClockEnabled",
+      "properties": {
+        "Module": 3,
+        "StateEnabled": true
+      },
+      "arguments": {
+        "module": 3,
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DigitalIoReadClockEnabledStep",
+      "operation": "DigitalIoReadClockEnabled",
+      "properties": {
+        "Module": 3
+      },
+      "arguments": {
+        "module": 3
+      },
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetAcquisitionModeStep",
+      "operation": "OscilloscopeSetAcquisitionMode",
+      "properties": {
+        "Mode": "PeakDetect"
+      },
+      "arguments": {
+        "mode": "PeakDetect"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetAverageCountStep",
+      "operation": "OscilloscopeSetAverageCount",
+      "properties": {
+        "Count": 128
+      },
+      "arguments": {
+        "count": 128
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetTriggerCouplingStep",
+      "operation": "OscilloscopeSetTriggerCoupling",
+      "properties": {
+        "Coupling": "NoiseReject"
+      },
+      "arguments": {
+        "coupling": "NoiseReject"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetChannelPositionStep",
+      "operation": "OscilloscopeSetChannelPosition",
+      "properties": {
+        "Channel": 2,
+        "Divisions": -1.75
+      },
+      "arguments": {
+        "channel": 2,
+        "divisions": -1.75
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetChannelBandwidthLimitStep",
+      "operation": "OscilloscopeSetChannelBandwidthLimit",
+      "properties": {
+        "Channel": 2,
+        "StateEnabled": true
+      },
+      "arguments": {
+        "channel": 2,
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetChannelInvertedStep",
+      "operation": "OscilloscopeSetChannelInverted",
+      "properties": {
+        "Channel": 2,
+        "Inverted": true
+      },
+      "arguments": {
+        "channel": 2,
+        "inverted": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeAutosetStep",
+      "operation": "OscilloscopeAutoset",
+      "properties": {
+        "SettleSeconds": 0.125
+      },
+      "arguments": {
+        "settle_seconds": 0.125
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeWaitSingleStep",
+      "operation": "OscilloscopeWaitSingle",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeCaptureWaveformStep",
+      "operation": "OscilloscopeCaptureWaveform",
+      "properties": {
+        "Channel": 2
+      },
+      "arguments": {
+        "channel": 2
+      },
+      "result": {
+        "kind": "waveform"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetStartFrequencyStep",
+      "operation": "SpectrumAnalyzerSetStartFrequency",
+      "properties": {
+        "Hz": 125000
+      },
+      "arguments": {
+        "hz": 125000
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetStopFrequencyStep",
+      "operation": "SpectrumAnalyzerSetStopFrequency",
+      "properties": {
+        "Hz": 875000
+      },
+      "arguments": {
+        "hz": 875000
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetInputImpedanceStep",
+      "operation": "SpectrumAnalyzerSetInputImpedance",
+      "properties": {
+        "Ohms": 75
+      },
+      "arguments": {
+        "ohms": 75
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetVerticalScaleStep",
+      "operation": "SpectrumAnalyzerSetVerticalScale",
+      "properties": {
+        "DbPerDivision": 5
+      },
+      "arguments": {
+        "db_per_division": 5
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetSweepTimeStep",
+      "operation": "SpectrumAnalyzerSetSweepTime",
+      "properties": {
+        "Seconds": 0.25
+      },
+      "arguments": {
+        "seconds": 0.25
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetVideoFilterStep",
+      "operation": "SpectrumAnalyzerSetVideoFilter",
+      "properties": {
+        "StateEnabled": true
+      },
+      "arguments": {
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetInputRangeStep",
+      "operation": "SpectrumAnalyzerSetInputRange",
+      "properties": {
+        "Range": 7
+      },
+      "arguments": {
+        "range": 7
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetTrackingOffsetStep",
+      "operation": "SpectrumAnalyzerSetTrackingOffset",
+      "properties": {
+        "Hz": -1250.5
+      },
+      "arguments": {
+        "hz": -1250.5
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetTrackingOffsetEnabledStep",
+      "operation": "SpectrumAnalyzerSetTrackingOffsetEnabled",
+      "properties": {
+        "StateEnabled": true
+      },
+      "arguments": {
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerFetchSpectrumStep",
+      "operation": "SpectrumAnalyzerFetchTrace",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "spectrum"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorReadAmplitudeStep",
+      "operation": "FunctionGeneratorReadAmplitude",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "amplitude",
+        "value": 1.75,
+        "unit": "Vrms"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetPulseDutyCycleStep",
+      "operation": "FunctionGeneratorSetPulseDutyCycle",
+      "properties": {
+        "Percent": 23.5
+      },
+      "arguments": {
+        "percent": 23.5
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetPulseHoldStep",
+      "operation": "FunctionGeneratorSetPulseHold",
+      "properties": {
+        "Mode": "DutyCycle"
+      },
+      "arguments": {
+        "mode": "DutyCycle"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "CounterMeasureFrequencyChannelStep",
+      "operation": "CounterMeasureFrequencyChannel",
+      "properties": {
+        "Channel": 2,
+        "GateSeconds": 0.01234
+      },
+      "arguments": {
+        "channel": 2,
+        "gate_seconds": 0.01234
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 876543.25,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "CounterMeasurePeriodChannelStep",
+      "operation": "CounterMeasurePeriodChannel",
+      "properties": {
+        "Channel": 2,
+        "GateSeconds": 0.01234
+      },
+      "arguments": {
+        "channel": 2,
+        "gate_seconds": 0.01234
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 1.25e-05,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "CounterMeasurePulseWidthChannelStep",
+      "operation": "CounterMeasurePulseWidthChannel",
+      "properties": {
+        "Channel": 2,
+        "GateSeconds": 0.01234
+      },
+      "arguments": {
+        "channel": 2,
+        "gate_seconds": 0.01234
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 5.25e-06,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "CounterMeasureDutyCycleChannelStep",
+      "operation": "CounterMeasureDutyCycleChannel",
+      "properties": {
+        "Channel": 2,
+        "GateSeconds": 0.01234
+      },
+      "arguments": {
+        "channel": 2,
+        "gate_seconds": 0.01234
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 23.5,
+        "unit": "Percent"
+      }
+    },
+    {
+      "stepTypeName": "CounterReadTotalizeChannelStep",
+      "operation": "CounterReadTotalizeChannel",
+      "properties": {
+        "Channel": 2,
+        "ResetAfter": true
+      },
+      "arguments": {
+        "channel": 2,
+        "reset_after": true
+      },
+      "result": {
+        "kind": "count",
+        "value": 4294967295
+      }
+    },
+    {
+      "stepTypeName": "CounterSetInputThresholdStep",
+      "operation": "CounterSetInputThreshold",
+      "properties": {
+        "Channel": 2,
+        "Volts": 1.75
+      },
+      "arguments": {
+        "channel": 2,
+        "volts": 1.75
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetFrequencyRangeStep",
+      "operation": "SpectrumAnalyzerSetFrequencyRange",
+      "properties": {
+        "StartHz": 125000,
+        "StopHz": 875000
+      },
+      "arguments": {
+        "start_hz": 125000,
+        "stop_hz": 875000
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerManualPointStep",
+      "operation": "SpectrumAnalyzerManualPoint",
+      "properties": {
+        "Hz": 456789.25
+      },
+      "arguments": {
+        "hz": 456789.25
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerClearTraceStep",
+      "operation": "SpectrumAnalyzerClearTrace",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerClearDisplayStep",
+      "operation": "SpectrumAnalyzerClearDisplay",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeReadChannelPositionStep",
+      "operation": "OscilloscopeReadChannelPosition",
+      "properties": {
+        "Channel": 2
+      },
+      "arguments": {
+        "channel": 2
+      },
+      "result": {
+        "kind": "quantity",
+        "value": -1.75,
+        "unit": "Division"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetTriggerModeStep",
+      "operation": "OscilloscopeSetTriggerMode",
+      "properties": {
+        "Mode": "Normal"
+      },
+      "arguments": {
+        "mode": "Normal"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DigitalIoProgramClockFrequencyStep",
+      "operation": "DigitalIoProgramClockFrequency",
+      "properties": {
+        "Module": 3,
+        "Hz": 12345.25,
+        "MaximumError": 0.25
+      },
+      "arguments": {
+        "module": 3,
+        "hz": 12345.25,
+        "maximum_error": 0.25
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 12345.5,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetTriggerHoldoffStep",
+      "operation": "OscilloscopeSetTriggerHoldoff",
+      "properties": {
+        "Seconds": 0.00125
+      },
+      "arguments": {
+        "seconds": 0.00125
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeReadTriggerHoldoffStep",
+      "operation": "OscilloscopeReadTriggerHoldoff",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 0.00125,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "DmmFetchQuantityStep",
+      "operation": "DmmFetch",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": -0.375,
+        "unit": "Ampere"
+      }
+    },
+    {
+      "stepTypeName": "DmmReadQuantityStep",
+      "operation": "DmmRead",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 4321.25,
+        "unit": "Ohm"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetWaveformStep",
+      "operation": "FunctionGeneratorSetWaveform",
+      "properties": {
+        "Waveform": "Ramp"
+      },
+      "arguments": {
+        "waveform": "Ramp"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetFrequencyStep",
+      "operation": "FunctionGeneratorSetFrequency",
+      "properties": {
+        "Hz": 12345.25
+      },
+      "arguments": {
+        "hz": 12345.25
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetAmplitudeVppStep",
+      "operation": "FunctionGeneratorSetAmplitude",
+      "properties": {
+        "Vpp": 1.75
+      },
+      "arguments": {
+        "vpp": 1.75
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorSetOffsetStep",
+      "operation": "FunctionGeneratorSetOffset",
+      "properties": {
+        "Volts": -0.375
+      },
+      "arguments": {
+        "volts": -0.375
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "FunctionGeneratorOutputEnableStep",
+      "operation": "FunctionGeneratorOutputEnable",
+      "properties": {
+        "StateEnabled": true
+      },
+      "arguments": {
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetMarkerPeakStep",
+      "operation": "SpectrumAnalyzerMarkerPeak",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerMarkerXStep",
+      "operation": "SpectrumAnalyzerMarkerX",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 12345.25,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerMarkerYStep",
+      "operation": "SpectrumAnalyzerMarkerY",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": -42.75,
+        "unit": "Dbm"
+      }
+    },
+    {
+      "stepTypeName": "CounterMeasureFrequencyQuantityStep",
+      "operation": "CounterMeasureFrequency",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 876543.25,
+        "unit": "Hertz"
+      }
+    },
+    {
+      "stepTypeName": "CounterMeasurePeriodQuantityStep",
+      "operation": "CounterMeasurePeriod",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 1.25e-05,
+        "unit": "Second"
+      }
+    }
+  ]
+}
