@@ -82,6 +82,20 @@ public sealed class LifecycleRegressionTests
         try {Assert.True(SpinWait.SpinUntil(()=>!resource.CapabilitiesKnown,TimeSpan.FromSeconds(5)));finish.Set();await Task.WhenAll(call,close).WaitAsync(TimeSpan.FromSeconds(5));Assert.Equal(1,factory.Closes);Assert.False(resource.IsConnected);}
         finally {finish.Set();await call;await close;}
     }
+    [Fact]
+    public void ProviderCallbacksCannotMixAdmissionAndPresentationFromDifferentSettings()
+    {
+        var prior=OpenTapDevices.Provider;var resource=new DmmInstrument{VisaAddress="A",DriverId="original",IoTimeoutMilliseconds=1234};
+        var provider=new EditingProvider(()=>{resource.VisaAddress="B";resource.DriverId="changed";resource.IoTimeoutMilliseconds=9999;});OpenTapDevices.Provider=provider;
+        try {resource.Open();var result=resource.ExecuteForResult(new DmmReadRequest());Assert.Equal("A",provider.OpenedAddress);Assert.Equal("original",provider.Selection!.DriverId);Assert.Equal(TimeSpan.FromMilliseconds(1234),provider.Timeout);Assert.Equal("A",result.Context.Presentation!.HostClaims["endpoint"]);Assert.Equal("A",resource.Presentation!.HostClaims["endpoint"]);}
+        finally{resource.Close();OpenTapDevices.Provider=prior;}
+    }
+    private sealed class EditingProvider(Action edit):IOpenTapDeviceProvider,IOpenTapPresentationProvider
+    {
+        internal string? OpenedAddress;internal DriverSelection? Selection;internal TimeSpan Timeout;
+        public OpenTapDevicePresentation Describe(string address,DriverSelection selection){edit();return new(hostClaims:new Dictionary<string,string>{{"endpoint",address}});}
+        public DeviceHandle Open(string address,TimeSpan timeout,DriverSelection selection){OpenedAddress=address;Selection=selection;Timeout=timeout;return new OpaqueDevice().OpenHandle();}
+    }
     private sealed class PresentingProvider : IOpenTapDeviceProvider, IOpenTapPresentationProvider
     {
         internal OpaqueDevice Device = new();

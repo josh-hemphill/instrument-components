@@ -23,6 +23,8 @@ internal sealed class OpenTapHandleBinding : ICatalogExecutor
     private bool _released;
     private bool _releaseComplete;
     private System.Runtime.ExceptionServices.ExceptionDispatchInfo? _releaseFailure;
+    private OpenTapDevicePresentation? _presentation;
+    internal OpenTapDevicePresentation? Presentation { get => Volatile.Read(ref _presentation); set => Volatile.Write(ref _presentation, value); }
     internal IReadOnlySet<Operation> Operations { get; }
     internal string DriverId { get; }
     internal string Mode { get; }

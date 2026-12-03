@@ -106,7 +106,7 @@ public sealed class CounterMeasureFrequencyChannelStep : InstrumentBoundStep<Cou
     }
 }
 
-[Display("Counter Measure Frequency Quantity", Groups: ["Instrument Components", "Counter", "Typed Operations"], Description: "Typed staged frequency measurement using the previously selected input and gate. Qualified 53132 uses 10 us short-grid / 1 ms long-grid gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.")]
+[Display("Counter Measure Frequency Quantity", Groups: ["Instrument Components", "Counter", "Typed Operations"], Description: "Typed staged frequency measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.")]
 public sealed class CounterMeasureFrequencyQuantityStep : InstrumentBoundStep<CounterInstrument>
 {
     public override void Run()
@@ -152,7 +152,7 @@ public sealed class CounterMeasurePeriodChannelStep : InstrumentBoundStep<Counte
     }
 }
 
-[Display("Counter Measure Period Quantity", Groups: ["Instrument Components", "Counter", "Typed Operations"], Description: "Typed staged period measurement using the previously selected input and gate. Qualified 53132 uses 10 us short-grid / 1 ms long-grid gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.")]
+[Display("Counter Measure Period Quantity", Groups: ["Instrument Components", "Counter", "Typed Operations"], Description: "Typed staged period measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.")]
 public sealed class CounterMeasurePeriodQuantityStep : InstrumentBoundStep<CounterInstrument>
 {
     public override void Run()

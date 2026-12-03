@@ -18,10 +18,13 @@ public abstract class DeviceInstrument : Instrument
     [System.ComponentModel.Browsable(false)] public OpenTapDevicePresentation? Presentation
     {
         get {
+            var binding = Volatile.Read(ref _binding);
+            if (binding is not null) return binding.Presentation;
+            var address = VisaAddress; var driver = DriverId;
             var current = Volatile.Read(ref _presentation);
-            if (current is not null && current.Address == VisaAddress && current.Driver == DriverId) return current.Value;
-            if (Volatile.Read(ref _binding) is null && !string.IsNullOrWhiteSpace(VisaAddress) && OpenTapDevices.Provider is IOpenTapPresentationProvider provider)
-                return provider.Describe(VisaAddress, new DriverSelection(DriverId: string.IsNullOrWhiteSpace(DriverId) ? null : DriverId));
+            if (current is not null && current.Address == address && current.Driver == driver) return current.Value;
+            if (!string.IsNullOrWhiteSpace(address) && OpenTapDevices.Provider is IOpenTapPresentationProvider provider)
+                return provider.Describe(address, new DriverSelection(DriverId: string.IsNullOrWhiteSpace(driver) ? null : driver));
             return null;
         }
     }
@@ -43,7 +46,7 @@ public abstract class DeviceInstrument : Instrument
     public void AttachPresentation(OpenTapDevicePresentation presentation)
     {
         ArgumentNullException.ThrowIfNull(presentation);
-        ChangeLifecycle(() => { if (IsConnected) throw new InvalidOperationException("Attach commissioning presentation before Open."); SetPresentation(presentation); });
+        ChangeLifecycle(() => { if (IsConnected) throw new InvalidOperationException("Attach commissioning presentation before Open."); SetPresentation(presentation); if (_binding is {} binding) binding.Presentation = presentation; });
     }
     public void RequireOperations(IEnumerable<CatalogOperation> operations)
     {
@@ -80,7 +83,9 @@ public abstract class DeviceInstrument : Instrument
         ArgumentNullException.ThrowIfNull(handle);
         ChangeLifecycle(() => {
             if(IsConnected)throw new InvalidOperationException("Close the resource before replacing its device handle.");
-            Release();_binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;
+            Release();var presentation = Volatile.Read(ref _presentation);
+            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;
+            if(presentation is not null && presentation.Address == VisaAddress && presentation.Driver == DriverId) _binding.Presentation=presentation.Value;
         });
     }
     /// <summary>Attach a genuine native async handle. Its real cancellation token is used; borrowed ownership is retained.</summary>
@@ -89,7 +94,9 @@ public abstract class DeviceInstrument : Instrument
         ArgumentNullException.ThrowIfNull(handle);
         ChangeLifecycle(() => {
             if(IsConnected)throw new InvalidOperationException("Close the resource before replacing its device handle.");
-            Release();_binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;
+            Release();var presentation = Volatile.Read(ref _presentation);
+            _binding=OpenTapHandleBinding.From(handle);_ownsHandle=ownsHandle;
+            if(presentation is not null && presentation.Address == VisaAddress && presentation.Driver == DriverId) _binding.Presentation=presentation.Value;
         });
     }
     public override void Open() => ChangeLifecycle(OpenCore);
@@ -98,11 +105,15 @@ public abstract class DeviceInstrument : Instrument
         if(IsConnected)return;
         try {
             if(_binding is null) {
+                var address = VisaAddress; var driver = DriverId; var timeout = IoTimeoutMilliseconds;
                 var provider=OpenTapDevices.Provider ?? throw new InvalidOperationException("Attach a device or register OpenTapDevices.Provider before Open.");
-                if(string.IsNullOrWhiteSpace(VisaAddress))throw new InvalidOperationException("Set Resource Address before using the host provider.");
-                var selection=new DriverSelection(DriverId:string.IsNullOrWhiteSpace(DriverId)?null:DriverId);
-                if(provider is IOpenTapPresentationProvider presentationProvider)SetPresentation(presentationProvider.Describe(VisaAddress,selection));
-                _binding=OpenTapHandleBinding.From(provider.Open(VisaAddress,TimeSpan.FromMilliseconds(Math.Clamp(IoTimeoutMilliseconds,MinIoTimeoutMilliseconds,MaxIoTimeoutMilliseconds)),selection));
+                if(string.IsNullOrWhiteSpace(address))throw new InvalidOperationException("Set Resource Address before using the host provider.");
+                var selection=new DriverSelection(DriverId:string.IsNullOrWhiteSpace(driver)?null:driver);
+                var declared=Volatile.Read(ref _presentation);
+                var presentation=provider is IOpenTapPresentationProvider presentationProvider ? presentationProvider.Describe(address,selection)
+                    : declared is not null && declared.Address==address && declared.Driver==driver ? declared.Value : null;
+                _binding=OpenTapHandleBinding.From(provider.Open(address,TimeSpan.FromMilliseconds(Math.Clamp(timeout,MinIoTimeoutMilliseconds,MaxIoTimeoutMilliseconds)),selection));
+                _binding.Presentation=presentation;
                 _ownsHandle=true;
             }
             RequireKind(PrimaryKind,opening:true);base.Open();
@@ -163,7 +174,7 @@ public abstract class DeviceInstrument : Instrument
         ArgumentNullException.ThrowIfNull(request);
         OpenTapHandleBinding binding; OpenTapResultContext context;
         Volatile.Read(ref _binding)?.RejectActiveLifecycleChange();
-        lock (_lifecycleGate) { binding = RequireBinding(); context = new(binding.DriverId, Presentation); }
+        lock (_lifecycleGate) { binding = RequireBinding(); context = new(binding.DriverId, binding.Presentation); }
         return new(binding.Invoke(request), context);
     }
     public CatalogReply Execute(CatalogRequest request) { ArgumentNullException.ThrowIfNull(request); return RequireBinding().Invoke(request); }

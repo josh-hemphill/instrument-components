@@ -3037,7 +3037,7 @@
   "oracle": "validation/neutral/extended-opentap-oracle.json",
   "oracleSha256": "a70c3a7b1f0b3e2ed33fe99dfe005f37a0528a3263a23d9fab4f820d5972d731",
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-r3"
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-r4"
   ],
   "hardwareValidated": false,
   "applicationModified": false

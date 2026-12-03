@@ -187,6 +187,7 @@ function validateOperation(
         throw new Error(`${label}.parameters[${parameterIndex}].name ${JSON.stringify(entry.name)} collides with TestStep`);
       }
       requireString(entry.displayName, `${label}.parameters[${parameterIndex}].displayName`);
+      if (entry.unit !== undefined) requireString(entry.unit, `${label}.parameters[${parameterIndex}].unit`);
       const type = requireString(entry.type, `${label}.parameters[${parameterIndex}].type`);
       if (!PARAM_TYPES.has(type)) throw new Error(`${label}.parameters[${parameterIndex}].type is invalid`);
       if (type === "enum") requireString(entry.enumType, `${label}.parameters[${parameterIndex}].enumType`);

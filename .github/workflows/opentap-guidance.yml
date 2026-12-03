@@ -32,9 +32,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -m pip install jsonschema==4.26.0
       - name: Validate and reproduce step source
         shell: bash
         run: |
+          python tools/validate-opentap-schema.py
           node tools/validate-opentap-operations.ts
           python tools/test-opentap-guidance-manifest.py
           node tools/gen-opentap-steps.ts

@@ -24,6 +24,7 @@ with tempfile.TemporaryDirectory(prefix='opentap-manifest-') as temp:
     positive = run(original)
     assert positive.returncode == 0, positive.stderr
     for name, mutate in [
+        ('empty unit', lambda v: next(o for o in v['operations'] if o.get('parameters'))['parameters'][0].update(unit='')),
         ('missing preflight', lambda v: v['operations'][0].pop('requiredOperations')),
         ('wrong preflight', lambda v: v['operations'][0].update(requiredOperations=['Reset'])),
         ('partial composite', lambda v: v['operations'][1].update(requiredOperations=['Shutdown'])),
@@ -33,4 +34,4 @@ with tempfile.TemporaryDirectory(prefix='opentap-manifest-') as temp:
         changed = copy.deepcopy(original)
         mutate(changed)
         assert run(changed).returncode != 0, 'Accepted ' + name
-print('PASS original manifest and five capability-preflight mutations')
+print('PASS original manifest and six parameter/preflight mutations')

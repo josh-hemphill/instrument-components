@@ -4720,8 +4720,7 @@
           "displayName": "Maximum Error",
           "type": "double",
           "order": 4,
-          "default": 0,
-          "unit": ""
+          "default": 0
         }
       ],
       "invoke": {
@@ -7770,7 +7769,7 @@
         "Counter",
         "Typed Operations"
       ],
-      "description": "Typed staged frequency measurement using the previously selected input and gate. Qualified 53132 uses 10 us short-grid / 1 ms long-grid gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
+      "description": "Typed staged frequency measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -7801,7 +7800,7 @@
         "Counter",
         "Typed Operations"
       ],
-      "description": "Typed staged period measurement using the previously selected input and gate. Qualified 53132 uses 10 us short-grid / 1 ms long-grid gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
+      "description": "Typed staged period measurement using the previously selected input and gate. Qualified 53132 uses 10 us increments from 1 ms through 99.99 ms / 1 ms increments from 100 ms through 1000 s gate settings; configure conditioning and gate first. This sequence requires host procedure arbitration.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],

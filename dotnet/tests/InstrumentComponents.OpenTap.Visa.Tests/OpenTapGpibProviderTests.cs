@@ -45,6 +45,17 @@ public sealed class OpenTapGpibProviderTests
         handle.Close(); Assert.Equal(1, port.Closes); Assert.Equal(0, port.Ifcs);
     }
     [Fact]
+    public void DisconnectedEditorWithUnknownAddressHasUnreportedRoutesWithoutOpening()
+    {
+        var prior=OpenTapDevices.Provider;var opens=0;var provider=Provider(Coordinator(),_=>{opens++;return Port();});OpenTapDevices.Provider=provider;
+        try {
+            var step=new SwitchCloseChannelsStep{Instrument=new SwitchInstrument{VisaAddress="partially-edited"},Channels="911,2001"};
+            var member=TypeData.GetTypeData(step).GetMember("RoutePreview");var annotations=AnnotationCollection.Annotate(step).AnnotateMember(member,step);annotations.Read();
+            Assert.Contains("911: physical route unreported",annotations.Get<IStringReadOnlyValueAnnotation>().Value);
+            Assert.Throws<DriverException>(()=>provider.Open("partially-edited",Limit,new()));Assert.Equal(0,opens);
+        }finally{OpenTapDevices.Provider=prior;}
+    }
+    [Fact]
     public void EachOpenConnectorRefusesOtherEndpointAndPreservesItsOwnFraming()
     {
         var ports = new Dictionary<string,FakeGpib>{{"alpha",Port()},{"beta",Port(primary:8)}};var opens=0;

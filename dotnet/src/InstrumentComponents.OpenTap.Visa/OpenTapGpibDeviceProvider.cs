@@ -61,8 +61,10 @@ public sealed class OpenTapGpibDeviceProvider : IOpenTapDeviceProvider, IOpenTap
         // Selection and operation envelope admission precede connector/native acquisition.
         return registry.Open(new(endpoint.Binding.Endpoint, endpoint.Identity), selection);
     }
+    /// <summary>Unknown or partially edited addresses have no commissioned metadata; Open still refuses them.</summary>
     public OpenTapDevicePresentation Describe(string address, DriverSelection selection) =>
-        Endpoint(address).Presentation ?? new OpenTapDevicePresentation();
+        address is not null && _endpoints.TryGetValue(address, out var endpoint)
+            ? endpoint.Presentation ?? new OpenTapDevicePresentation() : new OpenTapDevicePresentation();
     /// <summary>Only this provider's commissioned endpoints, not a complete inventory of a shared board.</summary>
     public IReadOnlyList<string> KnownEndpoints(BusKey bus)
     {
