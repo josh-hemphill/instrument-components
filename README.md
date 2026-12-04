@@ -1,5 +1,7 @@
 # Instrument Components
 
+Preview release candidate **0.4.0-alpha.2** includes counter stop holdoff and unit-aware spectrum APIs. Install the matched SDK/device cohort only after its versioned release gates finish; published0.4.0-alpha.1 does not include these additions. See [counter/spectrum migration](docs-site/docs/csharp/counter-spectrum-migration.md).
+
 The current branch targets **unpublished 0.4.0-alpha.1 development packages**. Use matching verified SDK/driver candidate artifacts; the published0.3 examples and release history below apply to that older package set. See the [current integration plan](docs-site/docs/csharp/extended-capability-migration.md) and [development contracts](spec/extended-capabilities.md) for the new typed operations and host requirements. Publication and physical hardware validation remain separate.
 
 Rust and C# device contracts, serialized runtimes, standards tooling, and OpenTAP integration. Applications explicitly register independently packaged device implementations at build time. Core packages contain no device families and do not discover or activate plugins implicitly.

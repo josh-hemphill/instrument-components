@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.4.0-alpha.1",
-  "pythonVersion": "0.4.0a1",
+  "version": "0.4.0-alpha.2",
+  "pythonVersion": "0.4.0a2",
   "contractMajor": 1,
   "tagPrefix": "driver-sdk-v",
   "rustPackages": [

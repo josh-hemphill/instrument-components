@@ -1,6 +1,6 @@
 # Instrument Components OpenTAP
 
-This is the **unpublished 0.4.0-alpha.1 candidate**. Use a reviewed development artifact set until the coordinated preview is published; do not substitute the published 0.3 packages for this API.
+This is the **unpublished 0.4.0-alpha.2 candidate**. Use a reviewed development artifact set until the coordinated preview is published; do not substitute the published 0.3 packages for this API.
 
 The plugin provides 13 protocol-neutral instrument resources and 174 steps covering all 164 current SDK operation IDs. It retains the original 85 step types/settings/defaults and Phase I Sample/Scalar/Identity tables. New controls include explicit source units and output actions, logical routing lists/ranges, conditioned counters, DMM integration/bandwidth/arm/recovery, and scope/spectrum setup and calibrated data. New versioned tables preserve actual units/status, sample or envelope representation, spectrum metadata and requested context. Probe/acquisition fields absent from the SDK are explicitly unreported.
 
