@@ -190,6 +190,7 @@ jobs:
           path: |
             ${{ runner.temp }}/opentap-release/*.json
             ${{ runner.temp }}/opentap-release/*.log
+            ${{ runner.temp }}/opentap-release/dependencies/
       - uses: actions/upload-artifact@v4
         with:
           name: opentap-package
@@ -247,6 +248,12 @@ jobs:
             ${{ runner.temp }}/public-root/*.log
             ${{ runner.temp }}/public-root/consumer-inputs/**
             ${{ runner.temp }}/public-root/consumer-artifacts/**
+            ${{ runner.temp }}/public-root/visa-sdk-provider/*.json
+            ${{ runner.temp }}/public-root/visa-sdk-provider/*.log
+            ${{ runner.temp }}/public-root/visa-sdk-provider/native/VisaDriverProof*
+            ${{ runner.temp }}/public-root/visa-sdk-provider/cargo-target/release/visa-driver-sdk-proof*
+            ${{ runner.temp }}/public-root/visa-sdk-provider/rust/Cargo.lock
+            ${{ runner.temp }}/public-root/visa-sdk-provider/build/obj/VisaDriverProof/project.assets.json
 
   github-release:
     if: >-

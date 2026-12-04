@@ -2,31 +2,33 @@
 
 Choose the device packages your application needs and register their exported factories explicitly. The root facade provides an immutable catalog of passive candidates. It neither enumerates hardware nor sends identification queries. Your host supplies candidates, identity evidence and the appropriate connector; opening invokes the selected factory.
 
+See the [release-specific integration and counter/spectrum handoff](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.2/docs/releases/0.4.0-alpha.2/INTEGRATION.md) for the exact matched cohort and result-schema migration.
+
 ## Install the public preview
 
-This page targets **0.3.0-alpha.1** of the SDK and all five device families. Check the matching GitHub releases and registries for availability before installing; release preparation does not establish publication. Pin the exact prerelease while evaluating this breaking API. Earlier examples may use retired constructors.
+This page targets **0.4.0-alpha.2** of the SDK and all five device families. Check the matching GitHub releases and registries for availability before installing; release preparation does not establish publication. Pin the exact prerelease while evaluating this breaking API. Earlier examples may use retired constructors.
 
 Read the [initial testing notes](initial-testing.md) for post-publication findings and the distinction between the published alpha and prepared source fixes.
 
 For Rust, use Rust 1.85 or newer and add the facade plus the device package you need:
 
 ```sh
-cargo add instrument-components@=0.3.0-alpha.1 --no-default-features
-cargo add instrument-driver-keysight@=0.3.0-alpha.1
+cargo add instrument-components@=0.4.0-alpha.2 --no-default-features
+cargo add instrument-driver-keysight@=0.4.0-alpha.2
 ```
 
 For C#, use a .NET 8 or .NET 10 console project:
 
 ```sh
-dotnet add package InstrumentComponents --version "[0.3.0-alpha.1]"
-dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.3.0-alpha.1]"
+dotnet add package InstrumentComponents --version "[0.4.0-alpha.2]"
+dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.4.0-alpha.2]"
 ```
 
 Replace Keysight with the family you need. Multiple device packages can be registered in one application. The facade has no bundled drivers. A VISA runtime is needed only when your application chooses a VISA connector; ordinary package restore and the mock example below require no hardware, credentials or VISA installation.
 
 ## Run without hardware
 
-The complete [public-package example](https://github.com/josh-hemphill/instrument-components/tree/v0.3.0-alpha.1/validation/public-preview) contains Rust and C# console projects with version-only dependencies. Download that directory, then run from its root:
+The complete [public-package example](https://github.com/josh-hemphill/instrument-components/tree/v0.4.0-alpha.2/validation/public-preview) contains Rust and C# console projects with version-only dependencies. Download that directory, then run from its root:
 
 ```sh
 cargo run --manifest-path rust/Cargo.toml --release
@@ -64,7 +66,7 @@ These examples use an opaque in-memory backend. They prove that the facade does 
 | Passive application catalog | instrument-components (library `instrument`) | InstrumentComponents |
 | Development scripts and fault injection | instrument-testkit | InstrumentComponents.TestKit |
 
-Device packages are `instrument-driver-{vendor}` and `InstrumentComponents.Drivers.{Vendor}`, maintained in the separate [Keysight](https://github.com/josh-hemphill/instrument-components-keysight/tree/driver-v0.3.0-alpha.1), [Keithley](https://github.com/josh-hemphill/instrument-components-keithley/tree/driver-v0.3.0-alpha.1), [Rigol](https://github.com/josh-hemphill/instrument-components-rigol/tree/driver-v0.3.0-alpha.1), [Siglent](https://github.com/josh-hemphill/instrument-components-siglent/tree/driver-v0.3.0-alpha.1) and [Tektronix](https://github.com/josh-hemphill/instrument-components-tektronix/tree/driver-v0.3.0-alpha.1) repositories. These links select the release source tags once published; the latest branches contain ongoing development. All existing model hints are migrated as unvalidated source evidence.
+Device packages are `instrument-driver-{vendor}` and `InstrumentComponents.Drivers.{Vendor}`, maintained in the separate [Keysight](https://github.com/josh-hemphill/instrument-components-keysight/tree/driver-v0.4.0-alpha.2), [Keithley](https://github.com/josh-hemphill/instrument-components-keithley/tree/driver-v0.4.0-alpha.2), [Rigol](https://github.com/josh-hemphill/instrument-components-rigol/tree/driver-v0.4.0-alpha.2), [Siglent](https://github.com/josh-hemphill/instrument-components-siglent/tree/driver-v0.4.0-alpha.2) and [Tektronix](https://github.com/josh-hemphill/instrument-components-tektronix/tree/driver-v0.4.0-alpha.2) repositories. These links select the release source tags once published; the latest branches contain ongoing development. All existing model hints are migrated as unvalidated source evidence.
 
 ## C# composition
 
