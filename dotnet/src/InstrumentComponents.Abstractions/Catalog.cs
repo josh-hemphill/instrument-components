@@ -2,7 +2,7 @@ using InstrumentComponents.Drivers;
 namespace InstrumentComponents.Drivers.Catalog;
 
 public enum Unit { Volt, Ampere, Ohm, Celsius, Kelvin, Temperature, Hertz, Second, Watt, Dbm, Count, Unknown, ConfiguredDmm, ConfiguredPower, Percent, PowerLineCycle, Division }
-public enum ReplyKind { Unit, Quantity, Boolean, Count, Samples, Trace, Identity, CalibratedWaveform, SpectrumTrace, Amplitude }
+public enum ReplyKind { Unit, Quantity, Boolean, Count, Samples, Trace, Identity, CalibratedWaveform, SpectrumTrace, SpectrumCapture, Amplitude }
 public readonly record struct Quantity(double Value, Unit Unit, MeasurementStatus Status = MeasurementStatus.Valid);
 public sealed record Samples(IReadOnlyList<double> Values, Unit Unit, double? SampleIntervalS = null);
 public sealed record DeviceIdentity(string Manufacturer, string Model, string Serial, string Revision);
@@ -43,9 +43,10 @@ public abstract record CatalogReply
     public sealed record Amplitude(AmplitudeReading Value) : CatalogReply;
     public sealed record Waveform(CalibratedWaveform Value) : CatalogReply;
     public sealed record Spectrum(SpectrumTrace Value) : CatalogReply;
+    public sealed record Capture(SpectrumCapture Value) : CatalogReply;
     public sealed record Identity(DeviceIdentity Value) : CatalogReply;
     private static DriverException Contract() => new(DriverErrorKind.DriverContractViolation, "Provider reply violates operation kind/unit/value contract");
-    public CatalogReply OwnedCopy() {try{return this switch { Trace t => new Trace(t.Value is {} samples ? samples with { Values = BoundedSnapshot.Copy(samples.Values) } : throw Contract()), Waveform w => new Waveform(w.Value?.OwnedCopy()??throw Contract()), Spectrum s => new Spectrum(s.Value?.OwnedCopy()??throw Contract()), _ => this };}catch(DriverException){throw;}catch(Exception e){throw new DriverException(DriverErrorKind.DriverContractViolation,"Provider reply snapshot failed",e);} }
+    public CatalogReply OwnedCopy() {try{return this switch { Trace t => new Trace(t.Value is {} samples ? samples with { Values = BoundedSnapshot.Copy(samples.Values) } : throw Contract()), Waveform w => new Waveform(w.Value?.OwnedCopy()??throw Contract()), Spectrum s => new Spectrum(s.Value?.OwnedCopy()??throw Contract()), Capture c => new Capture(c.Value?.OwnedCopy()??throw Contract()), _ => this };}catch(DriverException){throw;}catch(Exception e){throw new DriverException(DriverErrorKind.DriverContractViolation,"Provider reply snapshot failed",e);} }
     public void Validate(CatalogRequest request)
     {
         var (kind, expected) = request.Result;
@@ -58,6 +59,7 @@ public abstract record CatalogReply
             (Amplitude a, ReplyKind.Amplitude) => double.IsFinite(a.Value.Value) && Enum.IsDefined(a.Value.Unit) && (a.Value.Unit==AmplitudeUnit.Dbm||a.Value.Value>0) && (request is not FunctionGeneratorProgramAmplitudeRequest p || a.Value.Unit==p.AmplitudeUnit&&Math.Abs(a.Value.Value-p.Value)<=p.MaximumError),
             (Waveform w, ReplyKind.CalibratedWaveform) => w.Value is not null && w.Value.IsValid(),
             (Spectrum s, ReplyKind.SpectrumTrace) => s.Value is not null && s.Value.IsValid(),
+            (Capture c, ReplyKind.SpectrumCapture) => c.Value is not null && c.Value.IsValid(),
             (Identity i, ReplyKind.Identity) => !string.IsNullOrWhiteSpace(i.Value.Manufacturer) && !string.IsNullOrWhiteSpace(i.Value.Model),
             _ => false,
         };
@@ -71,6 +73,7 @@ public abstract record CatalogReply
     public Samples IntoTrace() => IntoSamples();
     public AmplitudeReading IntoAmplitude() => this is Amplitude a ? a.Value : throw Contract();
     public CalibratedWaveform IntoCalibratedWaveform() => this is Waveform w ? w.Value : throw Contract();
+    public SpectrumCapture IntoSpectrumCapture() => this is Capture c ? c.Value : throw Contract();
     public SpectrumTrace IntoSpectrumTrace() => this is Spectrum s ? s.Value : throw Contract();
     public DeviceIdentity IntoIdentity() => this is Identity v ? v.Value : throw Contract();
 }
@@ -79,6 +82,6 @@ public interface IAsyncCatalogBackend { ValueTask<CatalogReply> InvokeAsync(Cata
 public interface ICatalogExecutor { CatalogReply Invoke(CatalogRequest request); }
 public interface IAsyncCatalogExecutor { Task<CatalogReply> InvokeAsync(CatalogRequest request, CancellationToken cancellationToken = default); }
 
-public enum ParameterKind { Number, OptionalNumber, Channel, Count, Boolean, Symbol, Waveform, PowerUnit, SenseMode, ChannelSelection, AmplitudeUnit, SignalCoupling, EdgeSlope, AcquisitionMode, TriggerCoupling, PulseHoldMode, TriggerMode }
+public enum ParameterKind { Number, OptionalNumber, Channel, Count, Boolean, Symbol, Waveform, PowerUnit, SenseMode, ChannelSelection, AmplitudeUnit, SignalCoupling, EdgeSlope, AcquisitionMode, TriggerCoupling, PulseHoldMode, TriggerMode, SpectrumAmplitudeUnit }
 public sealed record ParameterSpec(string Name, ParameterKind Kind, string Constraint);
 public sealed record OperationMetadata(string Kind, IReadOnlyList<ParameterSpec> Parameters, ReplyKind Result, Unit Unit);

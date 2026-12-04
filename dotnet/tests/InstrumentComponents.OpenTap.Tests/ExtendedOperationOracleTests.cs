@@ -23,7 +23,7 @@ public sealed class ExtendedOperationOracleTests
         Assert.Equal(added.Select(o => o.GetProperty("stepTypeName").GetString()).Order(), Cases().Select(o => o.GetProperty("stepTypeName").GetString()).Order());
         var covered = OpenTapCatalog.StepTypes().SelectMany(GeneratedOperationCatalog.RequiredFor).ToHashSet();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Order(), covered.Order());
-        Assert.Equal(161, covered.Count);
+        Assert.Equal(164, covered.Count);
         using var coverage=JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(),"spec/opentap-guidance-coverage.json")));
         var rows=coverage.RootElement.GetProperty("operations").EnumerateArray().ToArray();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Select(o=>o.ToString()).Order(),rows.Select(r=>r.GetProperty("operation").GetString()).Order());
@@ -125,7 +125,7 @@ public sealed class ExtendedOperationOracleTests
         if (kind == "unit") { Assert.Empty(tables); return; }
         var table = Assert.Single(tables); var columns = table.Columns.ToDictionary(c => c.Name, c => c.Data);
         var metadata = table.Parameters.ToDictionary(p => p.Name, p => p.Value);
-        Assert.Equal(1, Convert.ToInt32(metadata["SchemaVersion"])); Assert.Equal(operation, metadata["Operation"]);
+        Assert.Equal(kind=="spectrum_capture"?2:1, Convert.ToInt32(metadata["SchemaVersion"])); Assert.Equal(operation, metadata["Operation"]);
         Assert.True(Guid.TryParse(metadata["PublicationId"].ToString(), out _));
         Assert.Equal("synthetic.extended", metadata["SelectedDriverId"]);
         switch (kind)
@@ -144,6 +144,13 @@ public sealed class ExtendedOperationOracleTests
             case "waveform":
                 Assert.Equal(TypedResults.WaveformTable, table.Name); Assert.Equal(new[] { 0.125, 0.25, 0.375 }, (double[])columns["TimeSeconds"]); Assert.Equal(new[] { 1.25, -2.5, 3.75 }, (double[])columns["VoltageVolts"]);
                 Assert.Equal(2u, metadata["RequestedChannel"]); Assert.Equal("Samples", metadata["Representation"]); Assert.Equal("Unreported", metadata["AcquisitionMode"]); Assert.Equal("Unreported", metadata["ProbeFactor"]); Assert.Equal("Unreported", metadata["ProviderAcquisitionId"]); break;
+            case "spectrum_capture":
+                Assert.Equal(TypedResults.SpectrumCaptureTable, table.Name);
+                Assert.Equal(new[]{100.0,200.0},(double[])columns["NominalFrequencyHz"]);
+                Assert.Equal(new[]{-42.75,-37.25},(double[])columns["Amplitude"]);
+                Assert.Equal("dBV",metadata["AmplitudeUnit"]);Assert.Equal(-10.0,metadata["ReferenceLevel"]);
+                Assert.Equal(1002.0,metadata["ReportedSweepTimeSeconds"]);Assert.Equal("Unreported",metadata["DbmCalibrationImpedanceOhms"]);
+                Assert.DoesNotContain("AmplitudeDbm",columns.Keys);Assert.DoesNotContain("ReferenceLevelDbm",metadata.Keys);break;
             case "spectrum":
                 Assert.Equal(TypedResults.SpectrumTable, table.Name); Assert.Equal(new[] { 100.0, 200.0 }, (double[])columns["NominalFrequencyHz"]); Assert.Equal(new[] { -42.75, -37.25 }, (double[])columns["AmplitudeDbm"]);
                 Assert.Equal("PointSamples", metadata["Representation"]); Assert.Equal(100.0, metadata["StartFrequencyHz"]); Assert.Equal(200.0, metadata["StopFrequencyHz"]); Assert.Equal(10.0, metadata["ResolutionBandwidthHz"]); Assert.Equal(20.0, metadata["VideoBandwidthHz"]); Assert.Equal(-10.0, metadata["ReferenceLevelDbm"]); Assert.Equal(5.0, metadata["DbPerDivision"]); Assert.Equal(50.0, metadata["InputImpedanceOhms"]); Assert.Equal(50.0, metadata["DbmCalibrationImpedanceOhms"]); Assert.Equal("Unreported", metadata["BinWidthHz"]); break;
@@ -174,6 +181,7 @@ public sealed class ExtendedOperationOracleTests
             "boolean" => new CatalogReply.State(expected.GetProperty("value").GetBoolean()),
             "amplitude" => new CatalogReply.Amplitude(new(expected.GetProperty("value").GetDouble(), Enum.Parse<AmplitudeUnit>(expected.GetProperty("unit").GetString()!))),
             "waveform" => new CatalogReply.Waveform(new([0.125, 0.25, 0.375], [1.25, -2.5, 3.75], WaveformRepresentation.Samples)),
+            "spectrum_capture" => new CatalogReply.Capture(new([100,200],[-42.75,-37.25],100,200,10,20,null,-10,5,InputImpedanceOhms:50,AmplitudeUnit:SpectrumAmplitudeUnit.Dbv,ReportedSweepTimeSeconds:1002)),
             "spectrum" => new CatalogReply.Spectrum(new([100, 200], [-42.75, -37.25], 100, 200, 10, 20, null, -10, 5, InputImpedanceOhms: 50, DbmCalibrationImpedanceOhms: 50)),
             _ => throw new InvalidOperationException("Independent reply is missing"),
         };

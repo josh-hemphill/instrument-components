@@ -29,7 +29,7 @@ def main():
     output = args.output.resolve()
     runtime = json.loads((output / 'runtime.json').read_text())
     assert runtime['actualRuntime'].split('.')[0] == args.framework[3:].split('.')[0]
-    assert runtime['architecture'] == 'X64' and runtime['stepCount'] == 171
+    assert runtime['architecture'] == 'X64' and runtime['stepCount'] == json.loads((ROOT/'spec/opentap-guidance-coverage.json').read_text())['currentStepCount']
     assert runtime['openTapAssembly'].split('.')[:2] == args.opentap_sdk.split('.')[:2]
     assert not git('status', '--porcelain', '--untracked-files=no'), 'Tracked source changed during proof'
     checkout = git('rev-parse', 'HEAD')

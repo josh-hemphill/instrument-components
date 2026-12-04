@@ -981,6 +981,54 @@
       }
     ]
   },
+  "CounterSetTimeIntervalStopDelayStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterSetTimeIntervalStopDelayStep",
+    "displayName": "Set Time Interval Stop Delay",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Stage a delay before accepting the time-interval stop event; empty restores immediate. This is independent of frequency gate time.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Seconds",
+        "type": "System.Double?",
+        "displayName": "Stop event holdoff (empty = immediate)",
+        "order": 2,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Set Time Interval Stop Delay"
+      }
+    ]
+  },
   "DataAcquisitionMeasureVoltageDcStep": {
     "fullName": "InstrumentComponents.OpenTap.DataAcquisitionMeasureVoltageDcStep",
     "displayName": "Measure DC voltage",
@@ -6938,6 +6986,46 @@
       }
     ]
   },
+  "SpectrumAnalyzerCaptureSpectrumStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerCaptureSpectrumStep",
+    "displayName": "Capture Unit-aware Spectrum",
+    "groups": [
+      "Instrument Components",
+      "SpectrumAnalyzer",
+      "Typed Operations"
+    ],
+    "description": "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Capture Unit-aware Spectrum"
+      }
+    ]
+  },
   "SpectrumAnalyzerClearDisplayStep": {
     "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerClearDisplayStep",
     "displayName": "Spectrum Analyzer Clear Display",
@@ -7598,6 +7686,62 @@
           "Common"
         ],
         "defaultValue": "Set Reference Level"
+      }
+    ]
+  },
+  "SpectrumAnalyzerSetReferenceLevelStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerSetReferenceLevelStep",
+    "displayName": "Set Reference Level and Unit",
+    "groups": [
+      "Instrument Components",
+      "SpectrumAnalyzer",
+      "Typed Operations"
+    ],
+    "description": "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Level",
+        "type": "System.Double",
+        "displayName": "Reference level",
+        "order": 2,
+        "group": [],
+        "defaultValue": "-20"
+      },
+      {
+        "name": "AmplitudeUnit",
+        "type": "InstrumentComponents.Drivers.Catalog.SpectrumAmplitudeUnit",
+        "displayName": "Amplitude unit",
+        "order": 3,
+        "group": [],
+        "defaultValue": "Dbv"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Set Reference Level and Unit"
       }
     ]
   },

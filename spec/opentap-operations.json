@@ -7816,6 +7816,134 @@
       "requiredOperations": [
         "CounterMeasurePeriod"
       ]
+    },
+    {
+      "id": "extended_counter_set_time_interval_stop_delay",
+      "stepTypeName": "CounterSetTimeIntervalStopDelayStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Set Time Interval Stop Delay",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Stage a delay before accepting the time-interval stop event; empty restores immediate. This is independent of frequency gate time.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Stop event holdoff (empty = immediate)",
+          "type": "nullableDouble",
+          "order": 2,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterSetTimeIntervalStopDelay",
+        "method": "SetTimeIntervalStopDelay",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "CounterSetTimeIntervalStopDelay"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_reference_level",
+      "stepTypeName": "SpectrumAnalyzerSetReferenceLevelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Set Reference Level and Unit",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Level",
+          "displayName": "Reference level",
+          "type": "double",
+          "order": 2,
+          "default": -20
+        },
+        {
+          "name": "AmplitudeUnit",
+          "displayName": "Amplitude unit",
+          "type": "enum",
+          "enumType": "SpectrumAmplitudeUnit",
+          "order": 3,
+          "default": "Dbv"
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerSetReferenceLevel",
+        "method": "SetReferenceLevel",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Level"
+          },
+          {
+            "parameter": "AmplitudeUnit"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerSetReferenceLevel"
+      ]
+    },
+    {
+      "id": "extended_spectrum_analyzer_capture_spectrum",
+      "stepTypeName": "SpectrumAnalyzerCaptureSpectrumStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Capture Unit-aware Spectrum",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerFetchSpectrum",
+        "method": "FetchSpectrum",
+        "returns": "spectrumCapture",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedSpectrumCapture"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerFetchSpectrum"
+      ]
     }
   ]
 }

@@ -359,7 +359,10 @@ impl Profile {
             }
             if matches!(
                 metadata.result,
-                ReplyKind::CalibratedWaveform | ReplyKind::SpectrumTrace | ReplyKind::Amplitude
+                ReplyKind::CalibratedWaveform
+                    | ReplyKind::SpectrumTrace
+                    | ReplyKind::SpectrumCapture
+                    | ReplyKind::Amplitude
             ) {
                 return Err(invalid(
                     "calibrated acquisition requires a procedural backend",
@@ -814,7 +817,10 @@ impl Engine {
     ) -> Result<CatalogReply> {
         let raw = value.unwrap_or_default();
         let reply = match prepared.kind {
-            ReplyKind::CalibratedWaveform | ReplyKind::SpectrumTrace | ReplyKind::Amplitude => {
+            ReplyKind::CalibratedWaveform
+            | ReplyKind::SpectrumTrace
+            | ReplyKind::SpectrumCapture
+            | ReplyKind::Amplitude => {
                 return Err(fail(
                     ErrorKind::UnsupportedOperation,
                     "calibrated acquisition requires a procedural backend",

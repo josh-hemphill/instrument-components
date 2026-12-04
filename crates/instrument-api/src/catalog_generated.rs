@@ -163,6 +163,9 @@ pub enum CatalogOperation {
     DigitalIoProgramClockFrequency,
     OscilloscopeSetTriggerHoldoff,
     OscilloscopeReadTriggerHoldoff,
+    CounterSetTimeIntervalStopDelay,
+    SpectrumAnalyzerSetReferenceLevel,
+    SpectrumAnalyzerFetchSpectrum,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -222,6 +225,11 @@ pub enum PulseHoldMode {
 pub enum TriggerMode {
     Auto,
     Normal,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpectrumAmplitudeUnit {
+    Dbm,
+    Dbv,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum CatalogRequest {
@@ -668,6 +676,14 @@ pub enum CatalogRequest {
         seconds: f64,
     },
     OscilloscopeReadTriggerHoldoff,
+    CounterSetTimeIntervalStopDelay {
+        seconds: Option<f64>,
+    },
+    SpectrumAnalyzerSetReferenceLevel {
+        level: f64,
+        amplitude_unit: SpectrumAmplitudeUnit,
+    },
+    SpectrumAnalyzerFetchSpectrum,
 }
 impl CatalogRequest {
     pub fn operation(&self) -> CatalogOperation {
@@ -973,6 +989,13 @@ impl CatalogRequest {
             Self::OscilloscopeReadTriggerHoldoff => {
                 CatalogOperation::OscilloscopeReadTriggerHoldoff
             }
+            Self::CounterSetTimeIntervalStopDelay { .. } => {
+                CatalogOperation::CounterSetTimeIntervalStopDelay
+            }
+            Self::SpectrumAnalyzerSetReferenceLevel { .. } => {
+                CatalogOperation::SpectrumAnalyzerSetReferenceLevel
+            }
+            Self::SpectrumAnalyzerFetchSpectrum => CatalogOperation::SpectrumAnalyzerFetchSpectrum,
         }
     }
     pub fn arguments(&self) -> Vec<(&'static str, Argument)> {
@@ -1442,6 +1465,20 @@ impl CatalogRequest {
                 vec![("seconds", Argument::Number(*seconds))]
             }
             Self::OscilloscopeReadTriggerHoldoff => vec![],
+            Self::CounterSetTimeIntervalStopDelay { seconds } => {
+                vec![("seconds", Argument::OptionalNumber(*seconds))]
+            }
+            Self::SpectrumAnalyzerSetReferenceLevel {
+                level,
+                amplitude_unit,
+            } => vec![
+                ("level", Argument::Number(*level)),
+                (
+                    "amplitude_unit",
+                    Argument::Symbol(format!("{:?}", amplitude_unit)),
+                ),
+            ],
+            Self::SpectrumAnalyzerFetchSpectrum => vec![],
         }
     }
     pub fn validate(&self) -> Result<()> {
@@ -2045,6 +2082,17 @@ impl CatalogRequest {
                 validate_number(Some(*seconds), "positive")?;
             }
             Self::OscilloscopeReadTriggerHoldoff => {}
+            Self::CounterSetTimeIntervalStopDelay { seconds } => {
+                validate_number(*seconds, "positive")?;
+            }
+            Self::SpectrumAnalyzerSetReferenceLevel {
+                level,
+                amplitude_unit,
+            } => {
+                validate_number(Some(*level), "finite")?;
+                let _ = amplitude_unit;
+            }
+            Self::SpectrumAnalyzerFetchSpectrum => {}
         }
         Ok(())
     }
@@ -2213,6 +2261,9 @@ impl CatalogRequest {
             Self::DigitalIoProgramClockFrequency { .. } => (ReplyKind::Quantity, Unit::Hertz),
             Self::OscilloscopeSetTriggerHoldoff { .. } => (ReplyKind::Unit, Unit::Unknown),
             Self::OscilloscopeReadTriggerHoldoff => (ReplyKind::Quantity, Unit::Second),
+            Self::CounterSetTimeIntervalStopDelay { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerSetReferenceLevel { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerFetchSpectrum => (ReplyKind::SpectrumCapture, Unit::Unknown),
         }
     }
     pub fn configured_unit(&self) -> Option<Unit> {
@@ -3835,6 +3886,11 @@ impl<E: CatalogExecutor + ?Sized> Counter<'_, E> {
             .invoke(CatalogRequest::CounterSetInputThreshold { channel, volts })?
             .into_unit()
     }
+    pub fn set_time_interval_stop_delay(&self, seconds: Option<f64>) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::CounterSetTimeIntervalStopDelay { seconds })?
+            .into_unit()
+    }
 }
 #[cfg(feature = "async")]
 pub struct AsyncCounter<'a, E: ?Sized>(pub &'a E);
@@ -4016,6 +4072,12 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncCounter<'_, E> {
     pub async fn set_input_threshold(&self, channel: u32, volts: f64) -> Result<()> {
         self.0
             .invoke_async(CatalogRequest::CounterSetInputThreshold { channel, volts })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_time_interval_stop_delay(&self, seconds: Option<f64>) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::CounterSetTimeIntervalStopDelay { seconds })
             .await?
             .into_unit()
     }
@@ -4318,6 +4380,23 @@ impl<E: CatalogExecutor + ?Sized> SpectrumAnalyzer<'_, E> {
             .invoke(CatalogRequest::SpectrumAnalyzerClearDisplay)?
             .into_unit()
     }
+    pub fn set_reference_level(
+        &self,
+        level: f64,
+        amplitude_unit: SpectrumAmplitudeUnit,
+    ) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerSetReferenceLevel {
+                level,
+                amplitude_unit,
+            })?
+            .into_unit()
+    }
+    pub fn fetch_spectrum(&self) -> Result<SpectrumCapture> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerFetchSpectrum)?
+            .into_spectrum_capture()
+    }
 }
 #[cfg(feature = "async")]
 pub struct AsyncSpectrumAnalyzer<'a, E: ?Sized>(pub &'a E);
@@ -4520,6 +4599,25 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncSpectrumAnalyzer<'_, E> {
             .invoke_async(CatalogRequest::SpectrumAnalyzerClearDisplay)
             .await?
             .into_unit()
+    }
+    pub async fn set_reference_level(
+        &self,
+        level: f64,
+        amplitude_unit: SpectrumAmplitudeUnit,
+    ) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerSetReferenceLevel {
+                level,
+                amplitude_unit,
+            })
+            .await?
+            .into_unit()
+    }
+    pub async fn fetch_spectrum(&self) -> Result<SpectrumCapture> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerFetchSpectrum)
+            .await?
+            .into_spectrum_capture()
     }
 }
 pub struct DataAcquisition<'a, E: ?Sized>(pub &'a E);
@@ -6768,6 +6866,39 @@ impl CatalogOperation {
                 result: ReplyKind::Quantity,
                 unit: Unit::Second,
             },
+            Self::CounterSetTimeIntervalStopDelay => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![ParameterSpec {
+                    name: "seconds",
+                    kind: ParameterKind::OptionalNumber,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerSetReferenceLevel => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "level",
+                        kind: ParameterKind::Number,
+                        constraint: "finite",
+                    },
+                    ParameterSpec {
+                        name: "amplitude_unit",
+                        kind: ParameterKind::SpectrumAmplitudeUnit,
+                        constraint: "enum",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerFetchSpectrum => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![],
+                result: ReplyKind::SpectrumCapture,
+                unit: Unit::Unknown,
+            },
         }
     }
 }
@@ -6791,6 +6922,7 @@ impl ParameterKind {
             ]),
             Self::PulseHoldMode => Some(&["Width", "DutyCycle"]),
             Self::TriggerMode => Some(&["Auto", "Normal"]),
+            Self::SpectrumAmplitudeUnit => Some(&["Dbm", "Dbv"]),
             _ => None,
         }
     }

@@ -86,7 +86,7 @@ def emit_cases(data, module='generated_cases', namespace='GeneratedDrivers'):
             if 'expected' in case:raise ValueError('Ambiguous outcome')
             rust += ['expected: None, expected_error: Some(ErrorKind::'+case['expectedError']+') },'];cs += ['null, DriverErrorKind.'+case['expectedError']+'),'];continue
         expected=case['expected'];kind=expected['kind']
-        fields={'unit':{'kind'},'quantity':{'kind','value','unit','status'},'boolean':{'kind','value'},'count':{'kind','value'},'samples':{'kind','values','unit','interval'},'trace':{'kind','values','unit','interval'},'identity':{'kind','manufacturer','model','serial','revision'},'amplitude':{'kind','value','amplitudeUnit'},'calibrated_waveform':{'kind','times','volts','representation','binDuration'},'spectrum_trace':{'kind','frequencies','amplitudes','start','stop','rbw','vbw','filterEnabled','reference','dbPerDivision','representation','binWidth','inputImpedance','calibrationImpedance'}}
+        fields={'unit':{'kind'},'quantity':{'kind','value','unit','status'},'boolean':{'kind','value'},'count':{'kind','value'},'samples':{'kind','values','unit','interval'},'trace':{'kind','values','unit','interval'},'identity':{'kind','manufacturer','model','serial','revision'},'amplitude':{'kind','value','amplitudeUnit'},'calibrated_waveform':{'kind','times','volts','representation','binDuration'},'spectrum_capture':{'kind','amplitudeUnit','reportedSweepTime','frequencies','amplitudes','start','stop','rbw','vbw','filterEnabled','reference','dbPerDivision','representation','binWidth','inputImpedance','calibrationImpedance'},'spectrum_trace':{'kind','frequencies','amplitudes','start','stop','rbw','vbw','filterEnabled','reference','dbPerDivision','representation','binWidth','inputImpedance','calibrationImpedance'}}
         if kind not in fields or set(expected)-fields[kind]:raise ValueError('Invalid expected result fields')
         if kind=='unit':rv='CatalogReply::Unit';cv='new CatalogReply.Empty()'
         elif kind=='quantity':rv='CatalogReply::Quantity(Quantity { value: '+scalar(expected['value'])+', unit: Unit::'+expected['unit']+', status: MeasurementStatus::'+expected.get('status','Valid')+' })';cv='new CatalogReply.Numeric(new Quantity('+scalar(expected['value'])+', Unit.'+expected['unit']+', MeasurementStatus.'+expected.get('status','Valid')+'))'
@@ -104,7 +104,7 @@ def emit_cases(data, module='generated_cases', namespace='GeneratedDrivers'):
             u=expected['amplitudeUnit']
             if u not in catalogue()['enums']['amplitude_unit']:raise ValueError('Invalid amplitude unit')
             rv='CatalogReply::Amplitude(AmplitudeReading {value:'+scalar(expected['value'])+',unit:AmplitudeUnit::'+u+'})';cv='new CatalogReply.Amplitude(new('+scalar(expected['value'])+',AmplitudeUnit.'+u+'))'
-        elif kind in ['calibrated_waveform','spectrum_trace']:
+        elif kind in ['calibrated_waveform','spectrum_trace','spectrum_capture']:
             def array(name):
                 values=expected[name]
                 if not isinstance(values,list) or not 1<=len(values)<=1000000:raise ValueError('Invalid bounded result array')
@@ -125,6 +125,14 @@ def emit_cases(data, module='generated_cases', namespace='GeneratedDrivers'):
                 flag='true' if enabled else 'false';rflag='None' if enabled is None else 'Some('+flag+')';cflag='null' if enabled is None else flag
                 rv='CatalogReply::SpectrumTrace(SpectrumTrace{frequency_hz:vec!['+x+'],amplitude_dbm:vec!['+y+'],'+','.join(field+':'+scalar(expected[name]) for field,name in keys)+',video_bandwidth_hz:'+vbw+',video_filter_enabled:'+rflag+',representation:SpectrumRepresentation::'+representation+',bin_width_hz:'+width+',input_impedance_ohms:'+imp+',dbm_calibration_impedance_ohms:'+cal+'})'
                 cv='new CatalogReply.Spectrum(new(new double[]{'+x+'},new double[]{'+y+'},'+','.join(scalar(expected[n]) for n in ['start','stop','rbw'])+','+cvbw+','+cflag+','+','.join(scalar(expected[n]) for n in ['reference','dbPerDivision'])+',SpectrumRepresentation.'+representation+','+cwidth+','+cimp+','+ccal+'))'
+                if kind=='spectrum_capture':
+                    unit=expected['amplitudeUnit']
+                    if unit not in catalogue()['enums']['spectrum_amplitude_unit']:raise ValueError('Invalid spectrum amplitude unit')
+                    duration,cduration=optional('reportedSweepTime')
+                    rv=rv.replace('CatalogReply::SpectrumTrace(SpectrumTrace','CatalogReply::SpectrumCapture(SpectrumCapture').replace('amplitude_dbm:','amplitudes:').replace('reference_level_dbm:','reference_level:')
+                    rv=rv[:-2]+',amplitude_unit:SpectrumAmplitudeUnit::'+unit+',reported_sweep_time_seconds:'+duration+'})'
+                    cv=cv.replace('CatalogReply.Spectrum','CatalogReply.Capture').replace(',SpectrumRepresentation.',',SpectrumAmplitudeUnit.'+unit+',SpectrumRepresentation.')[:-2]+','+cduration+'))'
+
         elif kind=='identity':
             rv='CatalogReply::Identity(DeviceIdentity { '+', '.join(n+': '+quoted(expected[n])+'.into()' for n in ['manufacturer','model','serial','revision'])+' })';cv='new CatalogReply.Identity(new InstrumentComponents.Drivers.Catalog.DeviceIdentity('+', '.join(quoted(expected[n]) for n in ['manufacturer','model','serial','revision'])+'))'
         else:raise ValueError('Unknown expected kind')

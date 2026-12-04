@@ -151,7 +151,7 @@ public sealed class ScpiProfile
             if (plan.Operation == CatalogOperation.SpectrumAnalyzerWaitOpc && !plan.Steps.Any(s => s.Response == ResponseRole.Completion)) throw Invalid("Completion requires explicit completion query");
             if (!local && !shutdown && plan.Steps.Count == 0) throw Invalid("Empty operation plan");
             if (metadata.Result is ReplyKind.Quantity or ReplyKind.Boolean or ReplyKind.Samples or ReplyKind.Identity && values != 1) throw Invalid("Exactly one value query required");
-            if (metadata.Result is ReplyKind.CalibratedWaveform or ReplyKind.SpectrumTrace or ReplyKind.Amplitude) throw Invalid("Calibrated acquisition requires a procedural backend");
+            if (metadata.Result is ReplyKind.CalibratedWaveform or ReplyKind.SpectrumTrace or ReplyKind.SpectrumCapture or ReplyKind.Amplitude) throw Invalid("Calibrated acquisition requires a procedural backend");
             if (metadata.Result == ReplyKind.Trace && (values != 1 || preambles != 1)) throw Invalid("Trace requires preamble/data queries");
             if (metadata.Result is ReplyKind.Unit or ReplyKind.Count && values != 0) throw Invalid("Unexpected value query");
             if (metadata.Result != ReplyKind.Trace && preambles != 0) throw Invalid("Unexpected preamble query");

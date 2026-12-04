@@ -2,7 +2,7 @@
 #nullable enable
 using InstrumentComponents.Drivers;
 namespace InstrumentComponents.Drivers.Catalog;
-public enum CatalogOperation { DmmMeasureVoltageDc, DmmMeasureVoltageAc, DmmMeasureCurrentDc, DmmMeasureCurrentAc, DmmMeasureResistance, DmmMeasureResistance2Wire, DmmMeasureResistance4Wire, DmmMeasureTemperature, DmmConfigureVoltageDc, DmmConfigureVoltageAc, DmmConfigureCurrentDc, DmmConfigureCurrentAc, DmmConfigureResistance, DmmConfigureResistance4Wire, DmmInitiate, DmmFetch, DmmRead, DmmSoftwareTrigger, DcPowerSupplyChannelCount, DcPowerSupplySetVoltage, DcPowerSupplySetCurrentLimit, DcPowerSupplyOutputEnable, DcPowerSupplyOutputStateQuery, DcPowerSupplyOvpLevel, DcPowerSupplyOvpEnable, DcPowerSupplyOvpQuery, DcPowerSupplyReadVoltage, DcPowerSupplyReadCurrent, FunctionGeneratorSetWaveform, FunctionGeneratorSetFrequency, FunctionGeneratorSetAmplitude, FunctionGeneratorSetOffset, FunctionGeneratorSetDutyCycle, FunctionGeneratorSetLoad, FunctionGeneratorOutputEnable, FunctionGeneratorSetBurstCount, FunctionGeneratorSetBurstState, FunctionGeneratorSetBurstTriggerSource, FunctionGeneratorReadFrequency, OscilloscopeSetTimebaseScale, OscilloscopeReadTimebaseScale, OscilloscopeSetChannelScale, OscilloscopeSetChannelDisplay, OscilloscopeSetChannelCoupling, OscilloscopeSetTriggerSource, OscilloscopeSetTriggerLevel, OscilloscopeSetTriggerSlope, OscilloscopeRun, OscilloscopeStop, OscilloscopeSingle, OscilloscopeMeasureVpp, OscilloscopeMeasureFrequency, OscilloscopeCaptureVoltageTrace, SwitchCloseRoute, SwitchOpenRoute, SwitchIsClosed, SwitchOpenAll, CounterMeasureFrequency, CounterMeasurePeriod, CounterSetGateTime, CounterSelectChannel, CounterResetTotalize, CounterReadTotalize, PowerMeterConfigureMeasurement, PowerMeterInitiate, PowerMeterFetch, PowerMeterRead, SpectrumAnalyzerSetCenterFrequency, SpectrumAnalyzerSetSpan, SpectrumAnalyzerSetRbw, SpectrumAnalyzerSetVbw, SpectrumAnalyzerSetRefLevel, SpectrumAnalyzerFetchTraceAscii, SpectrumAnalyzerMarkerPeak, SpectrumAnalyzerMarkerX, SpectrumAnalyzerMarkerY, SpectrumAnalyzerSweepContinuous, SpectrumAnalyzerSingleSweep, SpectrumAnalyzerWaitOpc, DcPowerSupplySetSenseMode, QueryIdentity, Reset, Shutdown, DataAcquisitionMeasureVoltageDc, RfSignalGeneratorConfigure, RfSignalGeneratorOutputEnable, RfSignalGeneratorOutputStateQuery, RfReceiverMeasureFrequency, RfReceiverMeasurePower, SwitchCloseChannel, SwitchOpenChannel, SwitchChannelIsClosed, DigitalIoReadByte, DigitalIoWriteByte, ClearStatus, DeviceClear, Abort, DmmConfigureVoltageDcIntegration, DmmConfigureVoltageAcBandwidth, DmmArmImmediate, DmmReadNplc, DmmReadAcBandwidth, FunctionGeneratorSetAmplitudeUnit, FunctionGeneratorProgramAmplitude, FunctionGeneratorSetPulseWidth, FunctionGeneratorSetPulseTransition, FunctionGeneratorSetRampSymmetry, FunctionGeneratorSetSyncOutput, FunctionGeneratorSetOutputInverted, FunctionGeneratorReadOffset, FunctionGeneratorReadPulseWidth, FunctionGeneratorReadRampSymmetry, CounterConfigureInput, CounterMeasureTimeInterval, SwitchCloseChannels, SwitchOpenChannels, SwitchChannelsAreClosed, DigitalIoSetClockFrequency, DigitalIoReadClockFrequency, DigitalIoSetClockLevel, DigitalIoReadClockLevel, DigitalIoSetClockEnabled, DigitalIoReadClockEnabled, OscilloscopeSetAcquisitionMode, OscilloscopeSetAverageCount, OscilloscopeSetTriggerCoupling, OscilloscopeSetChannelPosition, OscilloscopeSetChannelBandwidthLimit, OscilloscopeSetChannelInverted, OscilloscopeAutoset, OscilloscopeWaitSingle, OscilloscopeCaptureWaveform, SpectrumAnalyzerSetStartFrequency, SpectrumAnalyzerSetStopFrequency, SpectrumAnalyzerSetInputImpedance, SpectrumAnalyzerSetVerticalScale, SpectrumAnalyzerSetSweepTime, SpectrumAnalyzerSetVideoFilter, SpectrumAnalyzerSetInputRange, SpectrumAnalyzerSetTrackingOffset, SpectrumAnalyzerSetTrackingOffsetEnabled, SpectrumAnalyzerFetchTrace, AbortAndReset, FunctionGeneratorReadAmplitude, FunctionGeneratorSetPulseDutyCycle, FunctionGeneratorSetPulseHold, CounterMeasureFrequencyChannel, CounterMeasurePeriodChannel, CounterMeasurePulseWidthChannel, CounterMeasureDutyCycleChannel, CounterReadTotalizeChannel, CounterSetInputThreshold, SpectrumAnalyzerSetFrequencyRange, SpectrumAnalyzerManualPoint, SpectrumAnalyzerClearTrace, SpectrumAnalyzerClearDisplay, OscilloscopeReadChannelPosition, OscilloscopeSetTriggerMode, DigitalIoProgramClockFrequency, OscilloscopeSetTriggerHoldoff, OscilloscopeReadTriggerHoldoff }
+public enum CatalogOperation { DmmMeasureVoltageDc, DmmMeasureVoltageAc, DmmMeasureCurrentDc, DmmMeasureCurrentAc, DmmMeasureResistance, DmmMeasureResistance2Wire, DmmMeasureResistance4Wire, DmmMeasureTemperature, DmmConfigureVoltageDc, DmmConfigureVoltageAc, DmmConfigureCurrentDc, DmmConfigureCurrentAc, DmmConfigureResistance, DmmConfigureResistance4Wire, DmmInitiate, DmmFetch, DmmRead, DmmSoftwareTrigger, DcPowerSupplyChannelCount, DcPowerSupplySetVoltage, DcPowerSupplySetCurrentLimit, DcPowerSupplyOutputEnable, DcPowerSupplyOutputStateQuery, DcPowerSupplyOvpLevel, DcPowerSupplyOvpEnable, DcPowerSupplyOvpQuery, DcPowerSupplyReadVoltage, DcPowerSupplyReadCurrent, FunctionGeneratorSetWaveform, FunctionGeneratorSetFrequency, FunctionGeneratorSetAmplitude, FunctionGeneratorSetOffset, FunctionGeneratorSetDutyCycle, FunctionGeneratorSetLoad, FunctionGeneratorOutputEnable, FunctionGeneratorSetBurstCount, FunctionGeneratorSetBurstState, FunctionGeneratorSetBurstTriggerSource, FunctionGeneratorReadFrequency, OscilloscopeSetTimebaseScale, OscilloscopeReadTimebaseScale, OscilloscopeSetChannelScale, OscilloscopeSetChannelDisplay, OscilloscopeSetChannelCoupling, OscilloscopeSetTriggerSource, OscilloscopeSetTriggerLevel, OscilloscopeSetTriggerSlope, OscilloscopeRun, OscilloscopeStop, OscilloscopeSingle, OscilloscopeMeasureVpp, OscilloscopeMeasureFrequency, OscilloscopeCaptureVoltageTrace, SwitchCloseRoute, SwitchOpenRoute, SwitchIsClosed, SwitchOpenAll, CounterMeasureFrequency, CounterMeasurePeriod, CounterSetGateTime, CounterSelectChannel, CounterResetTotalize, CounterReadTotalize, PowerMeterConfigureMeasurement, PowerMeterInitiate, PowerMeterFetch, PowerMeterRead, SpectrumAnalyzerSetCenterFrequency, SpectrumAnalyzerSetSpan, SpectrumAnalyzerSetRbw, SpectrumAnalyzerSetVbw, SpectrumAnalyzerSetRefLevel, SpectrumAnalyzerFetchTraceAscii, SpectrumAnalyzerMarkerPeak, SpectrumAnalyzerMarkerX, SpectrumAnalyzerMarkerY, SpectrumAnalyzerSweepContinuous, SpectrumAnalyzerSingleSweep, SpectrumAnalyzerWaitOpc, DcPowerSupplySetSenseMode, QueryIdentity, Reset, Shutdown, DataAcquisitionMeasureVoltageDc, RfSignalGeneratorConfigure, RfSignalGeneratorOutputEnable, RfSignalGeneratorOutputStateQuery, RfReceiverMeasureFrequency, RfReceiverMeasurePower, SwitchCloseChannel, SwitchOpenChannel, SwitchChannelIsClosed, DigitalIoReadByte, DigitalIoWriteByte, ClearStatus, DeviceClear, Abort, DmmConfigureVoltageDcIntegration, DmmConfigureVoltageAcBandwidth, DmmArmImmediate, DmmReadNplc, DmmReadAcBandwidth, FunctionGeneratorSetAmplitudeUnit, FunctionGeneratorProgramAmplitude, FunctionGeneratorSetPulseWidth, FunctionGeneratorSetPulseTransition, FunctionGeneratorSetRampSymmetry, FunctionGeneratorSetSyncOutput, FunctionGeneratorSetOutputInverted, FunctionGeneratorReadOffset, FunctionGeneratorReadPulseWidth, FunctionGeneratorReadRampSymmetry, CounterConfigureInput, CounterMeasureTimeInterval, SwitchCloseChannels, SwitchOpenChannels, SwitchChannelsAreClosed, DigitalIoSetClockFrequency, DigitalIoReadClockFrequency, DigitalIoSetClockLevel, DigitalIoReadClockLevel, DigitalIoSetClockEnabled, DigitalIoReadClockEnabled, OscilloscopeSetAcquisitionMode, OscilloscopeSetAverageCount, OscilloscopeSetTriggerCoupling, OscilloscopeSetChannelPosition, OscilloscopeSetChannelBandwidthLimit, OscilloscopeSetChannelInverted, OscilloscopeAutoset, OscilloscopeWaitSingle, OscilloscopeCaptureWaveform, SpectrumAnalyzerSetStartFrequency, SpectrumAnalyzerSetStopFrequency, SpectrumAnalyzerSetInputImpedance, SpectrumAnalyzerSetVerticalScale, SpectrumAnalyzerSetSweepTime, SpectrumAnalyzerSetVideoFilter, SpectrumAnalyzerSetInputRange, SpectrumAnalyzerSetTrackingOffset, SpectrumAnalyzerSetTrackingOffsetEnabled, SpectrumAnalyzerFetchTrace, AbortAndReset, FunctionGeneratorReadAmplitude, FunctionGeneratorSetPulseDutyCycle, FunctionGeneratorSetPulseHold, CounterMeasureFrequencyChannel, CounterMeasurePeriodChannel, CounterMeasurePulseWidthChannel, CounterMeasureDutyCycleChannel, CounterReadTotalizeChannel, CounterSetInputThreshold, SpectrumAnalyzerSetFrequencyRange, SpectrumAnalyzerManualPoint, SpectrumAnalyzerClearTrace, SpectrumAnalyzerClearDisplay, OscilloscopeReadChannelPosition, OscilloscopeSetTriggerMode, DigitalIoProgramClockFrequency, OscilloscopeSetTriggerHoldoff, OscilloscopeReadTriggerHoldoff, CounterSetTimeIntervalStopDelay, SpectrumAnalyzerSetReferenceLevel, SpectrumAnalyzerFetchSpectrum }
 public enum Waveform { Sine, Square, Ramp, Pulse, Noise, Dc }
 public enum PowerUnit { Watt, Dbm }
 public enum SenseMode { Internal, External }
@@ -13,6 +13,7 @@ public enum AcquisitionMode { Sample, PeakDetect, Average }
 public enum TriggerCoupling { Ac, Dc, HighFrequencyReject, LowFrequencyReject, NoiseReject }
 public enum PulseHoldMode { Width, DutyCycle }
 public enum TriggerMode { Auto, Normal }
+public enum SpectrumAmplitudeUnit { Dbm, Dbv }
 public abstract record CatalogRequest {
 public abstract CatalogOperation Operation { get; }
 public abstract IReadOnlyDictionary<string, Argument> Arguments { get; }
@@ -1639,6 +1640,36 @@ public override (ReplyKind Kind, Unit Unit) Result => (ReplyKind.Quantity, globa
 private protected override void ValidateArguments() {
 }
 }
+public sealed record CounterSetTimeIntervalStopDelayRequest(double? Seconds) : CatalogRequest {
+public override CatalogOperation Operation => CatalogOperation.CounterSetTimeIntervalStopDelay;
+public override IReadOnlyDictionary<string, Argument> Arguments => new Dictionary<string, Argument> {
+["seconds"] = Argument.Optional(Seconds),
+};
+public override (ReplyKind Kind, Unit Unit) Result => (ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown);
+private protected override void ValidateArguments() {
+ContractValidation.Number(Seconds, "positive");
+}
+}
+public sealed record SpectrumAnalyzerSetReferenceLevelRequest(double Level, SpectrumAmplitudeUnit AmplitudeUnit) : CatalogRequest {
+public override CatalogOperation Operation => CatalogOperation.SpectrumAnalyzerSetReferenceLevel;
+public override IReadOnlyDictionary<string, Argument> Arguments => new Dictionary<string, Argument> {
+["level"] = Argument.Numeric(Level),
+["amplitude_unit"] = Argument.Symbol(AmplitudeUnit switch { SpectrumAmplitudeUnit.Dbm => "Dbm", SpectrumAmplitudeUnit.Dbv => "Dbv", _ => throw ContractValidation.Invalid("Invalid enum") }),
+};
+public override (ReplyKind Kind, Unit Unit) Result => (ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown);
+private protected override void ValidateArguments() {
+ContractValidation.Number(Level, "finite");
+if (!Enum.IsDefined(AmplitudeUnit)) throw ContractValidation.Invalid("Invalid enum");
+}
+}
+public sealed record SpectrumAnalyzerFetchSpectrumRequest() : CatalogRequest {
+public override CatalogOperation Operation => CatalogOperation.SpectrumAnalyzerFetchSpectrum;
+public override IReadOnlyDictionary<string, Argument> Arguments => new Dictionary<string, Argument> {
+};
+public override (ReplyKind Kind, Unit Unit) Result => (ReplyKind.SpectrumCapture, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown);
+private protected override void ValidateArguments() {
+}
+}
 public sealed class Dmm(ICatalogExecutor executor) {
 public Quantity MeasureVoltageDc(double? Range) => executor.Invoke(new DmmMeasureVoltageDcRequest(Range)).IntoQuantity();
 public Quantity MeasureVoltageAc(double? Range) => executor.Invoke(new DmmMeasureVoltageAcRequest(Range)).IntoQuantity();
@@ -1941,6 +1972,7 @@ public Quantity MeasurePulseWidthChannel(uint Channel, double GateSeconds) => ex
 public Quantity MeasureDutyCycleChannel(uint Channel, double GateSeconds) => executor.Invoke(new CounterMeasureDutyCycleChannelRequest(Channel, GateSeconds)).IntoQuantity();
 public uint ReadTotalizeChannel(uint Channel, bool ResetAfter) => executor.Invoke(new CounterReadTotalizeChannelRequest(Channel, ResetAfter)).IntoCount();
 public void SetInputThreshold(uint Channel, double Volts) => executor.Invoke(new CounterSetInputThresholdRequest(Channel, Volts)).IntoUnit();
+public void SetTimeIntervalStopDelay(double? Seconds) => executor.Invoke(new CounterSetTimeIntervalStopDelayRequest(Seconds)).IntoUnit();
 }
 public sealed class AsyncCounter(IAsyncCatalogExecutor executor) {
 public async Task<Quantity> MeasureFrequencyAsync(CancellationToken cancellationToken = default) { return (await executor.InvokeAsync(new CounterMeasureFrequencyRequest(), cancellationToken).ConfigureAwait(false)).IntoQuantity(); }
@@ -1964,6 +1996,7 @@ public async Task<Quantity> MeasurePulseWidthChannelAsync(uint Channel, double G
 public async Task<Quantity> MeasureDutyCycleChannelAsync(uint Channel, double GateSeconds, CancellationToken cancellationToken = default) { return (await executor.InvokeAsync(new CounterMeasureDutyCycleChannelRequest(Channel, GateSeconds), cancellationToken).ConfigureAwait(false)).IntoQuantity(); }
 public async Task<uint> ReadTotalizeChannelAsync(uint Channel, bool ResetAfter, CancellationToken cancellationToken = default) { return (await executor.InvokeAsync(new CounterReadTotalizeChannelRequest(Channel, ResetAfter), cancellationToken).ConfigureAwait(false)).IntoCount(); }
 public async Task SetInputThresholdAsync(uint Channel, double Volts, CancellationToken cancellationToken = default) { (await executor.InvokeAsync(new CounterSetInputThresholdRequest(Channel, Volts), cancellationToken).ConfigureAwait(false)).IntoUnit(); }
+public async Task SetTimeIntervalStopDelayAsync(double? Seconds, CancellationToken cancellationToken = default) { (await executor.InvokeAsync(new CounterSetTimeIntervalStopDelayRequest(Seconds), cancellationToken).ConfigureAwait(false)).IntoUnit(); }
 }
 public sealed class PowerMeter(ICatalogExecutor executor) {
 public void ConfigureMeasurement(PowerUnit Unit, bool AutoRange, bool AutoAverage, double? CorrectionFreqHz, double? OffsetDb) => executor.Invoke(new PowerMeterConfigureMeasurementRequest(Unit, AutoRange, AutoAverage, CorrectionFreqHz, OffsetDb)).IntoUnit();
@@ -2025,6 +2058,8 @@ public void SetFrequencyRange(double StartHz, double StopHz) => executor.Invoke(
 public void ManualPoint(double Hz) => executor.Invoke(new SpectrumAnalyzerManualPointRequest(Hz)).IntoUnit();
 public void ClearTrace() => executor.Invoke(new SpectrumAnalyzerClearTraceRequest()).IntoUnit();
 public void ClearDisplay() => executor.Invoke(new SpectrumAnalyzerClearDisplayRequest()).IntoUnit();
+public void SetReferenceLevel(double Level, SpectrumAmplitudeUnit AmplitudeUnit) => executor.Invoke(new SpectrumAnalyzerSetReferenceLevelRequest(Level, AmplitudeUnit)).IntoUnit();
+public SpectrumCapture FetchSpectrum() => executor.Invoke(new SpectrumAnalyzerFetchSpectrumRequest()).IntoSpectrumCapture();
 }
 public sealed class AsyncSpectrumAnalyzer(IAsyncCatalogExecutor executor) {
 public async Task SetCenterFrequencyAsync(double Hz, CancellationToken cancellationToken = default) { (await executor.InvokeAsync(new SpectrumAnalyzerSetCenterFrequencyRequest(Hz), cancellationToken).ConfigureAwait(false)).IntoUnit(); }
@@ -2060,6 +2095,8 @@ public async Task SetFrequencyRangeAsync(double StartHz, double StopHz, Cancella
 public async Task ManualPointAsync(double Hz, CancellationToken cancellationToken = default) { (await executor.InvokeAsync(new SpectrumAnalyzerManualPointRequest(Hz), cancellationToken).ConfigureAwait(false)).IntoUnit(); }
 public async Task ClearTraceAsync(CancellationToken cancellationToken = default) { (await executor.InvokeAsync(new SpectrumAnalyzerClearTraceRequest(), cancellationToken).ConfigureAwait(false)).IntoUnit(); }
 public async Task ClearDisplayAsync(CancellationToken cancellationToken = default) { (await executor.InvokeAsync(new SpectrumAnalyzerClearDisplayRequest(), cancellationToken).ConfigureAwait(false)).IntoUnit(); }
+public async Task SetReferenceLevelAsync(double Level, SpectrumAmplitudeUnit AmplitudeUnit, CancellationToken cancellationToken = default) { (await executor.InvokeAsync(new SpectrumAnalyzerSetReferenceLevelRequest(Level, AmplitudeUnit), cancellationToken).ConfigureAwait(false)).IntoUnit(); }
+public async Task<SpectrumCapture> FetchSpectrumAsync(CancellationToken cancellationToken = default) { return (await executor.InvokeAsync(new SpectrumAnalyzerFetchSpectrumRequest(), cancellationToken).ConfigureAwait(false)).IntoSpectrumCapture(); }
 }
 public sealed class DataAcquisition(ICatalogExecutor executor) {
 public DeviceIdentity QueryIdentity() => executor.Invoke(new QueryIdentityRequest()).IntoIdentity();
@@ -2325,6 +2362,9 @@ CatalogOperation.OscilloscopeSetTriggerMode => new("Oscilloscope", [new("mode", 
 CatalogOperation.DigitalIoProgramClockFrequency => new("DigitalIo", [new("module", ParameterKind.Channel, "positive_integer"), new("hz", ParameterKind.Number, "positive"), new("maximum_error", ParameterKind.Number, "nonnegative")], ReplyKind.Quantity, global::InstrumentComponents.Drivers.Catalog.Unit.Hertz),
 CatalogOperation.OscilloscopeSetTriggerHoldoff => new("Oscilloscope", [new("seconds", ParameterKind.Number, "positive")], ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),
 CatalogOperation.OscilloscopeReadTriggerHoldoff => new("Oscilloscope", [], ReplyKind.Quantity, global::InstrumentComponents.Drivers.Catalog.Unit.Second),
+CatalogOperation.CounterSetTimeIntervalStopDelay => new("Counter", [new("seconds", ParameterKind.OptionalNumber, "positive")], ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),
+CatalogOperation.SpectrumAnalyzerSetReferenceLevel => new("SpectrumAnalyzer", [new("level", ParameterKind.Number, "finite"), new("amplitude_unit", ParameterKind.SpectrumAmplitudeUnit, "enum")], ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),
+CatalogOperation.SpectrumAnalyzerFetchSpectrum => new("SpectrumAnalyzer", [], ReplyKind.SpectrumCapture, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),
 _ => throw ContractValidation.Invalid("Unknown operation"), }; }
 public static class ParameterDomains { public static IReadOnlyList<string>? SemanticValues(this ParameterKind kind) => kind switch {
 ParameterKind.Boolean => Array.AsReadOnly(new string[] { "true", "false" }),
@@ -2338,6 +2378,7 @@ ParameterKind.AcquisitionMode => Array.AsReadOnly(new string[] { "Sample", "Peak
 ParameterKind.TriggerCoupling => Array.AsReadOnly(new string[] { "Ac", "Dc", "HighFrequencyReject", "LowFrequencyReject", "NoiseReject" }),
 ParameterKind.PulseHoldMode => Array.AsReadOnly(new string[] { "Width", "DutyCycle" }),
 ParameterKind.TriggerMode => Array.AsReadOnly(new string[] { "Auto", "Normal" }),
+ParameterKind.SpectrumAmplitudeUnit => Array.AsReadOnly(new string[] { "Dbm", "Dbv" }),
 _ => null, }; }
 public static class CatalogOperations { public static Operation Runtime(this CatalogOperation op) => op switch {
 CatalogOperation.DmmMeasureVoltageDc => Operation.CatalogDmmMeasureVoltageDc,
@@ -2501,6 +2542,9 @@ CatalogOperation.OscilloscopeSetTriggerMode => Operation.CatalogOscilloscopeSetT
 CatalogOperation.DigitalIoProgramClockFrequency => Operation.CatalogDigitalIoProgramClockFrequency,
 CatalogOperation.OscilloscopeSetTriggerHoldoff => Operation.CatalogOscilloscopeSetTriggerHoldoff,
 CatalogOperation.OscilloscopeReadTriggerHoldoff => Operation.CatalogOscilloscopeReadTriggerHoldoff,
+CatalogOperation.CounterSetTimeIntervalStopDelay => Operation.CatalogCounterSetTimeIntervalStopDelay,
+CatalogOperation.SpectrumAnalyzerSetReferenceLevel => Operation.CatalogSpectrumAnalyzerSetReferenceLevel,
+CatalogOperation.SpectrumAnalyzerFetchSpectrum => Operation.CatalogSpectrumAnalyzerFetchSpectrum,
 _ => throw ContractValidation.Invalid("Unknown operation"), }; }
 public static class RuntimeCatalogOperations { public static bool TryCatalog(this Operation operation, out CatalogOperation catalog) { switch (operation) {
 case Operation.CatalogDmmMeasureVoltageDc: catalog = CatalogOperation.DmmMeasureVoltageDc; return true;
@@ -2664,4 +2708,7 @@ case Operation.CatalogOscilloscopeSetTriggerMode: catalog = CatalogOperation.Osc
 case Operation.CatalogDigitalIoProgramClockFrequency: catalog = CatalogOperation.DigitalIoProgramClockFrequency; return true;
 case Operation.CatalogOscilloscopeSetTriggerHoldoff: catalog = CatalogOperation.OscilloscopeSetTriggerHoldoff; return true;
 case Operation.CatalogOscilloscopeReadTriggerHoldoff: catalog = CatalogOperation.OscilloscopeReadTriggerHoldoff; return true;
+case Operation.CatalogCounterSetTimeIntervalStopDelay: catalog = CatalogOperation.CounterSetTimeIntervalStopDelay; return true;
+case Operation.CatalogSpectrumAnalyzerSetReferenceLevel: catalog = CatalogOperation.SpectrumAnalyzerSetReferenceLevel; return true;
+case Operation.CatalogSpectrumAnalyzerFetchSpectrum: catalog = CatalogOperation.SpectrumAnalyzerFetchSpectrum; return true;
 default: catalog = default; return false; } } }
