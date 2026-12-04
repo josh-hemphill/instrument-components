@@ -6991,7 +6991,7 @@
     "displayName": "Capture Unit-aware Spectrum",
     "groups": [
       "Instrument Components",
-      "SpectrumAnalyzer",
+      "SpecAn",
       "Typed Operations"
     ],
     "description": "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.",
@@ -7694,7 +7694,7 @@
     "displayName": "Set Reference Level and Unit",
     "groups": [
       "Instrument Components",
-      "SpectrumAnalyzer",
+      "SpecAn",
       "Typed Operations"
     ],
     "description": "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.",

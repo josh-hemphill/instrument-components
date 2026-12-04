@@ -5,6 +5,13 @@ public sealed class SpectrumCaptureContractTests
 {
     private static SpectrumCapture Capture()=>new([100,200],[-42,-37],100,200,10,null,null,-10,5,AmplitudeUnit:SpectrumAmplitudeUnit.Dbv,ReportedSweepTimeSeconds:1014);
     [Fact]
+    public void ExistingCompiledAmplitudeClientKeepsItsReplyKindNumber()
+    {
+        const int compiledClientAmplitudeKind=9; // Published0.4 enum constant embedded in client IL.
+        Assert.Equal(compiledClientAmplitudeKind,(int)new FunctionGeneratorReadAmplitudeRequest().Result.Kind);
+        Assert.NotEqual(compiledClientAmplitudeKind,(int)new SpectrumAnalyzerFetchSpectrumRequest().Result.Kind);
+    }
+    [Fact]
     public void UnitAwareCaptureSnapshotsCollectionsAndPreservesUnit()
     {
         double[] frequency=[100,200],amplitude=[-42,-37];

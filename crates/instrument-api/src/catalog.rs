@@ -61,8 +61,8 @@ pub enum ReplyKind {
     Identity,
     CalibratedWaveform,
     SpectrumTrace,
-    SpectrumCapture,
     Amplitude,
+    SpectrumCapture,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum Argument {
@@ -84,8 +84,8 @@ pub enum CatalogReply {
     Identity(DeviceIdentity),
     CalibratedWaveform(CalibratedWaveform),
     SpectrumTrace(SpectrumTrace),
-    SpectrumCapture(SpectrumCapture),
     Amplitude(AmplitudeReading),
+    SpectrumCapture(SpectrumCapture),
 }
 fn invalid(message: &str) -> DriverError {
     DriverError::new(ErrorKind::InvalidArgument, message)

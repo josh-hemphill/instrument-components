@@ -30,3 +30,5 @@ In OpenTAP use **Set Time Interval Stop Delay**, **Set Reference Level and Unit*
 Existing **Spectrum Analyzer Fetch Spectrum** and `FetchTrace()` remain dBm and publish `Spectrum.v1` with `AmplitudeDbm`/`ReferenceLevelDbm`. Existing marker peak composites also require dBm. Use `SetRefLevel(dbm)` explicitly before those plans when needed. Legacy markers preserve selected absolute Trace A/B; relative A−B data is refused. A refusal discovered after normalization writes requires addressed recovery; an initial wrong-unit guard leaves the session usable.
 
 C# async views expose the same operations with `Async` suffixes. Rust uses `set_time_interval_stop_delay(Some(...))`/`None`, `set_reference_level(..., SpectrumAmplitudeUnit::Dbv)` and `fetch_spectrum()` with equivalent async views. Failed or cancelled wire operations quarantine the session. Explicit recovery invalidates uncertain cached intent, so reapply configuration after recovery.
+
+Native VISA uses blocking I/O and worker execution. Genuine native async requires an explicitly supplied compliant connector; the async view alone does not establish that transport mode.

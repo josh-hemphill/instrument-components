@@ -4,7 +4,7 @@ using OpenTap;
 
 namespace InstrumentComponents.OpenTap;
 
-[Display("Capture Unit-aware Spectrum", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.")]
+[Display("Capture Unit-aware Spectrum", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.")]
 public sealed class SpectrumAnalyzerCaptureSpectrumStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
 {
     public override void Run()
@@ -264,7 +264,7 @@ public sealed class SpectrumAnalyzerSetRbwStep : InstrumentBoundStep<SpectrumAna
     }
 }
 
-[Display("Set Reference Level and Unit", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.")]
+[Display("Set Reference Level and Unit", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Use the selected driver capability and explicit amplitude units; unit-aware spectra publish Spectrum.v2.")]
 public sealed class SpectrumAnalyzerSetReferenceLevelStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
 {
     [Display("Reference level", Order: 2)]

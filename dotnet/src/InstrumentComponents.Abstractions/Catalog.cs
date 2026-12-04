@@ -2,7 +2,7 @@ using InstrumentComponents.Drivers;
 namespace InstrumentComponents.Drivers.Catalog;
 
 public enum Unit { Volt, Ampere, Ohm, Celsius, Kelvin, Temperature, Hertz, Second, Watt, Dbm, Count, Unknown, ConfiguredDmm, ConfiguredPower, Percent, PowerLineCycle, Division }
-public enum ReplyKind { Unit, Quantity, Boolean, Count, Samples, Trace, Identity, CalibratedWaveform, SpectrumTrace, SpectrumCapture, Amplitude }
+public enum ReplyKind { Unit, Quantity, Boolean, Count, Samples, Trace, Identity, CalibratedWaveform, SpectrumTrace, Amplitude, SpectrumCapture }
 public readonly record struct Quantity(double Value, Unit Unit, MeasurementStatus Status = MeasurementStatus.Valid);
 public sealed record Samples(IReadOnlyList<double> Values, Unit Unit, double? SampleIntervalS = null);
 public sealed record DeviceIdentity(string Manufacturer, string Model, string Serial, string Revision);

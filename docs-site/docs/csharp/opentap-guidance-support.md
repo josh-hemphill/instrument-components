@@ -1,6 +1,6 @@
 # OpenTAP extended operations and host integration
 
-The source candidate after published `0.4.0-alpha.1` supplies 174 OpenTAP steps covering all 164 current neutral SDK operation IDs. The original 85 step types, settings, defaults and Phase I tables are retained. Counts describe software interfaces, not support on every instrument: each selected external factory and transport supplies its own operation set. The [operation and guidance matrix](https://github.com/josh-hemphill/instrument-components/blob/feature/opentap-extended-guidance/spec/opentap-guidance-coverage.json) names the steps and responsibilities. This guide describes plugin behavior; no physical instrument or installed commercial VISA provider has been validated.
+The source candidate after published `0.4.0-alpha.1` supplies 174 OpenTAP steps covering all 164 current neutral SDK operation IDs. The original 85 step types, settings, defaults and Phase I tables are retained. Counts describe software interfaces, not support on every instrument: each selected external factory and transport supplies its own operation set. The [operation and guidance matrix](https://github.com/josh-hemphill/instrument-components/blob/latest/spec/opentap-guidance-coverage.json) names the steps and responsibilities. This guide describes plugin behavior; no physical instrument or installed commercial VISA provider has been validated.
 
 ## Compose and commission at the owning host
 
