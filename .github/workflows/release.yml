@@ -248,6 +248,10 @@ jobs:
             ${{ runner.temp }}/public-root/*.log
             ${{ runner.temp }}/public-root/consumer-inputs/**
             ${{ runner.temp }}/public-root/consumer-artifacts/**
+            ${{ runner.temp }}/public-root/visa-sdk-provider/*.json
+            ${{ runner.temp }}/public-root/visa-sdk-provider/*.log
+            ${{ runner.temp }}/public-root/visa-sdk-provider/native/VisaDriverProof*
+            ${{ runner.temp }}/public-root/visa-sdk-provider/cargo-target/release/visa-driver-sdk-proof*
 
   github-release:
     if: >-
