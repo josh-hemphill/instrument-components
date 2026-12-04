@@ -156,7 +156,13 @@ def check(index,parent=None,complete=False):
         assert set(additions['operations'])|set(sdk_only)==operations-set(index['operations']),'Unreconciled added neutral operations'
         if sdk_only:
             assert additions.get('extendedSdkDisposition'),'Extended SDK additions require an explicit evidence disposition'
-            source_ops={o['id']for o in read(ROOT/'spec/driver-operations.json')['operations']if o.get('source',{}).get('path')=='spec/extended-capabilities.md'}
+            contracts=additions.get('extendedSdkContractFiles',['spec/extended-capabilities.md'])
+            assert contracts and len(contracts)==len(set(contracts)),'SDK contract files must be explicit and unique'
+            for contract in contracts:
+                path=Path(contract)
+                assert not path.is_absolute() and '..' not in path.parts and path.parts[0]=='spec' and path.suffix=='.md','SDK contract path must name a neutral specification'
+                assert (ROOT/path).is_file() and (ROOT/path).resolve().is_relative_to((ROOT/'spec').resolve()),'SDK contract file missing or outside spec'
+            source_ops={o['id']for o in read(ROOT/'spec/driver-operations.json')['operations']if o.get('source',{}).get('path') in contracts}
             assert set(sdk_only)==source_ops,'SDK-only additions must reconcile the development contracts'
         assert len(set(additions['operations']))==len(additions['operations'])
         assert {row['targetOperation'] for row in additions['openTapSteps']}==set(additions['operations'])

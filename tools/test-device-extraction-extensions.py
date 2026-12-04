@@ -58,3 +58,8 @@ def remove_native_loaded_plugin_case(value):
     cell['caseIds'].remove('extended-opentap:OscilloscopeCaptureWaveformStep:loaded:native')
 rejects('missing native loaded plugin execution','spec/device-execution-evidence.json',remove_native_loaded_plugin_case)
 print('PASS four plugin audit mutations: complete SDK map, independent oracle, exact dispatch and native saved execution')
+
+rejects('missing extended contract path','spec/neutral-capability-additions.json',lambda value:value['extendedSdkContractFiles'].pop())
+rejects('duplicate extended contract path','spec/neutral-capability-additions.json',lambda value:value['extendedSdkContractFiles'].append(value['extendedSdkContractFiles'][0]))
+rejects('unsafe extended contract path','spec/neutral-capability-additions.json',lambda value:value['extendedSdkContractFiles'].append('../outside.md'))
+print('PASS three SDK contract provenance mutations')

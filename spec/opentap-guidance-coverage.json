@@ -3074,12 +3074,27 @@
       "id": "extended_counter_measure_period_quantity",
       "stepTypeName": "CounterMeasurePeriodQuantityStep",
       "targetOperation": "CounterMeasurePeriod"
+    },
+    {
+      "id": "extended_counter_set_time_interval_stop_delay",
+      "stepTypeName": "CounterSetTimeIntervalStopDelayStep",
+      "targetOperation": "CounterSetTimeIntervalStopDelay"
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_reference_level",
+      "stepTypeName": "SpectrumAnalyzerSetReferenceLevelStep",
+      "targetOperation": "SpectrumAnalyzerSetReferenceLevel"
+    },
+    {
+      "id": "extended_spectrum_analyzer_capture_spectrum",
+      "stepTypeName": "SpectrumAnalyzerCaptureSpectrumStep",
+      "targetOperation": "SpectrumAnalyzerFetchSpectrum"
     }
   ],
   "oracle": "validation/neutral/extended-opentap-oracle.json",
-  "oracleSha256": "a70c3a7b1f0b3e2ed33fe99dfe005f37a0528a3263a23d9fab4f820d5972d731",
+  "oracleSha256": "649500c39d93017f52a36de23d10a743192d43fc8c350ebda0881537f4c65a8b",
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-premerge-r2"
+    "core-opentap:linux-x64:net8.0:counter-spectrum-I2"
   ],
   "hardwareValidated": false,
   "applicationModified": false,

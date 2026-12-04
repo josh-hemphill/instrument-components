@@ -70,6 +70,7 @@ public sealed class OperationOracleTests
    Assert.Equal(row.GetProperty("sampleUnits").EnumerateArray().Select(v=>v.GetString()!),listener.SampleUnits);
    Assert.Equal(row.GetProperty("identities").EnumerateArray().Select(v=>v.GetString()!),listener.Identities);
    Assert.Equal(1,backend.Opens);Assert.Equal(1,backend.Closes);Assert.False(resource.IsConnected);
+   Console.WriteLine($"PASS opentap:{row.GetProperty("id").GetString()}:{(roundTrip ? "loaded-nondefault" : "nondefault")}");
   }finally{if(Directory.Exists(directory))Directory.Delete(directory,true);}
  }
  private static object? Value(JsonElement value,Type type){
