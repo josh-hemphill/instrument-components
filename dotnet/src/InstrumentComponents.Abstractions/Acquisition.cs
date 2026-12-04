@@ -74,6 +74,35 @@ public sealed record SpectrumTrace(IReadOnlyList<double> FrequencyHz, IReadOnlyL
     }
 }
 
+/// <summary>Unit-explicit logarithmic spectrum. Reported sweep time may be display-quantized.</summary>
+public sealed record SpectrumCapture(IReadOnlyList<double> FrequencyHz, IReadOnlyList<double> Amplitudes,
+    double StartHz, double StopHz, double ResolutionBandwidthHz, double? VideoBandwidthHz,
+    bool? VideoFilterEnabled, double ReferenceLevel, double DbPerDivision, SpectrumAmplitudeUnit AmplitudeUnit,
+    SpectrumRepresentation Representation=SpectrumRepresentation.PointSamples,double? BinWidthHz=null,
+    double? InputImpedanceOhms=null,double? DbmCalibrationImpedanceOhms=null,
+    double? ReportedSweepTimeSeconds=null)
+{
+    public bool IsValid() => Enum.IsDefined(AmplitudeUnit) && (AmplitudeUnit != SpectrumAmplitudeUnit.Dbv || DbmCalibrationImpedanceOhms is null)
+        && (ReportedSweepTimeSeconds is null || double.IsFinite(ReportedSweepTimeSeconds.Value) && ReportedSweepTimeSeconds > 0)
+        && Enum.IsDefined(Representation)
+        &&(BinWidthHz is {} width?double.IsFinite(width)&&width>0:Representation==SpectrumRepresentation.PointSamples)
+        &&(InputImpedanceOhms is null||double.IsFinite(InputImpedanceOhms.Value)&&InputImpedanceOhms>0)
+        &&(DbmCalibrationImpedanceOhms is null||double.IsFinite(DbmCalibrationImpedanceOhms.Value)&&DbmCalibrationImpedanceOhms>0)
+        && FrequencyHz is not null && Amplitudes is not null
+        && Amplitudes.Count is >= 2 and <= 1000000 && FrequencyHz.Count == Amplitudes.Count
+        && FrequencyHz.All(v => double.IsFinite(v) && v >= 0) && Amplitudes.All(double.IsFinite)
+        && FrequencyHz.Zip(FrequencyHz.Skip(1), (a,b) => b > a).All(v => v)
+        && double.IsFinite(StartHz) && StartHz >= 0 && double.IsFinite(StopHz) && StopHz > StartHz
+        && FrequencyHz[0] == StartHz && FrequencyHz[^1] == StopHz
+        && double.IsFinite(ResolutionBandwidthHz) && ResolutionBandwidthHz > 0
+        && (VideoBandwidthHz is null || double.IsFinite(VideoBandwidthHz.Value) && VideoBandwidthHz > 0)
+        && double.IsFinite(ReferenceLevel) && double.IsFinite(DbPerDivision) && DbPerDivision > 0;
+    public SpectrumCapture OwnedCopy() {
+        if(FrequencyHz is null||Amplitudes is null||Amplitudes.Count is <2 or >1000000||FrequencyHz.Count!=Amplitudes.Count)throw BoundedSnapshot.Contract();
+        var copy=this with {FrequencyHz=BoundedSnapshot.Copy(FrequencyHz),Amplitudes=BoundedSnapshot.Copy(Amplitudes)};if(!copy.IsValid())throw BoundedSnapshot.Contract();return copy;
+    }
+}
+
 public readonly record struct AmplitudeReading(double Value, AmplitudeUnit Unit);
 
 internal static class BoundedSnapshot {

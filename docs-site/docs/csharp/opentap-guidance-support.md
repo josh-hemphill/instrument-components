@@ -1,6 +1,6 @@
 # OpenTAP extended operations and host integration
 
-The unpublished `0.4.0-alpha.1` candidate supplies 171 OpenTAP steps covering all 161 current neutral SDK operation IDs. The original 85 step types, settings, defaults and Phase I tables are retained. Counts describe software interfaces, not support on every instrument: each selected external factory and transport supplies its own operation set. The [operation and guidance matrix](https://github.com/josh-hemphill/instrument-components/blob/feature/opentap-extended-guidance/spec/opentap-guidance-coverage.json) names the steps and responsibilities. This guide describes plugin behavior; no physical instrument or installed commercial VISA provider has been validated.
+The source candidate after published `0.4.0-alpha.1` supplies 174 OpenTAP steps covering all 164 current neutral SDK operation IDs. The original 85 step types, settings, defaults and Phase I tables are retained. Counts describe software interfaces, not support on every instrument: each selected external factory and transport supplies its own operation set. The [operation and guidance matrix](https://github.com/josh-hemphill/instrument-components/blob/latest/spec/opentap-guidance-coverage.json) names the steps and responsibilities. This guide describes plugin behavior; no physical instrument or installed commercial VISA provider has been validated.
 
 ## Compose and commission at the owning host
 
@@ -82,3 +82,5 @@ Per-device `DeviceClearStep`, `ClearStatusStep`, `ResetStep`, `AbortStep` and `A
 4. Add consumers for the new versioned tables. Keep existing saved plans and Phase I readers working; never force old ASCII/Scalar steps into new array semantics.
 5. Execute exact command/value cases, direct and actual saved/reloaded plans, missing capabilities, typed malformed records, alias/board contention, blocked-call cancellation/close and exported results on the actual host versions. The verification matrix targets Windows/Linux x64 and .NET8/10 with OpenTAP9.32/9.35; only actual passing receipts establish support for a revision.
 6. Commission a physical bench separately. Autoset caller settle is not OPC completion; counter TI routing, DMM no-store arm, fresh/stored spectrum behavior and Peak interval timing retain each driver's documented limits. No software test proves electrical safety, device behavior or EMI qualification.
+
+For interval stop holdoff and unit-aware spectra, see [the migration guide](https://github.com/josh-hemphill/instrument-components/blob/latest/docs-site/docs/csharp/counter-spectrum-migration.md). These new APIs require a matching future package cohort.

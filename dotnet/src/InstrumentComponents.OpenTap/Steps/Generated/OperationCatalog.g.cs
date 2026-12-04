@@ -177,6 +177,9 @@ public static class GeneratedOperationCatalog
         [typeof(SpectrumAnalyzerMarkerYStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.SpectrumAnalyzerMarkerY }),
         [typeof(CounterMeasureFrequencyQuantityStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.CounterMeasureFrequency }),
         [typeof(CounterMeasurePeriodQuantityStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.CounterMeasurePeriod }),
+        [typeof(CounterSetTimeIntervalStopDelayStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.CounterSetTimeIntervalStopDelay }),
+        [typeof(SpectrumAnalyzerSetReferenceLevelStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.SpectrumAnalyzerSetReferenceLevel }),
+        [typeof(SpectrumAnalyzerCaptureSpectrumStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.SpectrumAnalyzerFetchSpectrum }),
     };
     public static System.Collections.Generic.IReadOnlyList<InstrumentComponents.Drivers.Catalog.CatalogOperation> RequiredFor(Type stepType) => Requirements.TryGetValue(stepType, out var required) ? required : Array.Empty<InstrumentComponents.Drivers.Catalog.CatalogOperation>();
     public static readonly Type[] StepTypes =
@@ -198,6 +201,7 @@ public static class GeneratedOperationCatalog
         typeof(CounterSelectChannelStep),
         typeof(CounterSetGateTimeStep),
         typeof(CounterSetInputThresholdStep),
+        typeof(CounterSetTimeIntervalStopDelayStep),
         typeof(DataAcquisitionMeasureVoltageDcStep),
         typeof(DcPowerSupplyChannelCountStep),
         typeof(DcPowerSupplySetSenseModeStep),
@@ -302,6 +306,7 @@ public static class GeneratedOperationCatalog
         typeof(ScopeSingleStep),
         typeof(ScopeStopStep),
         typeof(ShutdownStep),
+        typeof(SpectrumAnalyzerCaptureSpectrumStep),
         typeof(SpectrumAnalyzerClearDisplayStep),
         typeof(SpectrumAnalyzerClearTraceStep),
         typeof(SpectrumAnalyzerFetchSpectrumStep),
@@ -315,6 +320,7 @@ public static class GeneratedOperationCatalog
         typeof(SpectrumAnalyzerSetInputRangeStep),
         typeof(SpectrumAnalyzerSetMarkerPeakStep),
         typeof(SpectrumAnalyzerSetRbwStep),
+        typeof(SpectrumAnalyzerSetReferenceLevelStep),
         typeof(SpectrumAnalyzerSetRefLevelStep),
         typeof(SpectrumAnalyzerSetSpanStep),
         typeof(SpectrumAnalyzerSetStartFrequencyStep),

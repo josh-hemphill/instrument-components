@@ -349,3 +349,26 @@ public sealed class CounterSetInputThresholdStep : InstrumentBoundStep<CounterIn
         UpgradeVerdict(Verdict.Pass);
     }
 }
+
+[Display("Set Time Interval Stop Delay", Groups: ["Instrument Components", "Counter", "Typed Operations"], Description: "Stage a delay before accepting the time-interval stop event; empty restores immediate. This is independent of frequency gate time.")]
+public sealed class CounterSetTimeIntervalStopDelayStep : InstrumentBoundStep<CounterInstrument>
+{
+    [Display("Stop event holdoff (empty = immediate)", Order: 2)]
+    [Unit("s")]
+    public double? Seconds { get; set; }
+
+    public CounterSetTimeIntervalStopDelayStep()
+    {
+        Rules.Add(() => Seconds is null || double.IsFinite(Seconds.Value), "Stop event holdoff (empty = immediate) must be finite when set.", nameof(Seconds));
+        Rules.Add(() => Seconds is null || (Seconds.Value > 0), "Stop event holdoff (empty = immediate) violates the operation's positive constraint.", nameof(Seconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Counter.SetTimeIntervalStopDelay(Seconds);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}

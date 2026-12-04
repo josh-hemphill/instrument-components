@@ -81,6 +81,10 @@
     "trigger_mode": {
       "Auto": "Auto",
       "Normal": "Normal"
+    },
+    "spectrum_amplitude_unit": {
+      "Dbm": "Dbm",
+      "Dbv": "Dbv"
     }
   },
   "operations": [
@@ -2336,6 +2340,47 @@
       "parameters": [],
       "result": "quantity",
       "unit": "Second"
+    },
+    {
+      "id": "CounterSetTimeIntervalStopDelay",
+      "kind": "Counter",
+      "method": "set_time_interval_stop_delay",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "optional_number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerSetReferenceLevel",
+      "kind": "SpectrumAnalyzer",
+      "method": "set_reference_level",
+      "parameters": [
+        {
+          "name": "level",
+          "type": "number",
+          "constraint": "finite"
+        },
+        {
+          "name": "amplitude_unit",
+          "type": "spectrum_amplitude_unit",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown"
+    },
+    {
+      "id": "SpectrumAnalyzerFetchSpectrum",
+      "kind": "SpectrumAnalyzer",
+      "method": "fetch_spectrum",
+      "parameters": [],
+      "result": "spectrum_capture",
+      "unit": "Unknown"
     }
   ],
   "removedStructuralSymbols": [

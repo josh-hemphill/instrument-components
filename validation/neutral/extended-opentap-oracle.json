@@ -1139,6 +1139,43 @@
         "value": 1.25e-05,
         "unit": "Second"
       }
+    },
+    {
+      "stepTypeName": "CounterSetTimeIntervalStopDelayStep",
+      "operation": "CounterSetTimeIntervalStopDelay",
+      "properties": {
+        "Seconds": 0.00101
+      },
+      "arguments": {
+        "seconds": 0.00101
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerSetReferenceLevelStep",
+      "operation": "SpectrumAnalyzerSetReferenceLevel",
+      "properties": {
+        "Level": -20.5,
+        "AmplitudeUnit": "Dbv"
+      },
+      "arguments": {
+        "level": -20.5,
+        "amplitude_unit": "Dbv"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerCaptureSpectrumStep",
+      "operation": "SpectrumAnalyzerFetchSpectrum",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "spectrum_capture"
+      }
     }
   ]
 }

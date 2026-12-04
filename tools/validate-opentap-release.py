@@ -59,7 +59,7 @@ def main():
     output=run('managed-installed-mock-plan',['dotnet','run','--project',app/'Installed.csproj','-c','Release'],app)
     if 'PASS installed managed OpenTAP plugin discovery' not in output:raise ValueError('No managed execution marker')
     consumer=json.loads((out/'consumer-runtime.json').read_text())
-    assert consumer['architecture']=='X64' and consumer['stepCount']==171
+    assert consumer['architecture']=='X64' and consumer['stepCount']==json.loads((ROOT/'spec/opentap-guidance-coverage.json').read_text())['currentStepCount']
     assert consumer['actualRuntime'].split('.')[0]==a.framework.removeprefix('net').split('.')[0]
     closure=[]
     for path in sorted(app.rglob('*')):

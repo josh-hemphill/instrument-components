@@ -77,6 +77,7 @@ public sealed class MessageDevice(IMessageEngine engine,IMessageIo io,Connection
         if(_closed)throw Policy.Error(DriverErrorKind.SessionClosed,"Resource closed");
         var recovery=engine.IsRecovery(request);
         if(!_healthy&&!recovery)throw Policy.Error(DriverErrorKind.SessionNeedsRecovery,"Explicit addressed recovery required");
+        if(!_healthy&&recovery)engine.Invalidate();
         request.Validate();
         if(!Operations.Contains(request.Operation.Runtime()))throw Policy.Error(DriverErrorKind.UnsupportedOperation,"Operation unavailable on selected host/device");
         var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();if((recovery||request is DeviceClearRequest or AbortAndResetRequest)&&(steps.Length==0||steps[0] is not {Action:MessageAction.DeviceClear,When:null}))throw Policy.Error(DriverErrorKind.DriverContractViolation,"Recovery requires an unconditional first addressed clear");Policy.Preflight(steps,io.Capabilities);
@@ -126,6 +127,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         if(_closed)throw Policy.Error(DriverErrorKind.SessionClosed,"Resource closed");
         var recovery=engine.IsRecovery(request);
         if(!_healthy&&!recovery)throw Policy.Error(DriverErrorKind.SessionNeedsRecovery,"Explicit addressed recovery required");
+        if(!_healthy&&recovery)engine.Invalidate();
         request.Validate();
         if(!Operations.Contains(request.Operation.Runtime()))throw Policy.Error(DriverErrorKind.UnsupportedOperation,"Operation unavailable on selected host/device");
         var plan=engine.Prepare(request)??throw Policy.Error(DriverErrorKind.DriverContractViolation,"Null message plan");var steps=plan.Take(4097).ToArray();if((recovery||request is DeviceClearRequest or AbortAndResetRequest)&&(steps.Length==0||steps[0] is not {Action:MessageAction.DeviceClear,When:null}))throw Policy.Error(DriverErrorKind.DriverContractViolation,"Recovery requires an unconditional first addressed clear");Policy.Preflight(steps,io.Capabilities);

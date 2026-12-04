@@ -1,6 +1,6 @@
 {
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-premerge-r2"
+    "core-opentap:linux-x64:net8.0:counter-spectrum-I2"
   ],
   "openTapSteps": [
     {
@@ -75,7 +75,7 @@
   "oracle": "validation/neutral/additional-opentap-oracle.json",
   "oracleSha256": "72868e6cde4e87a30c1456cf797efe360af950b65c93bac758efb31901fe9b37",
   "schemaVersion": 2,
-  "scope": "Unreleased neutral DAQ/RF, channel switch and digital byte additions; original migration47hints/83operations/458symbols/74steps and prior raw evidence remain historical records. No external implementation dependency.",
+  "scope": "Neutral capability additions after the historical extraction baseline; source-only counter/spectrum follow-up is distinguished from published0.4 contracts. No external implementation dependency.",
   "extendedSdkOperations": [
     "ClearStatus",
     "DeviceClear",
@@ -143,8 +143,15 @@
     "OscilloscopeSetTriggerMode",
     "DigitalIoProgramClockFrequency",
     "OscilloscopeSetTriggerHoldoff",
-    "OscilloscopeReadTriggerHoldoff"
+    "OscilloscopeReadTriggerHoldoff",
+    "CounterSetTimeIntervalStopDelay",
+    "SpectrumAnalyzerSetReferenceLevel",
+    "SpectrumAnalyzerFetchSpectrum"
   ],
-  "extendedSdkDisposition": "Qualified unpublished SDK contracts implemented by external factories. Their OpenTAP mappings and actual executed plugin evidence are separately indexed in spec/opentap-guidance-coverage.json; unavailable device/transport operations remain refused.",
-  "pluginStepAdditions": "spec/opentap-guidance-coverage.json"
+  "extendedSdkDisposition": "SDK-only neutral contracts implemented by explicitly selected external factories. Published0.4 contracts and the unreleased counter/spectrum follow-up are qualified by source-specific software evidence, not hardware validation. Current OpenTAP mappings and actual executions are indexed separately.",
+  "pluginStepAdditions": "spec/opentap-guidance-coverage.json",
+  "extendedSdkContractFiles": [
+    "spec/extended-capabilities.md",
+    "spec/counter-spectrum-gaps.md"
+  ]
 }

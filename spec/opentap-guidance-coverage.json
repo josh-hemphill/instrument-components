@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "scope": "Current OpenTAP plugin/optional-provider support and host/driver responsibilities; software-only unpublished0.4 candidate.",
+  "scope": "Current OpenTAP support, including counter stop holdoff and unit-aware spectra; source candidate, hardware unvalidated.",
   "baselineSdkOperationCount": 161,
   "baselineLegacyStepCount": 85,
-  "currentStepCount": 171,
+  "currentStepCount": 174,
   "operations": [
     {
       "operation": "DmmMeasureVoltageDc",
@@ -2398,6 +2398,48 @@
           "oracle": "validation/neutral/extended-opentap-oracle.json"
         }
       ]
+    },
+    {
+      "operation": "CounterSetTimeIntervalStopDelay",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "extended_counter_set_time_interval_stop_delay",
+          "stepTypeName": "CounterSetTimeIntervalStopDelayStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/CounterSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/extended-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "SpectrumAnalyzerSetReferenceLevel",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "extended_spectrum_analyzer_set_reference_level",
+          "stepTypeName": "SpectrumAnalyzerSetReferenceLevelStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SpectrumAnalyzerSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/extended-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "SpectrumAnalyzerFetchSpectrum",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "extended_spectrum_analyzer_capture_spectrum",
+          "stepTypeName": "SpectrumAnalyzerCaptureSpectrumStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SpectrumAnalyzerSteps.g.cs",
+          "resultMode": "typedSpectrumCapture",
+          "oracle": "validation/neutral/extended-opentap-oracle.json"
+        }
+      ]
     }
   ],
   "guidanceClauses": [
@@ -3032,13 +3074,29 @@
       "id": "extended_counter_measure_period_quantity",
       "stepTypeName": "CounterMeasurePeriodQuantityStep",
       "targetOperation": "CounterMeasurePeriod"
+    },
+    {
+      "id": "extended_counter_set_time_interval_stop_delay",
+      "stepTypeName": "CounterSetTimeIntervalStopDelayStep",
+      "targetOperation": "CounterSetTimeIntervalStopDelay"
+    },
+    {
+      "id": "extended_spectrum_analyzer_set_reference_level",
+      "stepTypeName": "SpectrumAnalyzerSetReferenceLevelStep",
+      "targetOperation": "SpectrumAnalyzerSetReferenceLevel"
+    },
+    {
+      "id": "extended_spectrum_analyzer_capture_spectrum",
+      "stepTypeName": "SpectrumAnalyzerCaptureSpectrumStep",
+      "targetOperation": "SpectrumAnalyzerFetchSpectrum"
     }
   ],
   "oracle": "validation/neutral/extended-opentap-oracle.json",
-  "oracleSha256": "a70c3a7b1f0b3e2ed33fe99dfe005f37a0528a3263a23d9fab4f820d5972d731",
+  "oracleSha256": "649500c39d93017f52a36de23d10a743192d43fc8c350ebda0881537f4c65a8b",
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-premerge-r2"
+    "core-opentap:linux-x64:net8.0:counter-spectrum-I2"
   ],
   "hardwareValidated": false,
-  "applicationModified": false
+  "applicationModified": false,
+  "currentSdkOperationCount": 164
 }

@@ -11,6 +11,7 @@ public static class TypedResults
     public const int SchemaVersion = 1;
     public const string WaveformTable = "InstrumentComponents.Waveform.v1";
     public const string EnvelopeTable = "InstrumentComponents.Envelope.v1";
+    public const string SpectrumCaptureTable = "InstrumentComponents.Spectrum.v2";
     public const string SpectrumTable = "InstrumentComponents.Spectrum.v1";
     public const string QuantityTable = "InstrumentComponents.Quantity.v1";
     public const string CountTable = "InstrumentComponents.Count.v1";
@@ -29,6 +30,7 @@ public static class TypedResults
             CatalogReply.Amplitude a => spec.Result == ReplyKind.Amplitude && double.IsFinite(a.Value.Value)
                 && Enum.IsDefined(a.Value.Unit) && (a.Value.Unit == AmplitudeUnit.Dbm || a.Value.Value > 0),
             CatalogReply.Waveform w => spec.Result == ReplyKind.CalibratedWaveform && w.Value.IsValid(),
+            CatalogReply.Capture c => spec.Result == ReplyKind.SpectrumCapture && c.Value.IsValid(),
             CatalogReply.Spectrum t => spec.Result == ReplyKind.SpectrumTrace && t.Value.IsValid(),
             _ => false,
         };
@@ -104,6 +106,29 @@ public static class TypedResults
             new ResultParameter("DbmCalibrationImpedanceOhms", Value(owned.DbmCalibrationImpedanceOhms)),
         });
         Publish(results, SpectrumTable, [new("NominalFrequencyHz", owned.FrequencyHz.ToArray()), new("AmplitudeDbm", owned.AmplitudeDbm.ToArray())], metadata);
+    }
+    public static void PublishSpectrumCapture(ResultSource results, SpectrumCapture trace, DeviceInstrument? instrument = null, CatalogRequest? request = null, OpenTapResultContext? context = null)
+    {
+        var owned = trace.OwnedCopy();
+        ValidateReply("SpectrumAnalyzerFetchSpectrum", new CatalogReply.Capture(owned), request);
+        var metadata = Metadata(instrument, "SpectrumAnalyzerFetchSpectrum", request, context);
+        metadata.RemoveAll(p => p.Name == "SchemaVersion");
+        metadata.Add(new ResultParameter("SchemaVersion", 2));
+        metadata.Add(new ResultParameter("AmplitudeUnit", owned.AmplitudeUnit == SpectrumAmplitudeUnit.Dbm ? "dBm" : "dBV"));
+        metadata.Add(new ResultParameter("ReportedSweepTimeSeconds", Value(owned.ReportedSweepTimeSeconds)));
+        metadata.AddRange(new IParameter[]
+        {
+            new ResultParameter("Representation", owned.Representation.ToString()),
+            new ResultParameter("StartFrequencyHz", owned.StartHz), new ResultParameter("StopFrequencyHz", owned.StopHz),
+            new ResultParameter("ResolutionBandwidthHz", owned.ResolutionBandwidthHz),
+            new ResultParameter("VideoBandwidthHz", Value(owned.VideoBandwidthHz)),
+            new ResultParameter("VideoFilterEnabled", owned.VideoFilterEnabled is {} filter ? filter : "Unreported"),
+            new ResultParameter("ReferenceLevel", owned.ReferenceLevel), new ResultParameter("DbPerDivision", owned.DbPerDivision),
+            new ResultParameter("BinWidthHz", Value(owned.BinWidthHz)),
+            new ResultParameter("InputImpedanceOhms", Value(owned.InputImpedanceOhms)),
+            new ResultParameter("DbmCalibrationImpedanceOhms", Value(owned.DbmCalibrationImpedanceOhms)),
+        });
+        Publish(results, SpectrumCaptureTable, [new("NominalFrequencyHz", owned.FrequencyHz.ToArray()), new("Amplitude", owned.Amplitudes.ToArray())], metadata);
     }
     public static void PublishQuantity(ResultSource results, string operation, Quantity value, DeviceInstrument? instrument = null, CatalogRequest? request = null, OpenTapResultContext? context = null)
     {

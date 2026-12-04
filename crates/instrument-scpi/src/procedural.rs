@@ -320,6 +320,9 @@ impl<E: Engine> CatalogBackend for Device<E> {
                     "explicit addressed recovery required",
                 ));
             }
+            if !self.healthy && recovery {
+                self.engine.invalidate();
+            }
             request.validate()?;
             if !available(&self.engine, self.io.capabilities())
                 .contains(&request.operation().runtime_operation())
@@ -597,6 +600,9 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                     ErrorKind::SessionNeedsRecovery,
                     "explicit addressed recovery required",
                 ));
+            }
+            if !self.healthy && recovery {
+                self.engine.invalidate();
             }
             request.validate()?;
             if !available(&self.engine, self.io.capabilities())
