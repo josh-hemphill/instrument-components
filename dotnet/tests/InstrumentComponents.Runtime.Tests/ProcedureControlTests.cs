@@ -37,11 +37,14 @@ public sealed class ProcedureControlTests {
         internal bool Invalidated;
         internal readonly ManualResetEventSlim CallbackEntered=new(),CallbackRelease=new();
         private void Callback(){CallbackEntered.Set();if(!CallbackRelease.Wait(Bound))throw new TimeoutException("Bounded test decoder/predicate");}
+        public void Begin(CatalogRequest request){if(plan=="begin")Callback();}
         public void FirstMutation(CatalogRequest request){if(plan=="mutation")Callback();}
         public IReadOnlySet<Operation> Operations=>new HashSet<Operation>{Operation.CatalogSwitchOpenAll};
         public TimeSpan? OperationBudget(CatalogRequest request)=>plan=="invalid-budget"?throw new DriverException(DriverErrorKind.InvalidArgument,"Invalid policy before admission"):budget;
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)=>plan switch {
             "slow-guard"=>[new("guard?",_=>{Callback();throw new DriverException(DriverErrorKind.InvalidArgument,"Known live refusal after decoder");}),new("forbidden")],
+            "begin"=>[],
+            "local-predicate"=>[new("forbidden",When:()=>{Callback();return false;})],
             "predicate"=>[new("forbidden",When:()=>{Callback();return true;})],
             "mutation"=>[new("forbidden")],
             "late-eoi"=>[new("data?",_=>null,MaxBytes:8,EndOfMessage:true),new("forbidden")],
@@ -138,6 +141,27 @@ public sealed class ProcedureControlTests {
         if(native){using var d=new AsyncMessageDevice(engine,host,ConnectionOwnership.Borrowed);error=await Assert.ThrowsAsync<DriverException>(()=>d.InvokeAsync(new SwitchOpenAllRequest()).AsTask());}
         else{using var d=new MessageDevice(engine,host,ConnectionOwnership.Borrowed);error=Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest()));}
         Assert.Equal(DriverErrorKind.Timeout,error.Kind);Assert.True(host.Failed);Assert.True(engine.Invalidated);Assert.DoesNotContain("forbidden",host.Events);
+    }
+
+    private sealed class LocalFactory(IAsyncScpiConnector native,Engine engine):IDriverFactory {
+        public DriverDescriptor Descriptor=>new("test.local",DriverContract.Major,[new ExactIdentityRule("scpi","Example","Local")],new HashSet<Operation>{Operation.CatalogSwitchOpenAll});
+        public IReadOnlySet<ExecutionMode> ExecutionModes=>new HashSet<ExecutionMode>{ExecutionMode.NativeAsync};
+        public IDeviceBackend Open(DriverOpenContext context)=>throw new NotSupportedException();
+        public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken ct=default)=>new AsyncMessageDevice(engine,await native.OpenAsync(context,ct),context.Ownership);
+    }
+    [Theory][InlineData("begin")][InlineData("local-predicate")]
+    public async Task CancelAfterBoardAdmissionBeforeLocalCommitPreservesHandle(string plan){
+        using var host=new Host();var engine=new Engine(plan,null);var board=new BusCoordinator();var key=new BusKey("local-control",0);board.RegisterBus(key);
+        var endpoint=new Endpoint("scpi","local");var connector=new CoordinatedAsyncConnector(host,board,[new(endpoint,key,new(1))]);
+        var registry=new DriverRegistry([new LocalFactory(connector,engine)]);var handle=await registry.OpenNativeAsync(new(endpoint,new()),new(DriverId:"test.local"));
+        using var ct=new CancellationTokenSource();var task=Task.Run(()=>handle.InvokeAsync(new SwitchOpenAllRequest(),ct.Token));
+        try{
+            Assert.True(engine.CallbackEntered.Wait(Bound));Assert.True(board.Snapshot(key).Active);Assert.Empty(host.Events);
+            ct.Cancel();Assert.False(task.IsCompleted);engine.CallbackRelease.Set();
+            Assert.Equal(DriverErrorKind.CancelledBeforeDispatch,(await Assert.ThrowsAsync<DriverException>(()=>task.WaitAsync(Bound))).Kind);
+            Assert.False(handle.RecoveryRequired);Assert.False(board.Snapshot(key).Active);Assert.Empty(host.Events);Assert.False(engine.Invalidated);
+            Assert.IsType<CatalogReply.Empty>(await handle.InvokeAsync(new SwitchOpenAllRequest()));Assert.False(handle.RecoveryRequired);Assert.Empty(host.Events);
+        }finally{engine.CallbackRelease.Set();try{await task.WaitAsync(Bound);}catch(DriverException){}await handle.CloseAsync();}
     }
 
 }

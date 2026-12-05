@@ -75,7 +75,7 @@ public sealed class OscilloscopeReadChannelPositionStep : InstrumentBoundStep<Os
     }
 }
 
-[Display("Oscilloscope Read Delayed Timebase Scale", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Execute OscilloscopeReadDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Oscilloscope Read Delayed Timebase Scale", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Publish the observed scale of the delayed timebase in seconds per division.")]
 public sealed class OscilloscopeReadDelayedTimebaseScaleStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
     public override void Run()
@@ -91,7 +91,7 @@ public sealed class OscilloscopeReadDelayedTimebaseScaleStep : InstrumentBoundSt
     }
 }
 
-[Display("Oscilloscope Read Horizontal Position", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Execute OscilloscopeReadHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Oscilloscope Read Horizontal Position", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Publish the observed trigger-relative position in seconds on the current editing timebase. Main reads the main position. Window and Zone read the delayed position.")]
 public sealed class OscilloscopeReadHorizontalPositionStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
     public override void Run()
@@ -107,7 +107,7 @@ public sealed class OscilloscopeReadHorizontalPositionStep : InstrumentBoundStep
     }
 }
 
-[Display("Oscilloscope Read Probe Factor", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Execute OscilloscopeReadProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Oscilloscope Read Probe Factor", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Publish the instrument’s displayed probe multiplier for the selected channel. Compare it with the commissioned physical probe, particularly after a reset.")]
 public sealed class OscilloscopeReadProbeFactorStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
     [Display("Channel", Order: 2)]
@@ -279,16 +279,16 @@ public sealed class OscilloscopeSetChannelPositionStep : InstrumentBoundStep<Osc
     }
 }
 
-[Display("Oscilloscope Set Delayed Timebase Scale", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Execute OscilloscopeSetDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Oscilloscope Set Delayed Timebase Scale", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Set the delayed timebase in seconds per division and publish the observed scale. Choose a setting no slower than the current main timebase and compatible with the acquisition mode.")]
 public sealed class OscilloscopeSetDelayedTimebaseScaleStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
-    [Display("SecondsPerDiv", Order: 2)]
+    [Display("Delayed scale (s/div)", Order: 2)]
     public double SecondsPerDiv { get; set; } = 1;
 
     public OscilloscopeSetDelayedTimebaseScaleStep()
     {
-        Rules.Add(() => double.IsFinite(SecondsPerDiv), "SecondsPerDiv must be a finite number.", nameof(SecondsPerDiv));
-        Rules.Add(() => (SecondsPerDiv > 0), "SecondsPerDiv violates the operation's positive constraint.", nameof(SecondsPerDiv));
+        Rules.Add(() => double.IsFinite(SecondsPerDiv), "Delayed scale (s/div) must be a finite number.", nameof(SecondsPerDiv));
+        Rules.Add(() => (SecondsPerDiv > 0), "Delayed scale (s/div) violates the operation's positive constraint.", nameof(SecondsPerDiv));
     }
 
     public override void Run()
@@ -304,15 +304,15 @@ public sealed class OscilloscopeSetDelayedTimebaseScaleStep : InstrumentBoundSte
     }
 }
 
-[Display("Oscilloscope Set Horizontal Position", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Execute OscilloscopeSetHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Oscilloscope Set Horizontal Position", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Set the signed trigger-relative position on the current editing timebase and publish the observed position in seconds. Main edits the main timebase. Window and Zone edit the delayed timebase. The realized position may be quantized.")]
 public sealed class OscilloscopeSetHorizontalPositionStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
-    [Display("Seconds", Order: 2)]
+    [Display("Horizontal position (s)", Order: 2)]
     public double Seconds { get; set; } = 1;
 
     public OscilloscopeSetHorizontalPositionStep()
     {
-        Rules.Add(() => double.IsFinite(Seconds), "Seconds must be a finite number.", nameof(Seconds));
+        Rules.Add(() => double.IsFinite(Seconds), "Horizontal position (s) must be a finite number.", nameof(Seconds));
     }
 
     public override void Run()
@@ -328,15 +328,15 @@ public sealed class OscilloscopeSetHorizontalPositionStep : InstrumentBoundStep<
     }
 }
 
-[Display("Oscilloscope Set Horizontal View", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Execute OscilloscopeSetHorizontalView. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Oscilloscope Set Horizontal View", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Select how the scope edits and acquires its timebase. Main uses the main timebase, Window uses the delayed timebase, and Zone edits the delayed window while acquiring on the main timebase.")]
 public sealed class OscilloscopeSetHorizontalViewStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
-    [Display("View", Order: 2)]
+    [Display("Horizontal view", Order: 2)]
     public HorizontalView View { get; set; } = global::InstrumentComponents.Drivers.Catalog.HorizontalView.Main;
 
     public OscilloscopeSetHorizontalViewStep()
     {
-        Rules.Add(() => Enum.IsDefined(View), "Select a defined View.", nameof(View));
+        Rules.Add(() => Enum.IsDefined(View), "Select a defined Horizontal view.", nameof(View));
     }
 
     public override void Run()
@@ -349,19 +349,19 @@ public sealed class OscilloscopeSetHorizontalViewStep : InstrumentBoundStep<Osci
     }
 }
 
-[Display("Oscilloscope Set Probe Factor", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Execute OscilloscopeSetProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Oscilloscope Set Probe Factor", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Set the displayed probe factor to match the physically commissioned probe on the selected channel.")]
 public sealed class OscilloscopeSetProbeFactorStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
     [Display("Channel", Order: 2)]
     public uint Channel { get; set; } = 1;
 
-    [Display("Factor", Order: 3)]
+    [Display("Probe factor (×)", Order: 3)]
     public uint Factor { get; set; } = 1;
 
     public OscilloscopeSetProbeFactorStep()
     {
         Rules.Add(() => Channel >= 1, "Channel must be at least 1.", nameof(Channel));
-        Rules.Add(() => Factor >= 1, "Factor must be at least 1.", nameof(Factor));
+        Rules.Add(() => Factor >= 1, "Probe factor (×) must be at least 1.", nameof(Factor));
     }
 
     public override void Run()

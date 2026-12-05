@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Diagnostics;
+using System.Runtime.ExceptionServices;
 using InstrumentComponents.Drivers;
 using InstrumentComponents.Drivers.Catalog;
 namespace InstrumentComponents.Scpi.Procedural;
@@ -153,41 +154,65 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         var budgetStart=Stopwatch.GetTimestamp();
         void Deadline(){if(budget is {} b&&Stopwatch.GetElapsedTime(budgetStart)>=b)throw Policy.Error(DriverErrorKind.Timeout,"Operation deadline exceeded; bounded I/O drained");}
         TimeSpan Remaining(TimeSpan limit){if(limit<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Bounded wait expired");if(budget is not {} b)return limit;var left=b-Stopwatch.GetElapsedTime(budgetStart);if(left<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Operation deadline exceeded before bounded wait");return left<limit?left:limit;}
-        var mutated=false;
-        CatalogReply? Guard(Func<CatalogReply?> decode){Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();try{var result=decode();Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();return result;}catch(Exception e){Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();if(!mutated&&e is DriverException{Kind:DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation}){try{transaction?.Complete();Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;}throw;}}
+        var mutated=false;var completed=false;
+        void Complete(){transaction?.Complete();completed=true;}
+        // Cancellation after admission is still a known zero-I/O outcome until the
+        // first physical step, mutation callback, or commit. Complete that lease
+        // exactly once so the board and the native handle retain the same state.
+        void CheckCancellation(){
+            if(!cancellationToken.IsCancellationRequested&&!InvocationCancellation.Token.IsCancellationRequested)return;
+            if(_healthy){
+                try{if(!completed)Complete();}catch{transaction?.Fail();engine.Invalidate();_healthy=false;throw;}
+                throw Policy.Error(DriverErrorKind.CancelledBeforeDispatch,"Cancelled before transaction dispatch");
+            }
+            InvocationCancellation.Check(true);cancellationToken.ThrowIfCancellationRequested();
+        }
+        void Control(){Deadline();CheckCancellation();}
+        CatalogReply? Guard(Func<CatalogReply?> decode){
+            Control();CatalogReply? result=null;Exception? failure=null;
+            try{result=decode();}catch(Exception e){failure=e;}
+            Control();
+            if(failure is not null){
+                if(!mutated&&failure is DriverException{Kind:DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation}){
+                    try{Complete();Control();}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;
+                }
+                ExceptionDispatchInfo.Capture(failure).Throw();
+            }
+            return result;
+        }
         try {
-        engine.Begin(request);CatalogReply reply=engine.InitialReply(request);
+        Control();engine.Begin(request);CatalogReply reply=engine.InitialReply(request);Control();
         foreach(var step in steps) {
-            Deadline();InvocationCancellation.Check(!_healthy);
+            Control();
             if(step.When is {} predicate){var run=true;Guard(()=>{run=predicate();return null;});if(!run)continue;}
-            if(_healthy&&cancellationToken.IsCancellationRequested)throw Policy.Error(DriverErrorKind.CancelledBeforeDispatch,"Cancelled before transaction I/O");
-            cancellationToken.ThrowIfCancellationRequested();if(step.Action!=MessageAction.Settle)_healthy=false;CatalogReply? value=null;
+            CheckCancellation();if(step.Action!=MessageAction.Settle)_healthy=false;CatalogReply? value=null;
             if(step.MutatesState||step.Action==MessageAction.DeviceClear||step.Action==MessageAction.Message&&step.Decode is null&&step.DecodeBytes is null){if(!mutated)engine.FirstMutation(request);mutated=true;}
-            Deadline();InvocationCancellation.Check(!_healthy);
+            Control();
             switch(step.Action) {
-                case MessageAction.ReadStatus:var oneStart=Stopwatch.GetTimestamp();var one=await io.ReadStatusByteAsync(Remaining(step.Duration),cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();if(Stopwatch.GetElapsedTime(oneStart)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");value=Guard(()=>step.DecodeBytes!([one]));break;
+                case MessageAction.ReadStatus:var oneStart=Stopwatch.GetTimestamp();var one=await io.ReadStatusByteAsync(Remaining(step.Duration),cancellationToken).ConfigureAwait(false);CheckCancellation();if(Stopwatch.GetElapsedTime(oneStart)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");value=Guard(()=>step.DecodeBytes!([one]));break;
                 case MessageAction.DeviceClear:await io.DeviceClearAsync(cancellationToken).ConfigureAwait(false);break;
-                case MessageAction.Settle:var settleStart=Stopwatch.GetTimestamp();while(Stopwatch.GetElapsedTime(settleStart)<step.Duration){Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();var ownLeft=step.Duration-Stopwatch.GetElapsedTime(settleStart);if(ownLeft<=TimeSpan.Zero)break;var left=Remaining(ownLeft);var slice=left<TimeSpan.FromMilliseconds(2)?left:TimeSpan.FromMilliseconds(2);if(transaction is not null)await transaction.SettleAsync(slice,cancellationToken).ConfigureAwait(false);else await Task.Delay(slice,cancellationToken).ConfigureAwait(false);}break;
+                case MessageAction.Settle:var settleStart=Stopwatch.GetTimestamp();while(Stopwatch.GetElapsedTime(settleStart)<step.Duration){Control();var ownLeft=step.Duration-Stopwatch.GetElapsedTime(settleStart);if(ownLeft<=TimeSpan.Zero)break;var left=Remaining(ownLeft);var slice=left<TimeSpan.FromMilliseconds(2)?left:TimeSpan.FromMilliseconds(2);if(transaction is not null)await transaction.SettleAsync(slice,cancellationToken).ConfigureAwait(false);else await Task.Delay(slice,cancellationToken).ConfigureAwait(false);}break;
                 case MessageAction.PollStatus:
                     var start=Stopwatch.GetTimestamp();
                     while(true) {
                         if(Stopwatch.GetElapsedTime(start)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Status completion deadline exceeded");
-                        InvocationCancellation.Check(true);var remaining=Remaining(step.Duration-Stopwatch.GetElapsedTime(start));if(remaining<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Status completion deadline exceeded");var status=await io.ReadStatusByteAsync(remaining,cancellationToken).ConfigureAwait(false);Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();if(Stopwatch.GetElapsedTime(start)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");if(Policy.Ready(status,step))break;
+                        InvocationCancellation.Check(true);var remaining=Remaining(step.Duration-Stopwatch.GetElapsedTime(start));if(remaining<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Status completion deadline exceeded");var status=await io.ReadStatusByteAsync(remaining,cancellationToken).ConfigureAwait(false);Control();if(Stopwatch.GetElapsedTime(start)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");if(Policy.Ready(status,step))break;
                         var delay=Remaining(step.Duration-Stopwatch.GetElapsedTime(start));if(delay>TimeSpan.FromMilliseconds(2))delay=TimeSpan.FromMilliseconds(2);if(transaction is not null)await transaction.SettleAsync(delay,cancellationToken).ConfigureAwait(false);else await Task.Delay(delay,cancellationToken).ConfigureAwait(false);
                     }
                     break;
                 default:
-                    if(step.DecodeBytes is not null){var bytes=await io.QueryBytesAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();value=Guard(()=>Policy.Decode(step,bytes));}
+                    if(step.DecodeBytes is not null){var bytes=await io.QueryBytesAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);CheckCancellation();value=Guard(()=>Policy.Decode(step,bytes));}
                     else if(step.Decode is null)await io.WriteAsync(step.Message,cancellationToken).ConfigureAwait(false);
-                    else {string body;if(step.EndOfMessage){var bytes=await io.QueryBytesAsync(step.Message,step.MaxBytes+2,cancellationToken).ConfigureAwait(false);Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();body=Policy.EoiText(bytes,step.MaxBytes);}else{body=await io.QueryBoundedAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();}Policy.CheckBody(body,step);value=Guard(()=>step.Decode(body));}
+                    else {string body;if(step.EndOfMessage){var bytes=await io.QueryBytesAsync(step.Message,step.MaxBytes+2,cancellationToken).ConfigureAwait(false);Control();body=Policy.EoiText(bytes,step.MaxBytes);}else{body=await io.QueryBoundedAsync(step.Message,step.MaxBytes,cancellationToken).ConfigureAwait(false);Control();}Policy.CheckBody(body,step);value=Guard(()=>step.Decode(body));}
                     break;
             }
-            Deadline();InvocationCancellation.Check(!_healthy);
+            Control();
             if(value is not null)reply=value;
         }
-        Deadline();InvocationCancellation.Check(!_healthy);
-        reply=reply.OwnedCopy();reply.Validate(request);Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();_healthy=false;try{engine.Commit(request);Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();transaction?.Complete();Deadline();InvocationCancellation.Check(!_healthy);cancellationToken.ThrowIfCancellationRequested();}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;return reply;
-        }catch(DriverException e) when(!_healthy&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){throw new DriverException(DriverErrorKind.Device,"Dispatched host/decoder failure requires explicit recovery",e);}
+        Control();
+        reply=reply.OwnedCopy();reply.Validate(request);Control();_healthy=false;try{engine.Commit(request);Control();Complete();Control();}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;return reply;
+        }catch(OperationCanceledException) when(_healthy&&(cancellationToken.IsCancellationRequested||InvocationCancellation.Token.IsCancellationRequested)){CheckCancellation();throw;}
+        catch(DriverException e) when(!_healthy&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){throw new DriverException(DriverErrorKind.Device,"Dispatched host/decoder failure requires explicit recovery",e);}
     }
     public async ValueTask RecoverAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();if(!engine.CanRecover)throw Policy.Error(DriverErrorKind.SessionNeedsRecovery,"External resynchronization and reopen required");if(_closed)throw Policy.Error(DriverErrorKind.SessionClosed,"Resource closed");_healthy=false;engine.Invalidate();using var lease=await io.BeginTransactionAsync(true,cancellationToken).ConfigureAwait(false);using var invocation=lease?.Enter();await io.RecoverAsync(cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();lease?.Complete();_healthy=true;}
     private readonly object _disposeGate=new();

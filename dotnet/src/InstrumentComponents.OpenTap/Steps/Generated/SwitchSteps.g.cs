@@ -122,7 +122,7 @@ public sealed class SwitchIsClosedStep : OptionalLimitStep<SwitchInstrument>
     }
 }
 
-[Display("Switch Open All Analog Buses", Groups: ["Instrument Components", "Switch", "Typed Operations"], Description: "Execute SwitchOpenAllAnalogBuses. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Switch Open All Analog Buses", Groups: ["Instrument Components", "Switch", "Typed Operations"], Description: "Open the eligible analog-bus relays across the chassis, including routes outside the bound channel list. Requires separate chassis-wide analog-bus authority. The selected driver checks for autonomous operation before acting and reports command acceptance. Command acceptance does not prove electrical isolation.")]
 public sealed class SwitchOpenAllAnalogBusesStep : InstrumentBoundStep<SwitchInstrument>
 {
     public override void Run()

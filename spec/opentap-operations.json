@@ -7959,20 +7959,20 @@
         "Counter",
         "Typed Operations"
       ],
-      "description": "Execute CounterSetRelativeTriggerLevel. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Stage a relative threshold for a logical trigger event. Start and stop remain separate events when they share one physical input. Enter a percentage from 0 to 100 on a step size supported by the selected driver.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "Event",
-          "displayName": "Event",
+          "displayName": "Trigger event",
           "type": "uint",
           "order": 2,
           "default": 1
         },
         {
           "name": "Percent",
-          "displayName": "Percent",
+          "displayName": "Trigger level (%)",
           "type": "double",
           "order": 3,
           "default": 50
@@ -8012,7 +8012,7 @@
         "Switch",
         "Typed Operations"
       ],
-      "description": "Execute SwitchOpenAllAnalogBuses. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Open the eligible analog-bus relays across the chassis, including routes outside the bound channel list. Requires separate chassis-wide analog-bus authority. The selected driver checks for autonomous operation before acting and reports command acceptance. Command acceptance does not prove electrical isolation.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8043,13 +8043,13 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmSetAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Choose Off, On, or Once for a measurement function that supports autozero control. Once performs a zero operation and leaves autozero off. Apply changes deliberately before beginning owned DC polling.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "Mode",
-          "displayName": "Mode",
+          "displayName": "Autozero mode",
           "type": "enum",
           "order": 2,
           "enumType": "AutoZeroMode",
@@ -8087,7 +8087,7 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmReadAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Report whether autozero is enabled. After a successful Once operation, Off is the expected steady state.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8118,13 +8118,13 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmSetDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Enable or disable the instrument display. Choose the display state separately from autozero, math and DC polling settings.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "SettingEnabled",
-          "displayName": "Enabled",
+          "displayName": "Display enabled",
           "type": "bool",
           "order": 2,
           "default": false
@@ -8161,7 +8161,7 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmReadDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Report whether the instrument display is enabled.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8192,13 +8192,13 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmSetMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Enable or disable the instrument math function. Set math Off before acquiring readings as volts in an owned DC polling sequence.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "SettingEnabled",
-          "displayName": "Enabled",
+          "displayName": "Math enabled",
           "type": "bool",
           "order": 2,
           "default": false
@@ -8235,7 +8235,7 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmReadMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Report whether the configured instrument math function is enabled.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8266,20 +8266,20 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmBeginVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Begin owned one-reading DC polling after configuring a fixed range and turning math and autozero off. Select both Exclusive control and Use zero trigger delay. Keep instrument settings unchanged until End. Requires an actually exclusive transport and already qualified NPLC; caller opt-ins alone do not establish exclusivity.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "ExclusiveControl",
-          "displayName": "ExclusiveControl",
+          "displayName": "Exclusive control",
           "type": "bool",
           "order": 2,
           "default": false
         },
         {
           "name": "ZeroTriggerDelay",
-          "displayName": "ZeroTriggerDelay",
+          "displayName": "Use zero trigger delay",
           "type": "bool",
           "order": 3,
           "default": false
@@ -8319,7 +8319,7 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmPollVoltageDc. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Get one fresh voltage reading from the active fixed-DC polling setup. Finish the setup with Begin first. Any timing measured around the call describes host observation. A failed or canceled sample is not replayed; recover and explicitly reconfigure before a new Begin.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8350,7 +8350,7 @@
         "Dmm",
         "Typed Operations"
       ],
-      "description": "Execute DmmEndVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "End ownership of a healthy fixed-DC polling sequence. Trigger delay, autozero, display, and math keep their current settings. After uncertain I/O, use the selected driver\u2019s explicit recovery path and reconfigure before polling again. End performs no instrument I/O.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8381,13 +8381,13 @@
         "Oscilloscope",
         "Typed Operations"
       ],
-      "description": "Execute OscilloscopeSetHorizontalView. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Select how the scope edits and acquires its timebase. Main uses the main timebase, Window uses the delayed timebase, and Zone edits the delayed window while acquiring on the main timebase.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "View",
-          "displayName": "View",
+          "displayName": "Horizontal view",
           "type": "enum",
           "order": 2,
           "enumType": "HorizontalView",
@@ -8425,13 +8425,13 @@
         "Oscilloscope",
         "Typed Operations"
       ],
-      "description": "Execute OscilloscopeSetDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Set the delayed timebase in seconds per division and publish the observed scale. Choose a setting no slower than the current main timebase and compatible with the acquisition mode.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "SecondsPerDiv",
-          "displayName": "SecondsPerDiv",
+          "displayName": "Delayed scale (s/div)",
           "type": "double",
           "order": 2,
           "default": 1
@@ -8468,7 +8468,7 @@
         "Oscilloscope",
         "Typed Operations"
       ],
-      "description": "Execute OscilloscopeReadDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Publish the observed scale of the delayed timebase in seconds per division.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8499,13 +8499,13 @@
         "Oscilloscope",
         "Typed Operations"
       ],
-      "description": "Execute OscilloscopeSetHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Set the signed trigger-relative position on the current editing timebase and publish the observed position in seconds. Main edits the main timebase. Window and Zone edit the delayed timebase. The realized position may be quantized.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "Seconds",
-          "displayName": "Seconds",
+          "displayName": "Horizontal position (s)",
           "type": "double",
           "order": 2,
           "default": 1
@@ -8542,7 +8542,7 @@
         "Oscilloscope",
         "Typed Operations"
       ],
-      "description": "Execute OscilloscopeReadHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Publish the observed trigger-relative position in seconds on the current editing timebase. Main reads the main position. Window and Zone read the delayed position.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],
@@ -8573,7 +8573,7 @@
         "Oscilloscope",
         "Typed Operations"
       ],
-      "description": "Execute OscilloscopeSetProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Set the displayed probe factor to match the physically commissioned probe on the selected channel.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
@@ -8586,7 +8586,7 @@
         },
         {
           "name": "Factor",
-          "displayName": "Factor",
+          "displayName": "Probe factor (\u00d7)",
           "type": "uint",
           "order": 3,
           "default": 1
@@ -8626,7 +8626,7 @@
         "Oscilloscope",
         "Typed Operations"
       ],
-      "description": "Execute OscilloscopeReadProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Publish the instrument\u2019s displayed probe multiplier for the selected channel. Compare it with the commissioned physical probe, particularly after a reset.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
@@ -8669,13 +8669,13 @@
         "SpectrumAnalyzer",
         "Typed Operations"
       ],
-      "description": "Execute SpectrumAnalyzerWaitOpcWithTimeout. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Wait for a sweep started on this instrument handle. The explicit seconds override the endpoint and driver operation budgets. Native transfers retain their separately bounded I/O policy. Use a positive whole-millisecond budget within the driver limit; this preview qualifies up to 600 seconds.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "Seconds",
-          "displayName": "Seconds",
+          "displayName": "Operation timeout (s)",
           "type": "double",
           "order": 2,
           "default": 1
@@ -8712,13 +8712,13 @@
         "SpectrumAnalyzer",
         "Typed Operations"
       ],
-      "description": "Execute SpectrumAnalyzerReadSweepComplete. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Check completion of an owned sweep once. False means the sweep is pending. True retains the completed sweep for a later fetch. Leave the timeout blank to use the endpoint budget, then the driver default. With neither override, the qualified preview falls back to 60 seconds, with a maximum of 600 seconds. Individual transfer timeouts remain separate.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "TimeoutSeconds",
-          "displayName": "TimeoutSeconds",
+          "displayName": "Operation timeout (s)",
           "type": "nullableDouble",
           "order": 2
         }
@@ -8754,13 +8754,13 @@
         "SpectrumAnalyzer",
         "Typed Operations"
       ],
-      "description": "Execute SpectrumAnalyzerCaptureTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Start and acquire a fresh time trace on a qualified ungated zero-span endpoint. The result gives nominal sweep positions in seconds and unit-explicit amplitudes. Leave the timeout blank to use the endpoint budget, then the driver default. With neither override, the qualified preview falls back to 60 seconds, with a maximum of 600 seconds. These positions are not sample-accurate timestamps; transfer timeouts remain separate.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [
         {
           "name": "TimeoutSeconds",
-          "displayName": "TimeoutSeconds",
+          "displayName": "Operation timeout (s)",
           "type": "nullableDouble",
           "order": 2
         }
@@ -8796,7 +8796,7 @@
         "SpectrumAnalyzer",
         "Typed Operations"
       ],
-      "description": "Execute SpectrumAnalyzerFetchCompletedTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "description": "Fetch an owned completed zero-span sweep once. Complete the sweep with Read Sweep Complete or Wait first. This step consumes the completed trace without starting another sweep. The seconds axis represents nominal sweep positions.",
       "capability": "extension",
       "since": "0.4.0",
       "parameters": [],

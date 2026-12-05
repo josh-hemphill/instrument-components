@@ -20,13 +20,13 @@ public sealed class DmmArmImmediateStep : InstrumentBoundStep<DmmInstrument>
     }
 }
 
-[Display("Dmm Begin Voltage Dc Polling", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmBeginVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Begin Voltage Dc Polling", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Begin owned one-reading DC polling after configuring a fixed range and turning math and autozero off. Select both Exclusive control and Use zero trigger delay. Keep instrument settings unchanged until End. Requires an actually exclusive transport and already qualified NPLC; caller opt-ins alone do not establish exclusivity.")]
 public sealed class DmmBeginVoltageDcPollingStep : InstrumentBoundStep<DmmInstrument>
 {
-    [Display("ExclusiveControl", Order: 2)]
+    [Display("Exclusive control", Order: 2)]
     public bool ExclusiveControl { get; set; } = false;
 
-    [Display("ZeroTriggerDelay", Order: 3)]
+    [Display("Use zero trigger delay", Order: 3)]
     public bool ZeroTriggerDelay { get; set; } = false;
 
     public override void Run()
@@ -271,7 +271,7 @@ public sealed class DmmConfigureVoltageDcStep : InstrumentBoundStep<DmmInstrumen
     }
 }
 
-[Display("Dmm End Voltage Dc Polling", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmEndVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm End Voltage Dc Polling", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "End ownership of a healthy fixed-DC polling sequence. Trigger delay, autozero, display, and math keep their current settings. After uncertain I/O, use the selected driver’s explicit recovery path and reconfigure before polling again. End performs no instrument I/O.")]
 public sealed class DmmEndVoltageDcPollingStep : InstrumentBoundStep<DmmInstrument>
 {
     public override void Run()
@@ -489,7 +489,7 @@ public sealed class DmmMeasureVoltageAcStep : OptionalLimitStep<DmmInstrument>
     }
 }
 
-[Display("Dmm Poll Voltage Dc", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmPollVoltageDc. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Poll Voltage Dc", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Get one fresh voltage reading from the active fixed-DC polling setup. Finish the setup with Begin first. Any timing measured around the call describes host observation. A failed or canceled sample is not replayed; recover and explicitly reconfigure before a new Begin.")]
 public sealed class DmmPollVoltageDcStep : InstrumentBoundStep<DmmInstrument>
 {
     public override void Run()
@@ -521,7 +521,7 @@ public sealed class DmmReadAcBandwidthStep : InstrumentBoundStep<DmmInstrument>
     }
 }
 
-[Display("Dmm Read Auto Zero", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmReadAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Read Auto Zero", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Report whether autozero is enabled. After a successful Once operation, Off is the expected steady state.")]
 public sealed class DmmReadAutoZeroStep : InstrumentBoundStep<DmmInstrument>
 {
     public override void Run()
@@ -537,7 +537,7 @@ public sealed class DmmReadAutoZeroStep : InstrumentBoundStep<DmmInstrument>
     }
 }
 
-[Display("Dmm Read Display Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmReadDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Read Display Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Report whether the instrument display is enabled.")]
 public sealed class DmmReadDisplayEnabledStep : InstrumentBoundStep<DmmInstrument>
 {
     public override void Run()
@@ -553,7 +553,7 @@ public sealed class DmmReadDisplayEnabledStep : InstrumentBoundStep<DmmInstrumen
     }
 }
 
-[Display("Dmm Read Math Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmReadMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Read Math Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Report whether the configured instrument math function is enabled.")]
 public sealed class DmmReadMathEnabledStep : InstrumentBoundStep<DmmInstrument>
 {
     public override void Run()
@@ -614,15 +614,15 @@ public sealed class DmmReadStep : OptionalLimitStep<DmmInstrument>
     }
 }
 
-[Display("Dmm Set Auto Zero", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmSetAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Set Auto Zero", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Choose Off, On, or Once for a measurement function that supports autozero control. Once performs a zero operation and leaves autozero off. Apply changes deliberately before beginning owned DC polling.")]
 public sealed class DmmSetAutoZeroStep : InstrumentBoundStep<DmmInstrument>
 {
-    [Display("Mode", Order: 2)]
+    [Display("Autozero mode", Order: 2)]
     public AutoZeroMode Mode { get; set; } = global::InstrumentComponents.Drivers.Catalog.AutoZeroMode.Off;
 
     public DmmSetAutoZeroStep()
     {
-        Rules.Add(() => Enum.IsDefined(Mode), "Select a defined Mode.", nameof(Mode));
+        Rules.Add(() => Enum.IsDefined(Mode), "Select a defined Autozero mode.", nameof(Mode));
     }
 
     public override void Run()
@@ -635,10 +635,10 @@ public sealed class DmmSetAutoZeroStep : InstrumentBoundStep<DmmInstrument>
     }
 }
 
-[Display("Dmm Set Display Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmSetDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Set Display Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Enable or disable the instrument display. Choose the display state separately from autozero, math and DC polling settings.")]
 public sealed class DmmSetDisplayEnabledStep : InstrumentBoundStep<DmmInstrument>
 {
-    [Display("Enabled", Order: 2)]
+    [Display("Display enabled", Order: 2)]
     public bool SettingEnabled { get; set; } = false;
 
     public override void Run()
@@ -651,10 +651,10 @@ public sealed class DmmSetDisplayEnabledStep : InstrumentBoundStep<DmmInstrument
     }
 }
 
-[Display("Dmm Set Math Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Execute DmmSetMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+[Display("Dmm Set Math Enabled", Groups: ["Instrument Components", "Dmm", "Typed Operations"], Description: "Enable or disable the instrument math function. Set math Off before acquiring readings as volts in an owned DC polling sequence.")]
 public sealed class DmmSetMathEnabledStep : InstrumentBoundStep<DmmInstrument>
 {
-    [Display("Enabled", Order: 2)]
+    [Display("Math enabled", Order: 2)]
     public bool SettingEnabled { get; set; } = false;
 
     public override void Run()
