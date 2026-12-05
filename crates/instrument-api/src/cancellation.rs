@@ -55,7 +55,7 @@ pub fn check(dispatched: bool) -> Result<()> {
     }
 }
 
-/// Optional proof from an SDK transport: a pending admission has performed no I/O.
+/// Optional proof from an SDK transport: queued or granted admission is untouched.
 /// Unknown third-party futures retain conservative cancellation quarantine.
 #[derive(Clone, Default)]
 pub struct DispatchProgress(Arc<std::sync::atomic::AtomicU8>);
@@ -67,6 +67,14 @@ impl Drop for ProgressScope {
     }
 }
 impl DispatchProgress {
+    /// The runtime seeds eligibility from the actual top-level backend. Nested
+    /// procedural delegation cannot elevate an opaque outer invocation.
+    pub fn for_backend(verified_protocol: bool) -> Self {
+        Self(Arc::new(std::sync::atomic::AtomicU8::new(
+            if verified_protocol { 3 } else { 0 },
+        )))
+    }
+
     pub fn verified_admission_only(&self) -> bool {
         self.0.load(Ordering::Acquire) == 1
     }
@@ -74,16 +82,22 @@ impl DispatchProgress {
         ProgressScope(PROGRESS.with(|p| p.replace(Some(self.clone()))))
     }
 }
-/// Transports may call this only while waiting in an admission queue with no wire action.
-pub fn verified_admission_pending() {
+/// SDK transports may prove untouched queued or granted admission. Only opted-in
+/// procedural execution can become proven; opaque state0 and dispatched state2
+/// remain conservative. A proof can never erase an earlier mutation or I/O.
+pub fn verified_admission_untouched() {
     PROGRESS.with(|p| {
         if let Some(p) = p.borrow().as_ref() {
             let _ =
-                p.0.compare_exchange(0, 1, Ordering::AcqRel, Ordering::Acquire);
+                p.0.compare_exchange(3, 1, Ordering::AcqRel, Ordering::Acquire);
         }
     });
 }
-/// Must precede every actual operation I/O; admission proof can never erase this state.
+/// Compatibility spelling for a verified untouched queue wait.
+pub fn verified_admission_pending() {
+    verified_admission_untouched();
+}
+/// Must precede every I/O, owned-state mutation attempt or commit; proof cannot erase this state.
 pub fn dispatching() {
     PROGRESS.with(|p| {
         if let Some(p) = p.borrow().as_ref() {

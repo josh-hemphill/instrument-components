@@ -304,7 +304,15 @@ impl NativeDeviceHandle {
                 "operation unavailable",
             ));
         }
-        let progress = instrument_api::cancellation::DispatchProgress::default();
+        let verified_protocol = lease
+            .as_mut()
+            .unwrap()
+            .0
+            .as_deref()
+            .unwrap()
+            .provides_dispatch_progress();
+        let progress =
+            instrument_api::cancellation::DispatchProgress::for_backend(verified_protocol);
         lease.progress = Some(progress.clone());
         lease.dirty = true;
         self.inner.control.active.store(true, Ordering::Release);

@@ -10,7 +10,7 @@ public sealed record MessageStep(string Message,Func<string,CatalogReply?>? Deco
     int MaxBytes=256,bool Multiline=false,bool EndOfMessage=false,
     Func<byte[],CatalogReply?>? DecodeBytes=null,MessageAction Action=MessageAction.Message,
     TimeSpan Duration=default,byte ReadyMask=0,byte ErrorMask=0,Func<bool>? When=null,bool MutatesState=false);
-/// <summary>External devices supply protocol plans; shared code enforces host policy. Prepare, Begin, predicates and decoders perform no hidden I/O; physical access is expressed by message steps.</summary>
+/// <summary>External devices supply protocol plans; shared code enforces host policy. Prepare, Begin, predicates and decoders perform no hidden I/O; physical access is expressed by message steps. Begin and leading predicates may stage scratch state only; owned-state changes require FirstMutation or Commit.</summary>
 public interface IMessageEngine
 {
     IReadOnlySet<Operation> Operations {get;}

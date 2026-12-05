@@ -1172,3 +1172,237 @@ mod cancellation_provenance {
         }
     }
 }
+
+#[cfg(feature = "async")]
+mod native_drop_proof {
+    use super::*;
+    use instrument_runtime::*;
+    use instrument_scpi::coordination::*;
+    struct Leading;
+    impl Engine for Leading {
+        type Check = ();
+        fn operations(&self) -> BTreeSet<Operation> {
+            [
+                Operation::Catalog(CatalogOperation::SwitchOpenAll),
+                Operation::Catalog(CatalogOperation::SwitchChannelIsClosed),
+            ]
+            .into()
+        }
+        fn prepare(&self, request: &CatalogRequest) -> Result<Vec<Step<()>>> {
+            Ok(match request {
+                CatalogRequest::SwitchOpenAll => vec![Step::Settle(Duration::from_secs(60))],
+                CatalogRequest::SwitchChannelIsClosed { channel: 1 } => {
+                    vec![Step::Query("proof?".into(), ())]
+                }
+                _ => {
+                    return Err(DriverError::new(
+                        ErrorKind::UnsupportedOperation,
+                        "test inventory",
+                    ))
+                }
+            })
+        }
+        fn decode(&self, _: (), body: &str) -> Result<Option<CatalogReply>> {
+            if body == "1" {
+                Ok(Some(CatalogReply::Boolean(true)))
+            } else {
+                Err(DriverError::new(ErrorKind::Parse, "test state"))
+            }
+        }
+    }
+    // A low-level opaque backend must not gain the procedural reuse guarantee
+    // merely by reserving the same SDK bus and awaiting unrelated local work.
+    struct Opaque {
+        io: Box<dyn AsyncMessageIo>,
+    }
+    impl AsyncCatalogBackend for Opaque {
+        fn invoke_async(&mut self, _: CatalogRequest) -> DriverFuture<'_, CatalogReply> {
+            Box::pin(async move {
+                let mut lease = self.io.begin_transaction(false).await?.unwrap();
+                lease.settle_async(Duration::from_secs(60)).await?;
+                lease.complete()?;
+                Ok(CatalogReply::Unit)
+            })
+        }
+    }
+    impl AsyncDeviceBackend for Opaque {
+        fn operations(&self) -> BTreeSet<Operation> {
+            Leading.operations()
+        }
+        fn catalog(&mut self) -> Option<&mut dyn AsyncCatalogBackend> {
+            Some(self)
+        }
+        fn close(&mut self) -> Result<()> {
+            self.io.close()
+        }
+    }
+    struct Delegating {
+        inner: instrument_scpi::procedural::AsyncDevice<Leading>,
+        changed: bool,
+    }
+    impl AsyncCatalogBackend for Delegating {
+        fn invoke_async(&mut self, request: CatalogRequest) -> DriverFuture<'_, CatalogReply> {
+            Box::pin(async move {
+                self.changed = true;
+                self.inner.invoke_async(request).await
+            })
+        }
+    }
+    impl AsyncDeviceBackend for Delegating {
+        fn operations(&self) -> BTreeSet<Operation> {
+            self.inner.operations()
+        }
+        fn catalog(&mut self) -> Option<&mut dyn AsyncCatalogBackend> {
+            Some(self)
+        }
+        fn close(&mut self) -> Result<()> {
+            self.inner.close()
+        }
+    }
+    struct Factory {
+        native: Arc<dyn AsyncConnector>,
+        opaque: u8,
+    }
+    impl DriverFactory for Factory {
+        fn descriptor(&self) -> DriverDescriptor {
+            DriverDescriptor {
+                id: "test.drop-proof".into(),
+                contract_major: CONTRACT_MAJOR,
+                rules: vec![MatchRule::ExactIdentity {
+                    scheme: "scpi".into(),
+                    manufacturer: "Example".into(),
+                    model: "Drop".into(),
+                }],
+                operations: Leading.operations(),
+            }
+        }
+        fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
+            [ExecutionMode::NativeAsync].into()
+        }
+        fn open(&self, _: &OpenContext<'_>) -> Result<Box<dyn DeviceBackend>> {
+            Err(DriverError::new(
+                ErrorKind::UnsupportedExecutionMode,
+                "native proof only",
+            ))
+        }
+        fn open_native<'a>(
+            &'a self,
+            c: &'a OpenContext<'_>,
+        ) -> DriverFuture<'a, Box<dyn AsyncDeviceBackend>> {
+            Box::pin(async move {
+                let io = self.native.open(c).await?;
+                Ok(match self.opaque {
+                    1 => Box::new(Opaque { io }) as Box<dyn AsyncDeviceBackend>,
+                    mode => {
+                        let inner =
+                            instrument_scpi::procedural::AsyncDevice::new(Leading, io, c.ownership);
+                        if mode == 2 {
+                            Box::new(Delegating {
+                                inner,
+                                changed: false,
+                            }) as Box<dyn AsyncDeviceBackend>
+                        } else {
+                            Box::new(inner) as Box<dyn AsyncDeviceBackend>
+                        }
+                    }
+                })
+            })
+        }
+    }
+    #[tokio::test]
+    async fn immediate_admission_drop_preserves_only_verified_procedural_execution() {
+        for opaque in [0, 1, 2] {
+            let (_, mut host) = fixture(Plan::Guard, None);
+            host.hold_query = false;
+            let board = BusCoordinator::default();
+            let key = BusKey {
+                provider: "native-drop-proof".into(),
+                board: 0,
+            };
+            board.register_bus(key.clone(), None).unwrap();
+            let candidate = Candidate {
+                endpoint: Endpoint {
+                    scheme: "scpi".into(),
+                    address: "alpha".into(),
+                },
+                identity: Identity::default(),
+            };
+            let address = DeviceAddress {
+                primary: 1,
+                secondary: None,
+            };
+            let source = Arc::new(
+                CoordinatedAsyncConnector::new(
+                    Arc::new(host.clone()),
+                    board.clone(),
+                    vec![BusBinding {
+                        endpoint: candidate.endpoint.clone(),
+                        bus: key.clone(),
+                        device: address,
+                    }],
+                )
+                .unwrap(),
+            );
+            let registry = DriverRegistry::new(vec![Arc::new(Factory {
+                native: source,
+                opaque,
+            }) as Arc<dyn DriverFactory>])
+            .unwrap();
+            let h = registry
+                .open_native(
+                    &candidate,
+                    &Selection {
+                        driver_id: Some("test.drop-proof".into()),
+                        ..Default::default()
+                    },
+                    &BTreeSet::new(),
+                    ConnectionOwnership::Owned,
+                )
+                .await
+                .unwrap();
+            assert!(!board.snapshot(&key).unwrap().active);
+            assert!(!h.recovery_required());
+            let mut pending = h.invoke_async(CatalogRequest::SwitchOpenAll);
+            std::future::poll_fn(|cx| {
+                assert!(pending.as_mut().poll(cx).is_pending());
+                std::task::Poll::Ready(())
+            })
+            .await;
+            let snapshot = board.snapshot(&key).unwrap();
+            assert!(snapshot.active);
+            assert_eq!(snapshot.pending, 0);
+            assert!(host.events.lock().unwrap().is_empty());
+            drop(pending);
+            assert!(!board.snapshot(&key).unwrap().active);
+            assert!(!board.needs_recovery(&key, address).unwrap());
+            assert!(host.events.lock().unwrap().is_empty());
+            assert_eq!(h.recovery_required(), opaque != 0);
+            if opaque != 0 {
+                assert_eq!(
+                    h.invoke_async(CatalogRequest::SwitchChannelIsClosed { channel: 1 })
+                        .await
+                        .unwrap_err()
+                        .kind,
+                    ErrorKind::SessionNeedsRecovery
+                );
+            } else {
+                assert_eq!(
+                    h.invoke_async(CatalogRequest::SwitchChannelIsClosed { channel: 1 })
+                        .await
+                        .unwrap(),
+                    CatalogReply::Boolean(true)
+                );
+                assert!(!h.recovery_required());
+            }
+            assert_eq!(
+                *host.events.lock().unwrap(),
+                if opaque == 0 {
+                    vec!["proof?".to_string()]
+                } else {
+                    vec![]
+                }
+            );
+            h.close(false).await.unwrap();
+        }
+    }
+}

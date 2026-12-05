@@ -737,7 +737,10 @@ impl Future for Acquire {
         let board = this.board.clone();
         let mut s = board.state.lock().unwrap();
         match this.attempt(&mut s) {
-            Ok(Some(lease)) => Poll::Ready(Ok(lease)),
+            Ok(Some(lease)) => {
+                instrument_api::cancellation::verified_admission_untouched();
+                Poll::Ready(Ok(lease))
+            }
             Err(e) => Poll::Ready(Err(e)),
             Ok(None) => {
                 instrument_api::cancellation::verified_admission_pending();

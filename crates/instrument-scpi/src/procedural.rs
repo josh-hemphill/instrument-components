@@ -41,7 +41,8 @@ pub enum Step<C> {
         timeout: Duration,
     },
 }
-/// Plan preparation, Begin, predicates and decoders must perform no hidden I/O.
+/// Plan preparation, Begin, predicates and decoders must perform no hidden I/O;
+/// Begin and leading predicates may stage scratch only, not commit owned state.
 /// Express physical access in steps so dispatch and recovery policy stay accurate.
 pub trait Engine: Send {
     type Check: Send;
@@ -632,6 +633,7 @@ impl<E: Engine> CatalogBackend for Device<E> {
             check_budget(budget_start, budget)?;
             instrument_api::cancellation::check(!self.healthy)?;
             self.healthy = false;
+            instrument_api::cancellation::dispatching();
             self.engine.commit(&request);
             if let Err(e) = check_budget(budget_start, budget)
                 .and_then(|_| instrument_api::cancellation::check(true))
@@ -1027,6 +1029,7 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                 reply.validate(&request)?;
                 check_budget(budget_start, budget)?;
                 self.healthy = false;
+                instrument_api::cancellation::dispatching();
                 self.engine.commit(&request);
                 if let Err(e) = check_budget(budget_start, budget) {
                     self.engine.invalidate();
@@ -1065,6 +1068,10 @@ impl<E: Engine> AsyncReset for AsyncDevice<E> {
 }
 #[cfg(feature = "async")]
 impl<E: Engine> AsyncDeviceBackend for AsyncDevice<E> {
+    fn provides_dispatch_progress(&self) -> bool {
+        true
+    }
+
     fn reset(&mut self) -> Option<&mut dyn AsyncReset> {
         if self.operations().contains(&Operation::Reset) {
             Some(self)
