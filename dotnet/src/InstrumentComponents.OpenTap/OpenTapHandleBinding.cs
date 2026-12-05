@@ -61,6 +61,15 @@ internal sealed class OpenTapHandleBinding : ICatalogExecutor
             token.ThrowIfCancellationRequested();
             return result;
         }
+        catch (DriverException error) when (token.IsCancellationRequested
+            && (error.Kind is DriverErrorKind.Cancelled or DriverErrorKind.CancelledBeforeDispatch))
+        {
+            // OpenTAP recognizes OperationCanceledException as an aborted plan.
+            // Translate SDK-reported cancellation only while this plan is
+            // aborted. Other reported kinds are untouched. SDK cancellation
+            // with a live plan token remains an error; causal origin is unknown.
+            throw new OperationCanceledException("OpenTAP plan aborted after driver cancellation.", error, token);
+        }
         finally
         {
             context.Active = false;

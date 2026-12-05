@@ -103,6 +103,14 @@ jobs:
           PROOF_DIRECTORY: ${{ runner.temp }}/sdk-${{ matrix.framework }}
           PROOF_FRAMEWORK: ${{ matrix.framework }}
         run: python tools/validate-root-packages.py --sdk-proof "$PROOF_DIRECTORY" --output "$PROOF_DIRECTORY/root-packages" --framework "$PROOF_FRAMEWORK"
+      - name: Export neutral external-driver OpenTAP adoption host
+        shell: python
+        run: |
+          import os, pathlib, shutil
+          target=pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-${{ matrix.framework }}'/'adoption-host'
+          shutil.copytree('validation/driver-opentap',target,ignore=shutil.ignore_patterns('__pycache__'))
+          shutil.copy2('spec/opentap-operations.json',target/'opentap-operations.json')
+          shutil.copy2('tools/run-procedure-mutation-controls.py',target/'mutation-controls.py')
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -115,6 +123,7 @@ jobs:
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/python-feed/instrument_driver_tools*.whl
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/cargo-target/package/*.crate
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/native/AotConsumer*
+            ${{ runner.temp }}/sdk-${{ matrix.framework }}/adoption-host/**
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/*.json
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/*.log
             ${{ runner.temp }}/sdk-${{ matrix.framework }}/root-packages/packages/*
