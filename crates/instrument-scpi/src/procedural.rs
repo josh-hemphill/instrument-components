@@ -41,6 +41,8 @@ pub enum Step<C> {
         timeout: Duration,
     },
 }
+/// Plan preparation, Begin, predicates and decoders must perform no hidden I/O.
+/// Express physical access in steps so dispatch and recovery policy stay accurate.
 pub trait Engine: Send {
     type Check: Send;
     fn operations(&self) -> BTreeSet<Operation>;
@@ -101,6 +103,12 @@ fn error(kind: ErrorKind, message: &str) -> DriverError {
     DriverError::new(kind, message)
 }
 fn dispatched(e: DriverError) -> DriverError {
+    if e.kind == ErrorKind::CancelledBeforeDispatch {
+        return error(
+            ErrorKind::Cancelled,
+            "cancelled after an operation mutation or dispatch attempt; explicit recovery required",
+        );
+    }
     if matches!(
         e.kind,
         ErrorKind::InvalidArgument | ErrorKind::UnsupportedOperation
@@ -134,21 +142,27 @@ fn decode_guard<T>(
             )
         })
     {
-        if let Some(l) = lease.as_mut() {
-            l.complete()?;
-        }
-        if let Err(e) = check_budget(budget_start, budget)
-            .and_then(|_| instrument_api::cancellation::check(!*healthy))
-        {
+        if !*healthy {
             if let Some(l) = lease.as_mut() {
-                l.fail();
+                l.complete()?;
             }
-            return Err(e);
+            if let Err(e) = check_budget(budget_start, budget)
+                .and_then(|_| instrument_api::cancellation::check(!*healthy))
+            {
+                if let Some(l) = lease.as_mut() {
+                    l.fail();
+                }
+                return Err(e);
+            }
         }
         *healthy = true;
         return value;
     }
-    value.map_err(dispatched)
+    if *healthy {
+        value
+    } else {
+        value.map_err(dispatched)
+    }
 }
 fn checked(body: &str, max: usize, multiline: bool) -> Result<()> {
     if body.is_empty()
@@ -525,7 +539,7 @@ impl<E: Engine> CatalogBackend for Device<E> {
                         let settling = Instant::now();
                         while settling.elapsed() < duration {
                             check_budget(budget_start, budget)?;
-                            instrument_api::cancellation::check(true)?;
+                            instrument_api::cancellation::check(!self.healthy)?;
                             let left = bounded_remaining(
                                 budget_start,
                                 budget,
@@ -536,7 +550,7 @@ impl<E: Engine> CatalogBackend for Device<E> {
                             if let Some(lease) = transaction.as_mut() {
                                 lease.settle(left)?;
                             } else {
-                                cooperative_settle(left)?;
+                                cooperative_settle(left, !self.healthy)?;
                             }
                         }
                         None
@@ -591,13 +605,16 @@ impl<E: Engine> CatalogBackend for Device<E> {
                                         .min(Duration::from_millis(2)),
                                 )?)?;
                             } else {
-                                cooperative_settle(bounded_remaining(
-                                    budget_start,
-                                    budget,
-                                    timeout
-                                        .saturating_sub(start.elapsed())
-                                        .min(Duration::from_millis(2)),
-                                )?)?;
+                                cooperative_settle(
+                                    bounded_remaining(
+                                        budget_start,
+                                        budget,
+                                        timeout
+                                            .saturating_sub(start.elapsed())
+                                            .min(Duration::from_millis(2)),
+                                    )?,
+                                    true,
+                                )?;
                             }
                         }
                         None
@@ -919,6 +936,7 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                             let settling = Instant::now();
                             while settling.elapsed() < duration {
                                 check_budget(budget_start, budget)?;
+                                instrument_api::cancellation::check(!self.healthy)?;
                                 let left = bounded_remaining(
                                     budget_start,
                                     budget,
@@ -1131,10 +1149,10 @@ fn bounded_remaining(
         Ok(limit)
     }
 }
-fn cooperative_settle(duration: Duration) -> Result<()> {
+fn cooperative_settle(duration: Duration, dispatched: bool) -> Result<()> {
     let start = Instant::now();
     loop {
-        instrument_api::cancellation::check(true)?;
+        instrument_api::cancellation::check(dispatched)?;
         let left = duration.saturating_sub(start.elapsed());
         if left.is_zero() {
             return Ok(());

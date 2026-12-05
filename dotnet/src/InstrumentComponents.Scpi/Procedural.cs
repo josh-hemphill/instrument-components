@@ -10,7 +10,7 @@ public sealed record MessageStep(string Message,Func<string,CatalogReply?>? Deco
     int MaxBytes=256,bool Multiline=false,bool EndOfMessage=false,
     Func<byte[],CatalogReply?>? DecodeBytes=null,MessageAction Action=MessageAction.Message,
     TimeSpan Duration=default,byte ReadyMask=0,byte ErrorMask=0,Func<bool>? When=null,bool MutatesState=false);
-/// <summary>External devices supply protocol plans; shared code enforces host policy.</summary>
+/// <summary>External devices supply protocol plans; shared code enforces host policy. Prepare, Begin, predicates and decoders perform no hidden I/O; physical access is expressed by message steps.</summary>
 public interface IMessageEngine
 {
     IReadOnlySet<Operation> Operations {get;}
@@ -93,19 +93,31 @@ public sealed class MessageDevice(IMessageEngine engine,IMessageIo io,Connection
         void Deadline(){if(budget is {} b&&Stopwatch.GetElapsedTime(budgetStart)>=b)throw Policy.Error(DriverErrorKind.Timeout,"Operation deadline exceeded; bounded I/O drained");}
         TimeSpan Remaining(TimeSpan limit){if(limit<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Bounded wait expired");if(budget is not {} b)return limit;var left=b-Stopwatch.GetElapsedTime(budgetStart);if(left<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Operation deadline exceeded before bounded wait");return left<limit?left:limit;}
         var mutated=false;
-        CatalogReply? Guard(Func<CatalogReply?> decode){Deadline();InvocationCancellation.Check(!_healthy);try{var result=decode();Deadline();InvocationCancellation.Check(!_healthy);return result;}catch(Exception e){Deadline();InvocationCancellation.Check(!_healthy);if(!mutated&&e is DriverException{Kind:DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation}){try{transaction?.Complete();Deadline();InvocationCancellation.Check(!_healthy);}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;}throw;}}
+        CatalogReply? Guard(Func<CatalogReply?> decode){
+            Deadline();InvocationCancellation.Check(!_healthy);CatalogReply? result=null;Exception? failure=null;
+            try{result=decode();}catch(Exception e){failure=e;}
+            Deadline();InvocationCancellation.Check(!_healthy);
+            if(failure is not null){
+                if(!mutated&&failure is DriverException{Kind:DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation}){
+                    if(!_healthy){try{transaction?.Complete();Deadline();InvocationCancellation.Check(true);}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;}
+                    // A local refusal never dispatched: Dispose releases untouched admission.
+                }
+                ExceptionDispatchInfo.Capture(failure).Throw();
+            }
+            return result;
+        }
         try {
         engine.Begin(request);CatalogReply reply=engine.InitialReply(request);
         foreach(var step in steps) {
             Deadline();InvocationCancellation.Check(!_healthy);
             if(step.When is {} predicate){var run=true;Guard(()=>{run=predicate();return null;});if(!run)continue;}
             if(step.Action!=MessageAction.Settle)_healthy=false;CatalogReply? value=null;
-            if(step.MutatesState||step.Action==MessageAction.DeviceClear||step.Action==MessageAction.Message&&step.Decode is null&&step.DecodeBytes is null){if(!mutated)engine.FirstMutation(request);mutated=true;}
+            if(step.MutatesState||step.Action==MessageAction.DeviceClear||step.Action==MessageAction.Message&&step.Decode is null&&step.DecodeBytes is null){_healthy=false;if(!mutated)engine.FirstMutation(request);mutated=true;}
             Deadline();InvocationCancellation.Check(!_healthy);
             switch(step.Action) {
                 case MessageAction.ReadStatus:var oneStart=Stopwatch.GetTimestamp();var one=io.ReadStatusByte(Remaining(step.Duration));if(Stopwatch.GetElapsedTime(oneStart)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");value=Guard(()=>step.DecodeBytes!([one]));break;
                 case MessageAction.DeviceClear:io.DeviceClear();break;
-                case MessageAction.Settle:var settleStart=Stopwatch.GetTimestamp();while(Stopwatch.GetElapsedTime(settleStart)<step.Duration){Deadline();InvocationCancellation.Check(true);var ownLeft=step.Duration-Stopwatch.GetElapsedTime(settleStart);if(ownLeft<=TimeSpan.Zero)break;var left=Remaining(ownLeft);var slice=left<TimeSpan.FromMilliseconds(2)?left:TimeSpan.FromMilliseconds(2);if(transaction is not null)transaction.Settle(slice);else Thread.Sleep(slice);}break;
+                case MessageAction.Settle:var settleStart=Stopwatch.GetTimestamp();while(Stopwatch.GetElapsedTime(settleStart)<step.Duration){Deadline();InvocationCancellation.Check(!_healthy);var ownLeft=step.Duration-Stopwatch.GetElapsedTime(settleStart);if(ownLeft<=TimeSpan.Zero)break;var left=Remaining(ownLeft);var slice=left<TimeSpan.FromMilliseconds(2)?left:TimeSpan.FromMilliseconds(2);if(transaction is not null)transaction.Settle(slice);else Thread.Sleep(slice);}break;
                 case MessageAction.PollStatus:
                     var start=Stopwatch.GetTimestamp();
                     while(true) {
@@ -124,7 +136,8 @@ public sealed class MessageDevice(IMessageEngine engine,IMessageIo io,Connection
         }
         Deadline();InvocationCancellation.Check(!_healthy);
         reply=reply.OwnedCopy();reply.Validate(request);Deadline();InvocationCancellation.Check(!_healthy);_healthy=false;engine.Commit(request);try{Deadline();InvocationCancellation.Check(true);}catch{engine.Invalidate();throw;}try{transaction?.Complete();Deadline();InvocationCancellation.Check(true);}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;return reply;
-        }catch(DriverException e) when(!_healthy&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){throw new DriverException(DriverErrorKind.Device,"Dispatched host/decoder failure requires explicit recovery",e);}
+        }catch(DriverException e) when(!_healthy&&e.Kind==DriverErrorKind.CancelledBeforeDispatch){throw new DriverException(DriverErrorKind.Cancelled,"Cancelled after a mutation or dispatch attempt; explicit recovery required",e);}
+        catch(DriverException e) when(!_healthy&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){throw new DriverException(DriverErrorKind.Device,"Dispatched host/decoder failure requires explicit recovery",e);}
     }
     public void Recover(){if(!engine.CanRecover)throw Policy.Error(DriverErrorKind.SessionNeedsRecovery,"External resynchronization and reopen required");if(_closed)throw Policy.Error(DriverErrorKind.SessionClosed,"Resource closed");_healthy=false;engine.Invalidate();using var lease=io.BeginTransaction(true);using var invocation=lease?.Enter();io.Recover();lease?.Complete();_healthy=true;}
     private readonly object _disposeGate=new();
@@ -154,19 +167,13 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         var budgetStart=Stopwatch.GetTimestamp();
         void Deadline(){if(budget is {} b&&Stopwatch.GetElapsedTime(budgetStart)>=b)throw Policy.Error(DriverErrorKind.Timeout,"Operation deadline exceeded; bounded I/O drained");}
         TimeSpan Remaining(TimeSpan limit){if(limit<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Bounded wait expired");if(budget is not {} b)return limit;var left=b-Stopwatch.GetElapsedTime(budgetStart);if(left<=TimeSpan.Zero)throw Policy.Error(DriverErrorKind.Timeout,"Operation deadline exceeded before bounded wait");return left<limit?left:limit;}
-        var mutated=false;var completed=false;
-        void Complete(){transaction?.Complete();completed=true;}
-        // Cancellation after admission is still a known zero-I/O outcome until the
-        // first physical step, mutation callback, or commit. Complete that lease
-        // exactly once so the board and the native handle retain the same state.
-        // An untouched recovery lease is disposed instead: Complete requires an
-        // actual addressed-clear proof and must never manufacture that proof.
+        var mutated=false;
+        void Complete()=>transaction?.Complete();
+        // Before a physical step, mutation callback or commit, Dispose releases
+        // untouched admission without asserting success or recovery completion.
         void CheckCancellation(){
             if(!cancellationToken.IsCancellationRequested&&!InvocationCancellation.Token.IsCancellationRequested)return;
-            if(_healthy){
-                try{if(!completed&&!recovery)Complete();}catch{transaction?.Fail();engine.Invalidate();_healthy=false;throw;}
-                throw Policy.Error(DriverErrorKind.CancelledBeforeDispatch,"Cancelled before transaction dispatch");
-            }
+            if(_healthy)throw Policy.Error(DriverErrorKind.CancelledBeforeDispatch,"Cancelled before transaction dispatch");
             InvocationCancellation.Check(true);cancellationToken.ThrowIfCancellationRequested();
         }
         void Control(){Deadline();CheckCancellation();}
@@ -176,7 +183,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
             Control();
             if(failure is not null){
                 if(!mutated&&failure is DriverException{Kind:DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation}){
-                    try{Complete();Control();}catch(DriverException e) when(_healthy&&e.Kind==DriverErrorKind.CancelledBeforeDispatch){throw;}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;
+                    if(!_healthy){try{Complete();Control();}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;}
                 }
                 ExceptionDispatchInfo.Capture(failure).Throw();
             }
@@ -188,7 +195,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
             Control();
             if(step.When is {} predicate){var run=true;Guard(()=>{run=predicate();return null;});if(!run)continue;}
             CheckCancellation();if(step.Action!=MessageAction.Settle)_healthy=false;CatalogReply? value=null;
-            if(step.MutatesState||step.Action==MessageAction.DeviceClear||step.Action==MessageAction.Message&&step.Decode is null&&step.DecodeBytes is null){if(!mutated)engine.FirstMutation(request);mutated=true;}
+            if(step.MutatesState||step.Action==MessageAction.DeviceClear||step.Action==MessageAction.Message&&step.Decode is null&&step.DecodeBytes is null){_healthy=false;if(!mutated)engine.FirstMutation(request);mutated=true;}
             Control();
             switch(step.Action) {
                 case MessageAction.ReadStatus:var oneStart=Stopwatch.GetTimestamp();var one=await io.ReadStatusByteAsync(Remaining(step.Duration),cancellationToken).ConfigureAwait(false);CheckCancellation();if(Stopwatch.GetElapsedTime(oneStart)>=step.Duration)throw Policy.Error(DriverErrorKind.Timeout,"Late status reply");value=Guard(()=>step.DecodeBytes!([one]));break;
@@ -214,6 +221,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         Control();
         reply=reply.OwnedCopy();reply.Validate(request);Control();_healthy=false;try{engine.Commit(request);Control();Complete();Control();}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;return reply;
         }catch(OperationCanceledException) when(_healthy&&(cancellationToken.IsCancellationRequested||InvocationCancellation.Token.IsCancellationRequested)){CheckCancellation();throw;}
+        catch(DriverException e) when(!_healthy&&e.Kind==DriverErrorKind.CancelledBeforeDispatch){throw new DriverException(DriverErrorKind.Cancelled,"Cancelled after a mutation or dispatch attempt; explicit recovery required",e);}
         catch(DriverException e) when(!_healthy&&(e.Kind is DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation)){throw new DriverException(DriverErrorKind.Device,"Dispatched host/decoder failure requires explicit recovery",e);}
     }
     public async ValueTask RecoverAsync(CancellationToken cancellationToken=default){cancellationToken.ThrowIfCancellationRequested();if(!engine.CanRecover)throw Policy.Error(DriverErrorKind.SessionNeedsRecovery,"External resynchronization and reopen required");if(_closed)throw Policy.Error(DriverErrorKind.SessionClosed,"Resource closed");_healthy=false;engine.Invalidate();using var lease=await io.BeginTransactionAsync(true,cancellationToken).ConfigureAwait(false);using var invocation=lease?.Enter();await io.RecoverAsync(cancellationToken).ConfigureAwait(false);cancellationToken.ThrowIfCancellationRequested();lease?.Complete();_healthy=true;}

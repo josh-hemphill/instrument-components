@@ -294,26 +294,48 @@ async fn native_drop_quarantines_active_device_and_purges_queued_future() {
 }
 #[tokio::test]
 async fn settle_wakes_on_bus_cancel_without_a_native_job() {
-    let (c, _h, source) = setup();
-    let mut beta = open(&source, "beta").await;
-    let mut lease = beta.begin_transaction(false).await.unwrap().unwrap();
-    let mut settle = lease.settle_async(Duration::from_secs(60));
-    std::future::poll_fn(|cx| {
-        assert!(settle.as_mut().poll(cx).is_pending());
-        Poll::Ready(())
-    })
-    .await;
-    c.cancel_bus(&key()).unwrap();
-    assert_eq!(
-        tokio::time::timeout(Duration::from_secs(1), settle)
-            .await
-            .unwrap()
-            .unwrap_err()
-            .kind,
-        ErrorKind::Cancelled
-    );
-    drop(lease);
-    assert!(!c.snapshot(&key()).unwrap().active);
+    for started in [false, true] {
+        let (c, _h, source) = setup();
+        let mut beta = open(&source, "beta").await;
+        let mut lease = beta.begin_transaction(false).await.unwrap().unwrap();
+        if started {
+            in_context(lease.context(), beta.write("started"))
+                .await
+                .unwrap();
+        }
+        let mut settle = lease.settle_async(Duration::from_secs(60));
+        std::future::poll_fn(|cx| {
+            assert!(settle.as_mut().poll(cx).is_pending());
+            Poll::Ready(())
+        })
+        .await;
+        c.cancel_bus(&key()).unwrap();
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(1), settle)
+                .await
+                .unwrap()
+                .unwrap_err()
+                .kind,
+            if started {
+                ErrorKind::Cancelled
+            } else {
+                ErrorKind::CancelledBeforeDispatch
+            }
+        );
+        drop(lease);
+        assert!(!c.snapshot(&key()).unwrap().active);
+        assert_eq!(
+            c.needs_recovery(
+                &key(),
+                DeviceAddress {
+                    primary: 2,
+                    secondary: None
+                }
+            )
+            .unwrap(),
+            started
+        );
+    }
 }
 
 #[tokio::test]

@@ -67,12 +67,13 @@ impl Default for MessageCapabilities {
         }
     }
 }
-/// Ownership extends across a whole device transaction. An unfinished drop can
-/// quarantine a physical device when any transfer may have occurred.
 pub trait InvocationScope {}
 pub trait TransactionContext: Send + Sync {
     fn enter(&self) -> Box<dyn InvocationScope>;
 }
+/// Ownership extends across a whole device transaction. An unfinished drop can
+/// quarantine a physical device when any transfer may have occurred. Untouched
+/// admission must release safely on drop, without complete/fail notifications.
 pub trait TransactionLease: Send {
     fn complete(&mut self) -> Result<()>;
     /// Reject a completed host result before releasing ownership; shared transports quarantine the device.

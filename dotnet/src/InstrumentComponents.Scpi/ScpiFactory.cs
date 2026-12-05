@@ -10,6 +10,7 @@ namespace InstrumentComponents.Scpi;
 public sealed record MessageCapabilities(int MaxBodyBytes=256,bool EndOfMessage=false,bool RawMessages=false,bool StatusByte=false,bool AddressedClear=false,bool BoundedQueries=false,bool ExclusiveSession=false) {
     public bool Supports(MessageCapabilities required) => MaxBodyBytes>=required.MaxBodyBytes && (required.MaxBodyBytes==0||MaxBodyBytes==required.MaxBodyBytes||BoundedQueries||required.RawMessages) && (!required.ExclusiveSession||ExclusiveSession) && (!required.BoundedQueries||BoundedQueries) && (!required.EndOfMessage||EndOfMessage) && (!required.RawMessages||RawMessages) && (!required.StatusByte||StatusByte) && (!required.AddressedClear||AddressedClear);
 }
+/// <summary>Dispose releases untouched admission safely. Complete proves a successful transaction; Fail rejects a dispatched result.</summary>
 public interface ITransactionLease : IDisposable { void Complete(); void Fail() { } IDisposable? Enter() => null;
     void Settle(TimeSpan duration) => Thread.Sleep(duration);
     ValueTask SettleAsync(TimeSpan duration,CancellationToken cancellationToken=default) => new(Task.Delay(duration,cancellationToken));

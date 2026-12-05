@@ -659,3 +659,516 @@ async fn callback_and_malformed_eoi_boundaries_respect_deadline_before_outcome_o
         }
     }
 }
+
+// Untouched admission has no successful transfer to complete or result to fail.
+// Exercise a hostile lease whose notifications are observable, independently of
+// the coordinator's separate "started" protection.
+mod untouched {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    #[derive(Clone, Default)]
+    struct Port {
+        gate: Arc<Gate>,
+        completes: Arc<AtomicUsize>,
+        failed: Arc<AtomicBool>,
+    }
+    struct Lease(Port);
+    impl TransactionLease for Lease {
+        fn complete(&mut self) -> Result<()> {
+            self.0.completes.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+        fn fail(&mut self) {
+            self.0.failed.store(true, Ordering::SeqCst);
+        }
+        fn settle(&mut self, _: Duration) -> Result<()> {
+            self.0.gate.wait();
+            Ok(())
+        }
+        #[cfg(feature = "async")]
+        fn settle_async(&mut self, _: Duration) -> DriverFuture<'_, ()> {
+            Box::pin(async move {
+                self.0.gate.wait_async().await;
+                Ok(())
+            })
+        }
+    }
+    impl MessageIo for Port {
+        fn begin_transaction(&mut self, _: bool) -> Result<Option<Box<dyn TransactionLease>>> {
+            Ok(Some(Box::new(Lease(self.clone()))))
+        }
+        fn write(&mut self, _: &str) -> Result<()> {
+            panic!("untouched plan wrote a message")
+        }
+        fn query(&mut self, _: &str) -> Result<String> {
+            panic!("untouched plan queried")
+        }
+        fn close(&mut self) -> Result<()> {
+            Ok(())
+        }
+    }
+    impl Connector for Port {
+        fn open(&self, _: &OpenContext<'_>) -> Result<Box<dyn MessageIo>> {
+            Ok(Box::new(self.clone()))
+        }
+    }
+    #[cfg(feature = "async")]
+    impl AsyncMessageIo for Port {
+        fn begin_transaction<'a>(
+            &'a mut self,
+            _: bool,
+        ) -> DriverFuture<'a, Option<Box<dyn TransactionLease>>> {
+            Box::pin(async move {
+                Ok(Some(
+                    Box::new(Lease(self.clone())) as Box<dyn TransactionLease>
+                ))
+            })
+        }
+        fn write<'a>(&'a mut self, _: &'a str) -> DriverFuture<'a, ()> {
+            panic!("untouched plan wrote asynchronously")
+        }
+        fn query<'a>(&'a mut self, _: &'a str) -> DriverFuture<'a, String> {
+            panic!("untouched plan queried asynchronously")
+        }
+        fn close(&mut self) -> Result<()> {
+            Ok(())
+        }
+    }
+    #[cfg(feature = "async")]
+    impl AsyncConnector for Port {
+        fn open<'a>(&'a self, _: &'a OpenContext<'_>) -> DriverFuture<'a, Box<dyn AsyncMessageIo>> {
+            Box::pin(async move { Ok(Box::new(self.clone()) as Box<dyn AsyncMessageIo>) })
+        }
+    }
+    struct Local {
+        settle: bool,
+        used: AtomicBool,
+        gate: Arc<Gate>,
+        invalidated: Arc<AtomicBool>,
+    }
+    impl Engine for Local {
+        type Check = ();
+        fn operations(&self) -> BTreeSet<Operation> {
+            [Operation::Catalog(CatalogOperation::SwitchOpenAll)].into()
+        }
+        fn prepare(&self, _: &CatalogRequest) -> Result<Vec<Step<()>>> {
+            Ok(if self.settle {
+                if self.used.swap(true, Ordering::SeqCst) {
+                    vec![]
+                } else {
+                    vec![Step::Settle(Duration::from_secs(60))]
+                }
+            } else {
+                vec![Step::When {
+                    condition: (),
+                    step: Box::new(Step::Write("forbidden".into())),
+                }]
+            })
+        }
+        fn should_run(&self, _: &()) -> Result<bool> {
+            if self.used.swap(true, Ordering::SeqCst) {
+                return Ok(false);
+            }
+            self.gate.wait();
+            Err(DriverError::new(
+                ErrorKind::InvalidArgument,
+                "local refusal",
+            ))
+        }
+        fn decode(&self, _: (), _: &str) -> Result<Option<CatalogReply>> {
+            unreachable!()
+        }
+        fn invalidate(&mut self) {
+            self.invalidated.store(true, Ordering::SeqCst);
+        }
+    }
+    fn local(settle: bool, port: &Port) -> Local {
+        Local {
+            settle,
+            used: AtomicBool::new(false),
+            gate: port.gate.clone(),
+            invalidated: Arc::default(),
+        }
+    }
+    #[test]
+    fn local_refusal_and_scoped_cancel_never_complete_or_fail_untouched_lease() {
+        for (settle, cancel) in [(false, false), (false, true), (true, true)] {
+            let port = Port::default();
+            let engine = local(settle, &port);
+            let invalidated = engine.invalidated.clone();
+            let flag = CancellationFlag::default();
+            let thread = std::thread::spawn({
+                let (port, flag) = (port.clone(), flag.clone());
+                move || {
+                    let mut d = Device::new(
+                        engine,
+                        Box::new(port.clone()),
+                        ConnectionOwnership::Borrowed,
+                    );
+                    let e = {
+                        let _scope = flag.enter();
+                        d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err()
+                    };
+                    assert_eq!(port.completes.load(Ordering::SeqCst), 0);
+                    assert!(!port.failed.load(Ordering::SeqCst));
+                    assert_eq!(
+                        d.invoke(CatalogRequest::SwitchOpenAll).unwrap(),
+                        CatalogReply::Unit
+                    );
+                    assert_eq!(port.completes.load(Ordering::SeqCst), 1);
+                    e.kind
+                }
+            });
+            port.gate.entered();
+            if cancel {
+                flag.cancel();
+            }
+            assert!(!thread.is_finished());
+            port.gate.release();
+            assert_eq!(
+                thread.join().unwrap(),
+                if cancel {
+                    ErrorKind::CancelledBeforeDispatch
+                } else {
+                    ErrorKind::InvalidArgument
+                }
+            );
+            assert!(!invalidated.load(Ordering::SeqCst));
+        }
+    }
+    #[cfg(feature = "async")]
+    #[test]
+    fn native_local_refusal_and_scoped_cancel_preserve_untouched_lease() {
+        for (settle, cancel) in [(false, false), (false, true), (true, true)] {
+            let port = Port::default();
+            let engine = local(settle, &port);
+            let invalidated = engine.invalidated.clone();
+            let flag = CancellationFlag::default();
+            let thread = std::thread::spawn({
+                let (port, flag) = (port.clone(), flag.clone());
+                move || {
+                    tokio::runtime::Builder::new_current_thread()
+                        .enable_time()
+                        .build()
+                        .unwrap()
+                        .block_on(async move {
+                            let mut d = instrument_scpi::procedural::AsyncDevice::new(
+                                engine,
+                                Box::new(port.clone()),
+                                ConnectionOwnership::Borrowed,
+                            );
+                            let e = {
+                                let _scope = flag.enter();
+                                d.invoke_async(CatalogRequest::SwitchOpenAll)
+                                    .await
+                                    .unwrap_err()
+                            };
+                            assert_eq!(port.completes.load(Ordering::SeqCst), 0);
+                            assert!(!port.failed.load(Ordering::SeqCst));
+                            assert_eq!(
+                                d.invoke_async(CatalogRequest::SwitchOpenAll).await.unwrap(),
+                                CatalogReply::Unit
+                            );
+                            assert_eq!(port.completes.load(Ordering::SeqCst), 1);
+                            e.kind
+                        })
+                }
+            });
+            port.gate.entered();
+            if cancel {
+                flag.cancel();
+            }
+            assert!(!thread.is_finished());
+            port.gate.release();
+            assert_eq!(
+                thread.join().unwrap(),
+                if cancel {
+                    ErrorKind::CancelledBeforeDispatch
+                } else {
+                    ErrorKind::InvalidArgument
+                }
+            );
+            assert!(!invalidated.load(Ordering::SeqCst));
+        }
+    }
+    #[test]
+    fn coordinated_sync_settle_types_untouched_caller_and_generation_cancellation() {
+        use instrument_scpi::coordination::*;
+        for caller in [true, false] {
+            let board = BusCoordinator::default();
+            let key = BusKey {
+                provider: "untouched-settle".into(),
+                board: 0,
+            };
+            board.register_bus(key.clone(), None).unwrap();
+            let candidate = Candidate {
+                endpoint: Endpoint {
+                    scheme: "scpi".into(),
+                    address: "local".into(),
+                },
+                identity: Identity::default(),
+            };
+            let required = BTreeSet::new();
+            let context = OpenContext {
+                candidate: &candidate,
+                required: &required,
+                ownership: ConnectionOwnership::Borrowed,
+            };
+            let address = DeviceAddress {
+                primary: 1,
+                secondary: None,
+            };
+            let connector = CoordinatedConnector::new(
+                Arc::new(Port::default()),
+                board.clone(),
+                vec![BusBinding {
+                    endpoint: candidate.endpoint.clone(),
+                    bus: key.clone(),
+                    device: address,
+                }],
+            )
+            .unwrap();
+            let mut io = connector.open(&context).unwrap();
+            let mut lease = io.begin_transaction(false).unwrap().unwrap();
+            let flag = CancellationFlag::default();
+            let scope = flag.enter();
+            if caller {
+                flag.cancel();
+            } else {
+                board.cancel_bus(&key).unwrap();
+            }
+            assert_eq!(
+                lease.settle(Duration::from_secs(60)).unwrap_err().kind,
+                ErrorKind::CancelledBeforeDispatch
+            );
+            drop(scope);
+            drop(lease);
+            assert!(!board.snapshot(&key).unwrap().active);
+            assert!(!board.needs_recovery(&key, address).unwrap());
+            io.begin_transaction(false)
+                .unwrap()
+                .unwrap()
+                .complete()
+                .unwrap();
+        }
+    }
+    #[cfg(feature = "async")]
+    #[tokio::test]
+    async fn coordinated_native_settle_generation_cancel_releases_untouched_lease() {
+        use instrument_scpi::coordination::*;
+        let board = BusCoordinator::default();
+        let key = BusKey {
+            provider: "native-untouched-settle".into(),
+            board: 0,
+        };
+        board.register_bus(key.clone(), None).unwrap();
+        let candidate = Candidate {
+            endpoint: Endpoint {
+                scheme: "scpi".into(),
+                address: "local".into(),
+            },
+            identity: Identity::default(),
+        };
+        let required = BTreeSet::new();
+        let context = OpenContext {
+            candidate: &candidate,
+            required: &required,
+            ownership: ConnectionOwnership::Borrowed,
+        };
+        let address = DeviceAddress {
+            primary: 1,
+            secondary: None,
+        };
+        let connector = CoordinatedAsyncConnector::new(
+            Arc::new(Port::default()),
+            board.clone(),
+            vec![BusBinding {
+                endpoint: candidate.endpoint.clone(),
+                bus: key.clone(),
+                device: address,
+            }],
+        )
+        .unwrap();
+        let mut io = connector.open(&context).await.unwrap();
+        let mut lease = io.begin_transaction(false).await.unwrap().unwrap();
+        // Poll into the native settle before advancing the board generation.
+        let mut pending = lease.settle_async(Duration::from_secs(60));
+        assert!(
+            std::future::poll_fn(|cx| std::task::Poll::Ready(pending.as_mut().poll(cx)))
+                .await
+                .is_pending()
+        );
+        board.cancel_bus(&key).unwrap();
+        assert_eq!(
+            pending.await.unwrap_err().kind,
+            ErrorKind::CancelledBeforeDispatch
+        );
+        drop(lease);
+        assert!(!board.snapshot(&key).unwrap().active);
+        assert!(!board.needs_recovery(&key, address).unwrap());
+        io.begin_transaction(false)
+            .await
+            .unwrap()
+            .unwrap()
+            .complete()
+            .unwrap();
+    }
+}
+
+mod cancellation_provenance {
+    use super::*;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    struct Plan {
+        local: bool,
+        used: AtomicBool,
+    }
+    impl Engine for Plan {
+        type Check = ();
+        fn operations(&self) -> BTreeSet<Operation> {
+            [Operation::Catalog(CatalogOperation::SwitchOpenAll)].into()
+        }
+        fn prepare(&self, _: &CatalogRequest) -> Result<Vec<Step<()>>> {
+            Ok(if self.used.swap(true, Ordering::SeqCst) {
+                vec![]
+            } else if self.local {
+                vec![Step::When {
+                    condition: (),
+                    step: Box::new(Step::Write("forbidden".into())),
+                }]
+            } else {
+                vec![
+                    Step::Write("started".into()),
+                    Step::Query("next?".into(), ()),
+                ]
+            })
+        }
+        fn should_run(&self, _: &()) -> Result<bool> {
+            Err(DriverError::new(
+                ErrorKind::CancelledBeforeDispatch,
+                "local predicate cancellation",
+            ))
+        }
+        fn decode(&self, _: (), _: &str) -> Result<Option<CatalogReply>> {
+            unreachable!()
+        }
+    }
+    #[derive(Clone, Default)]
+    struct Port(Arc<Mutex<Vec<String>>>);
+    impl MessageIo for Port {
+        fn write(&mut self, m: &str) -> Result<()> {
+            self.0.lock().unwrap().push(m.into());
+            Ok(())
+        }
+        fn query(&mut self, m: &str) -> Result<String> {
+            self.0.lock().unwrap().push(m.into());
+            Err(DriverError::new(
+                ErrorKind::CancelledBeforeDispatch,
+                "next transfer not started",
+            ))
+        }
+        fn close(&mut self) -> Result<()> {
+            Ok(())
+        }
+    }
+    #[cfg(feature = "async")]
+    impl AsyncMessageIo for Port {
+        fn write<'a>(&'a mut self, m: &'a str) -> DriverFuture<'a, ()> {
+            Box::pin(async move { MessageIo::write(self, m) })
+        }
+        fn query<'a>(&'a mut self, m: &'a str) -> DriverFuture<'a, String> {
+            Box::pin(async move { MessageIo::query(self, m) })
+        }
+        fn close(&mut self) -> Result<()> {
+            Ok(())
+        }
+    }
+    #[test]
+    fn local_before_is_preserved_but_later_transfer_before_is_dispatched_cancellation() {
+        for local in [false, true] {
+            let port = Port::default();
+            let mut d = Device::new(
+                Plan {
+                    local,
+                    used: AtomicBool::new(false),
+                },
+                Box::new(port.clone()),
+                ConnectionOwnership::Borrowed,
+            );
+            assert_eq!(
+                d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err().kind,
+                if local {
+                    ErrorKind::CancelledBeforeDispatch
+                } else {
+                    ErrorKind::Cancelled
+                }
+            );
+            if local {
+                assert_eq!(
+                    d.invoke(CatalogRequest::SwitchOpenAll).unwrap(),
+                    CatalogReply::Unit
+                );
+            } else {
+                assert_eq!(
+                    d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err().kind,
+                    ErrorKind::SessionNeedsRecovery
+                );
+            }
+            assert_eq!(
+                *port.0.lock().unwrap(),
+                if local {
+                    Vec::<String>::new()
+                } else {
+                    vec!["started".into(), "next?".into()]
+                }
+            );
+        }
+    }
+    #[cfg(feature = "async")]
+    #[tokio::test]
+    async fn native_local_before_and_later_transfer_before_retain_operation_provenance() {
+        for local in [false, true] {
+            let port = Port::default();
+            let mut d = instrument_scpi::procedural::AsyncDevice::new(
+                Plan {
+                    local,
+                    used: AtomicBool::new(false),
+                },
+                Box::new(port.clone()),
+                ConnectionOwnership::Borrowed,
+            );
+            assert_eq!(
+                d.invoke_async(CatalogRequest::SwitchOpenAll)
+                    .await
+                    .unwrap_err()
+                    .kind,
+                if local {
+                    ErrorKind::CancelledBeforeDispatch
+                } else {
+                    ErrorKind::Cancelled
+                }
+            );
+            if local {
+                assert_eq!(
+                    d.invoke_async(CatalogRequest::SwitchOpenAll).await.unwrap(),
+                    CatalogReply::Unit
+                );
+            } else {
+                assert_eq!(
+                    d.invoke_async(CatalogRequest::SwitchOpenAll)
+                        .await
+                        .unwrap_err()
+                        .kind,
+                    ErrorKind::SessionNeedsRecovery
+                );
+            }
+            assert_eq!(
+                *port.0.lock().unwrap(),
+                if local {
+                    Vec::<String>::new()
+                } else {
+                    vec!["started".into(), "next?".into()]
+                }
+            );
+        }
+    }
+}
