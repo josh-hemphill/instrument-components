@@ -5,10 +5,10 @@ using OpenTap;
 namespace InstrumentComponents.OpenTap.Tests;
 public class OperationExecutionTests
 {
-    [Fact]public void EveryShippedStepExecutesThroughOpaqueCapabilitiesAndPublishesItsShape()
+    [Fact]public void LegacyStepsExecuteThroughOpaqueCapabilitiesAndPublishTheirShape()
     {
         using var doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(),"spec","opentap-operations.json")));
-        var rows=doc.RootElement.GetProperty("operations").EnumerateArray().Where(o=>!o.GetProperty("id").GetString()!.StartsWith("extended_")).ToArray();Assert.Equal(85,rows.Length);
+        var rows=doc.RootElement.GetProperty("operations").EnumerateArray().Where(o=>!o.GetProperty("id").GetString()!.StartsWith("extended_")&&!o.GetProperty("id").GetString()!.StartsWith("procedure_")).ToArray();Assert.Equal(85,rows.Length);
         foreach(var row in rows){
             var name=row.GetProperty("stepTypeName").GetString()!;var type=typeof(DeviceInstrument).Assembly.GetType("InstrumentComponents.OpenTap."+name)!;
             var step=(TestStep)Activator.CreateInstance(type)!;var property=type.GetProperty("Instrument")!;

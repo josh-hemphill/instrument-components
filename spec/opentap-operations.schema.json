@@ -246,7 +246,7 @@
             "amplitude",
             "calibratedWaveform",
             "spectrumTrace",
-            "spectrumCapture"
+            "spectrumCapture", "spectrumTimeTrace"
           ]
         },
         "operationId": {
@@ -292,7 +292,7 @@
             "typedAmplitude",
             "typedWaveform",
             "typedSpectrum",
-            "typedSpectrumCapture"
+            "typedSpectrumCapture", "typedSpectrumTimeTrace"
           ]
         },
         "name": {

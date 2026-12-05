@@ -143,8 +143,11 @@ def check(index,parent=None,complete=False):
         for row in guidance['guidanceClauses']:
             assert row['disposition'] and (ROOT/row['source']).is_file() and (ROOT/row['test']).is_file()
         assert digest(ROOT/guidance['oracle'])==guidance['oracleSha256']
-        plugin_oracle={row['stepTypeName']:row for row in read(ROOT/guidance['oracle'])['cases']}
-        assert len(plugin_oracle)==len(guidance['openTapSteps'])
+        assert digest(ROOT/guidance['procedureOracle'])==guidance['procedureOracleSha256']
+        plugin_rows=read(ROOT/guidance['oracle'])['cases']+read(ROOT/guidance['procedureOracle'])['cases']
+        plugin_oracle={row['stepTypeName']:row for row in plugin_rows}
+        assert len(plugin_oracle)==len(plugin_rows)==len(guidance['openTapSteps'])
+        assert guidance['currentStepCount']==len(current_steps) and guidance['currentSdkOperationCount']==len(operations)
         for row in guidance['openTapSteps']:
             step=current_steps[row['id']]
             assert step['stepTypeName']==row['stepTypeName'] and step['invoke']['operationId']==row['targetOperation']
@@ -201,6 +204,7 @@ def check(index,parent=None,complete=False):
             assert cell['status']=='PASS' and cell['kind']=='opentap-exact-and-loaded'
             assert required_plugin_cases<=set(cell['caseIds']),'Missing executed direct/loaded sync/native plugin case'
             assert cell['pluginOracle']==guidance['oracle'] and cell['pluginOracleSha256']==guidance['oracleSha256']
+            assert cell['procedureOracle']==guidance['procedureOracle'] and cell['procedureOracleSha256']==guidance['procedureOracleSha256']
             for file,expected in cell['sourceFileSha256'].items():assert qualified_source_matches(file,expected),'Tested plugin source drift: '+file
     for cell in cells.values():
         for phase in cell.get('phaseLogs',[]):assert digest(ROOT/phase['log'])==phase['logSha256'],'Composition phase log drift'

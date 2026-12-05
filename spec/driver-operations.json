@@ -85,6 +85,16 @@
     "spectrum_amplitude_unit": {
       "Dbm": "Dbm",
       "Dbv": "Dbv"
+    },
+    "auto_zero_mode": {
+      "Off": "Off",
+      "On": "On",
+      "Once": "Once"
+    },
+    "horizontal_view": {
+      "Main": "Main",
+      "Window": "Window",
+      "Zone": "Zone"
     }
   },
   "operations": [
@@ -1400,7 +1410,7 @@
         {
           "name": "hz",
           "type": "number",
-          "constraint": "positive"
+          "constraint": "nonnegative"
         }
       ],
       "result": "unit",
@@ -3124,6 +3134,385 @@
       "source": {
         "path": "spec/counter-spectrum-gaps.md",
         "symbol": "SpectrumAnalyzerFetchSpectrum",
+        "line": 1
+      }
+    },
+    {
+      "id": "CounterSetRelativeTriggerLevel",
+      "kind": "Counter",
+      "method": "set_relative_trigger_level",
+      "parameters": [
+        {
+          "name": "event",
+          "type": "count",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "percent",
+          "type": "number",
+          "constraint": "percent"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_relative_trigger_level",
+        "line": 1
+      }
+    },
+    {
+      "id": "SwitchOpenAllAnalogBuses",
+      "kind": "Switch",
+      "method": "open_all_analog_buses",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "open_all_analog_buses",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmSetAutoZero",
+      "kind": "Dmm",
+      "method": "set_auto_zero",
+      "parameters": [
+        {
+          "name": "mode",
+          "type": "auto_zero_mode",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_auto_zero",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmReadAutoZero",
+      "kind": "Dmm",
+      "method": "read_auto_zero",
+      "parameters": [],
+      "result": "boolean",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "read_auto_zero",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmSetDisplayEnabled",
+      "kind": "Dmm",
+      "method": "set_display_enabled",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_display_enabled",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmReadDisplayEnabled",
+      "kind": "Dmm",
+      "method": "read_display_enabled",
+      "parameters": [],
+      "result": "boolean",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "read_display_enabled",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmSetMathEnabled",
+      "kind": "Dmm",
+      "method": "set_math_enabled",
+      "parameters": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_math_enabled",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmReadMathEnabled",
+      "kind": "Dmm",
+      "method": "read_math_enabled",
+      "parameters": [],
+      "result": "boolean",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "read_math_enabled",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmBeginVoltageDcPolling",
+      "kind": "Dmm",
+      "method": "begin_voltage_dc_polling",
+      "parameters": [
+        {
+          "name": "exclusive_control",
+          "type": "boolean",
+          "constraint": "none"
+        },
+        {
+          "name": "zero_trigger_delay",
+          "type": "boolean",
+          "constraint": "none"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "begin_voltage_dc_polling",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmPollVoltageDc",
+      "kind": "Dmm",
+      "method": "poll_voltage_dc",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Volt",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "poll_voltage_dc",
+        "line": 1
+      }
+    },
+    {
+      "id": "DmmEndVoltageDcPolling",
+      "kind": "Dmm",
+      "method": "end_voltage_dc_polling",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "end_voltage_dc_polling",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeSetHorizontalView",
+      "kind": "Oscilloscope",
+      "method": "set_horizontal_view",
+      "parameters": [
+        {
+          "name": "view",
+          "type": "horizontal_view",
+          "constraint": "enum"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_horizontal_view",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeSetDelayedTimebaseScale",
+      "kind": "Oscilloscope",
+      "method": "set_delayed_timebase_scale",
+      "parameters": [
+        {
+          "name": "seconds_per_div",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Second",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_delayed_timebase_scale",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeReadDelayedTimebaseScale",
+      "kind": "Oscilloscope",
+      "method": "read_delayed_timebase_scale",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Second",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "read_delayed_timebase_scale",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeSetHorizontalPosition",
+      "kind": "Oscilloscope",
+      "method": "set_horizontal_position",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "constraint": "finite"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Second",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_horizontal_position",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeReadHorizontalPosition",
+      "kind": "Oscilloscope",
+      "method": "read_horizontal_position",
+      "parameters": [],
+      "result": "quantity",
+      "unit": "Second",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "read_horizontal_position",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeSetProbeFactor",
+      "kind": "Oscilloscope",
+      "method": "set_probe_factor",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        },
+        {
+          "name": "factor",
+          "type": "count",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "set_probe_factor",
+        "line": 1
+      }
+    },
+    {
+      "id": "OscilloscopeReadProbeFactor",
+      "kind": "Oscilloscope",
+      "method": "read_probe_factor",
+      "parameters": [
+        {
+          "name": "channel",
+          "type": "channel",
+          "constraint": "positive_integer"
+        }
+      ],
+      "result": "count",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "read_probe_factor",
+        "line": 1
+      }
+    },
+    {
+      "id": "SpectrumAnalyzerWaitOpcWithTimeout",
+      "kind": "SpectrumAnalyzer",
+      "method": "wait_opc_with_timeout",
+      "parameters": [
+        {
+          "name": "seconds",
+          "type": "number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "wait_opc_with_timeout",
+        "line": 1
+      }
+    },
+    {
+      "id": "SpectrumAnalyzerReadSweepComplete",
+      "kind": "SpectrumAnalyzer",
+      "method": "read_sweep_complete",
+      "parameters": [
+        {
+          "name": "timeout_seconds",
+          "type": "optional_number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "boolean",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "read_sweep_complete",
+        "line": 1
+      }
+    },
+    {
+      "id": "SpectrumAnalyzerCaptureTimeTrace",
+      "kind": "SpectrumAnalyzer",
+      "method": "capture_time_trace",
+      "parameters": [
+        {
+          "name": "timeout_seconds",
+          "type": "optional_number",
+          "constraint": "positive"
+        }
+      ],
+      "result": "spectrum_time_trace",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "capture_time_trace",
+        "line": 1
+      }
+    },
+    {
+      "id": "SpectrumAnalyzerFetchCompletedTimeTrace",
+      "kind": "SpectrumAnalyzer",
+      "method": "fetch_completed_time_trace",
+      "parameters": [],
+      "result": "spectrum_time_trace",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/procedure-feedback.md",
+        "symbol": "fetch_completed_time_trace",
         "line": 1
       }
     }

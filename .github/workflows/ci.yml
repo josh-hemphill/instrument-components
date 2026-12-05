@@ -209,3 +209,25 @@ jobs:
             ${{ runner.temp }}/sibling-source/*.json
             ${{ runner.temp }}/sibling-source/*.log
             ${{ runner.temp }}/sibling-source/*-native/DriverProof*
+
+  procedure-mutation-controls:
+    name: Procedure behavioral negative controls
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: Swatinem/rust-cache@v2
+      - run: python tools/run-procedure-mutation-controls.py --repository . --plan validation/procedure-mutation-controls.json --output "${{ runner.temp }}/mutation-controls" --target "${{ runner.temp }}/mutation-target"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: procedure-mutation-controls
+          path: |
+            ${{ runner.temp }}/mutation-controls/*.json
+            ${{ runner.temp }}/mutation-controls/*.log
+            ${{ runner.temp }}/mutation-controls/*.patch

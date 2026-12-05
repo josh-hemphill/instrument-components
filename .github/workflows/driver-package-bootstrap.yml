@@ -56,11 +56,43 @@ jobs:
           subprocess.run(['instrument-driver','verify-package','--repository','.',
                           '--feeds',str(root/'driver-feeds'),'--output',str(root/'driver-proof'),
                           '--framework',os.environ['PROOF_FRAMEWORK']],check=True)
+      - name: Package-only real-factory OpenTAP direct and saved-plan adoption
+        shell: python
+        env:
+          PROOF_FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          import os, pathlib, subprocess, sys
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          if pathlib.Path('validation/opentap/selected-cases.json').is_file():
+              subprocess.run([sys.executable,str(root/'sdk-artifact/adoption-host/run.py'),
+                  '--sdk-artifact',str(root/'sdk-artifact'),'--feeds',str(root/'driver-feeds'),
+                  '--driver-proof',str(root/'driver-proof'),'--repository','.',
+                  '--output',str(root/'driver-proof/opentap-adoption'),
+                  '--framework',os.environ['PROOF_FRAMEWORK']],check=True)
+      - name: External driver behavioral negative controls
+        shell: python
+        run: |
+          import json, os, pathlib, subprocess, sys
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          if pathlib.Path('validation/mutation-controls.json').is_file():
+              feeds=json.loads((root/'driver-feeds/feeds.json').read_text())
+              subprocess.run([sys.executable,str(root/'sdk-artifact/adoption-host/mutation-controls.py'),
+                  '--repository','.','--plan','validation/mutation-controls.json',
+                  '--output',str(root/'driver-proof/mutation-controls'),
+                  '--target',str(root/'mutation-target')],env=dict(os.environ,CARGO_HOME=feeds['CARGO_HOME']),check=True)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: driver-proof-${{ matrix.os }}-${{ matrix.framework }}
           path: |
+            ${{ runner.temp }}/driver-proof/opentap-adoption/execution.json
+            ${{ runner.temp }}/driver-proof/opentap-adoption/execution.log
+            ${{ runner.temp }}/driver-proof/opentap-adoption/consumer/*.cs
+            ${{ runner.temp }}/driver-proof/opentap-adoption/consumer/*.json
+            ${{ runner.temp }}/driver-proof/opentap-adoption/consumer/*.csproj
+            ${{ runner.temp }}/driver-proof/mutation-controls/*.json
+            ${{ runner.temp }}/driver-proof/mutation-controls/*.log
+            ${{ runner.temp }}/driver-proof/mutation-controls/*.patch
             ${{ runner.temp }}/driver-proof/*.json
             ${{ runner.temp }}/driver-proof/*.log
             ${{ runner.temp }}/driver-proof/packages/*

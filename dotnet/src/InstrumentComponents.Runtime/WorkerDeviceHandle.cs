@@ -78,7 +78,7 @@ internal sealed class WorkerJob
         {
             if (_stage == Stage.Done) return;
             if (_dispatched && failure is null && _stage != Stage.CanceledRunning && Operation is {} operation && DeviceHandle.ExplicitRecovery(operation)) Volatile.Write(ref _owner.State.Recovery,0);
-            if (_dispatched && (_stage == Stage.CanceledRunning || (failure is not null && AsyncControl.Uncertain(failure)))) Volatile.Write(ref _owner.State.Recovery, 1);
+            if (_dispatched && failure is not DriverException {Kind:DriverErrorKind.CancelledBeforeDispatch} && (_stage == Stage.CanceledRunning || (failure is not null && AsyncControl.Uncertain(failure)))) Volatile.Write(ref _owner.State.Recovery, 1);
             _stage = Stage.Done; _value = value; _failure = failure;
             Volatile.Write(ref _owner.State.Active, 0); Volatile.Write(ref _owner.State.Draining, 0);
             if (failure is null) _completion?.TrySetResult(value); else _completion?.TrySetException(failure);
@@ -222,7 +222,7 @@ public sealed class WorkerDeviceHandle : IAsyncDisposable, IDisposable, Drivers.
     }
     public async Task<Drivers.Catalog.CatalogReply> InvokeAsync(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken = default) {
         request.Validate(); return (Drivers.Catalog.CatalogReply)(await Async(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), b => {
-            var reply = DeviceHandle.Capability(b.Catalog).Invoke(request); reply = reply.OwnedCopy(); reply.Validate(request); return reply;
+            using var scope=InvocationCancellation.Enter(cancellationToken); var reply = DeviceHandle.Capability(b.Catalog).Invoke(request); reply = reply.OwnedCopy(); reply.Validate(request); return reply;
         }, cancellationToken).ConfigureAwait(false))!;
     }
     public Measurement MeasureVoltageDc(double? range = null)

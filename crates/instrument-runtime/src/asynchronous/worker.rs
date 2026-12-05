@@ -418,6 +418,13 @@ fn execute_job(
         *stage = Stage::Running;
     }
     state.common.active.store(true, Ordering::Release);
+    let cancellation_stage = job.stage.clone();
+    let _cancellation = instrument_api::cancellation::Scope::enter(Arc::new(move || {
+        matches!(
+            *cancellation_stage.lock().unwrap_or_else(|p| p.into_inner()),
+            Stage::AbandonedQueued | Stage::AbandonedRunning
+        )
+    }));
     let explicit_recovery_action = job.action.operation().is_some_and(crate::explicit_recovery);
     let mut dispatched = false;
     let result = (|| {
@@ -506,13 +513,18 @@ fn execute_job(
     {
         state.common.recovery.store(false, Ordering::Release);
     }
+    let before_dispatch = result
+        .as_ref()
+        .err()
+        .is_some_and(|e| e.kind == ErrorKind::CancelledBeforeDispatch);
     if dispatched
+        && !before_dispatch
         && (*stage == Stage::AbandonedRunning
             || result.as_ref().err().map(uncertain).unwrap_or(false))
     {
         state.common.recovery.store(true, Ordering::Release);
     }
-    if !job.reply.send(result) && dispatched {
+    if !job.reply.send(result) && dispatched && !before_dispatch {
         state.common.recovery.store(true, Ordering::Release);
     }
     *stage = Stage::Completed;

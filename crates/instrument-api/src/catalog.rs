@@ -63,6 +63,7 @@ pub enum ReplyKind {
     SpectrumTrace,
     Amplitude,
     SpectrumCapture,
+    SpectrumTimeTrace,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum Argument {
@@ -86,6 +87,7 @@ pub enum CatalogReply {
     SpectrumTrace(SpectrumTrace),
     Amplitude(AmplitudeReading),
     SpectrumCapture(SpectrumCapture),
+    SpectrumTimeTrace(SpectrumTimeTrace),
 }
 fn invalid(message: &str) -> DriverError {
     DriverError::new(ErrorKind::InvalidArgument, message)
@@ -174,6 +176,7 @@ impl CatalogReply {
             (Self::CalibratedWaveform(v), ReplyKind::CalibratedWaveform) => v.is_valid(),
             (Self::SpectrumTrace(v), ReplyKind::SpectrumTrace) => v.is_valid(),
             (Self::SpectrumCapture(v), ReplyKind::SpectrumCapture) => v.is_valid(),
+            (Self::SpectrumTimeTrace(v), ReplyKind::SpectrumTimeTrace) => v.is_valid(),
             (Self::Identity(i), ReplyKind::Identity) => {
                 !i.manufacturer.trim().is_empty() && !i.model.trim().is_empty()
             }
@@ -244,6 +247,13 @@ impl CatalogReply {
             Err(contract())
         }
     }
+    pub fn into_spectrum_time_trace(self) -> Result<SpectrumTimeTrace> {
+        if let Self::SpectrumTimeTrace(v) = self {
+            Ok(v)
+        } else {
+            Err(contract())
+        }
+    }
     pub fn into_spectrum_trace(self) -> Result<SpectrumTrace> {
         if let Self::SpectrumTrace(v) = self {
             Ok(v)
@@ -299,6 +309,8 @@ pub enum ParameterKind {
     PulseHoldMode,
     TriggerMode,
     SpectrumAmplitudeUnit,
+    AutoZeroMode,
+    HorizontalView,
 }
 #[derive(Debug, Clone)]
 pub struct ParameterSpec {

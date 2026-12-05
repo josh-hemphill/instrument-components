@@ -13,17 +13,18 @@ public sealed class ExtendedOperationOracleTests
     internal static JsonElement[] Cases()
     {
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(), "validation/neutral/extended-opentap-oracle.json")));
-        return document.RootElement.GetProperty("cases").EnumerateArray().Select(r => r.Clone()).ToArray();
+        using var procedure=JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(),"validation/neutral/procedure-opentap-oracle.json")));
+        return document.RootElement.GetProperty("cases").EnumerateArray().Concat(procedure.RootElement.GetProperty("cases").EnumerateArray()).Select(r=>r.Clone()).ToArray();
     }
     [Fact]
     public void IndependentCasesJoinEveryAddedStepAndEverySdkOperationIsCovered()
     {
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(), "spec/opentap-operations.json")));
-        var added = manifest.RootElement.GetProperty("operations").EnumerateArray().Where(o => o.GetProperty("id").GetString()!.StartsWith("extended_"));
+        var added = manifest.RootElement.GetProperty("operations").EnumerateArray().Where(o => o.GetProperty("id").GetString()!.StartsWith("extended_")||o.GetProperty("id").GetString()!.StartsWith("procedure_"));
         Assert.Equal(added.Select(o => o.GetProperty("stepTypeName").GetString()).Order(), Cases().Select(o => o.GetProperty("stepTypeName").GetString()).Order());
         var covered = OpenTapCatalog.StepTypes().SelectMany(GeneratedOperationCatalog.RequiredFor).ToHashSet();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Order(), covered.Order());
-        Assert.Equal(164, covered.Count);
+        Assert.Equal(186, covered.Count);
         using var coverage=JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(),"spec/opentap-guidance-coverage.json")));
         var rows=coverage.RootElement.GetProperty("operations").EnumerateArray().ToArray();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Select(o=>o.ToString()).Order(),rows.Select(r=>r.GetProperty("operation").GetString()).Order());
@@ -48,6 +49,7 @@ public sealed class ExtendedOperationOracleTests
         var property = type.GetProperty("Instrument")!;
         var resource = (DeviceInstrument)Activator.CreateInstance(property.PropertyType == typeof(DeviceInstrument) ? typeof(GenericDeviceInstrument) : property.PropertyType)!;
         resource.Name = type.Name; resource.VisaAddress = "opaque://extended"; resource.DriverId = "synthetic.extended";
+        if(row.TryGetProperty("resource",out var expectedResource))Assert.Equal(expectedResource.GetString(),resource.GetType().Name);
         property.SetValue(step, resource);
         foreach (var setting in row.GetProperty("properties").EnumerateObject())
         {
@@ -68,6 +70,7 @@ public sealed class ExtendedOperationOracleTests
                 plan = TestPlan.Load(path); step = (TestStep)Assert.Single(plan.ChildTestSteps);
                 var loaded = Assert.IsAssignableFrom<DeviceInstrument>(property.GetValue(step)); Assert.NotSame(resource, loaded); resource = loaded;
             }
+            if(row.TryGetProperty("resource",out var loadedResource))Assert.Equal(loadedResource.GetString(),resource.GetType().Name);
             foreach (var setting in row.GetProperty("properties").EnumerateObject())
             {
                 var member = type.GetProperty(setting.Name)!;
@@ -83,7 +86,7 @@ public sealed class ExtendedOperationOracleTests
             Assert.Equal(row.GetProperty("operation").GetString(), call.Operation.ToString());
             CompareArguments(row.GetProperty("arguments"), call);
             CheckResult(row.GetProperty("result"), listener.Values, call.Operation.ToString());
-            if(listener.Values.Count>0){var metadata=listener.Values.Single().Parameters.ToDictionary(p=>p.Name,p=>p.Value);using var observedArguments=JsonDocument.Parse(metadata["RequestedArguments"].ToString()!);Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(row.GetProperty("arguments").GetRawText()),System.Text.Json.Nodes.JsonNode.Parse(observedArguments.RootElement.GetRawText())),"Published requested arguments differ from actual dispatch");}
+            if(listener.Values.Count>0){var metadata=listener.Values.Single().Parameters.ToDictionary(p=>p.Name,p=>p.Value);using var observedArguments=JsonDocument.Parse(metadata["RequestedArguments"].ToString()!);CompareArguments(observedArguments.RootElement, call);}
             Assert.Equal(1, factory.Opens); Assert.Equal(1, factory.Closes); Assert.False(resource.IsConnected);
             Console.WriteLine($"PASS extended-opentap:{type.Name}:{(roundTrip ? "loaded" : "direct")}:{(native ? "native" : "sync")}");
         }
@@ -144,6 +147,9 @@ public sealed class ExtendedOperationOracleTests
             case "waveform":
                 Assert.Equal(TypedResults.WaveformTable, table.Name); Assert.Equal(new[] { 0.125, 0.25, 0.375 }, (double[])columns["TimeSeconds"]); Assert.Equal(new[] { 1.25, -2.5, 3.75 }, (double[])columns["VoltageVolts"]);
                 Assert.Equal(2u, metadata["RequestedChannel"]); Assert.Equal("Samples", metadata["Representation"]); Assert.Equal("Unreported", metadata["AcquisitionMode"]); Assert.Equal("Unreported", metadata["ProbeFactor"]); Assert.Equal("Unreported", metadata["ProviderAcquisitionId"]); break;
+            case "spectrum_time_trace":
+                Assert.Equal(TypedResults.SpectrumTimeTable,table.Name);Assert.Equal(Numbers(expected,"times"),(double[])columns["NominalTimeSeconds"]);Assert.Equal(Numbers(expected,"amplitudes"),(double[])columns["Amplitude"]);
+                Assert.False(columns.ContainsKey("NominalFrequencyHz"));Assert.Equal(expected.GetProperty("timeBasis").GetString(),metadata["TimeBasis"]);Assert.Equal(expected.GetProperty("carrier").GetDouble(),metadata["CarrierFrequencyHz"]);Assert.Equal(expected.GetProperty("reportedSweepTime").GetDouble(),metadata["ReportedSweepTimeSeconds"]);Assert.Equal(expected.GetProperty("binDuration").GetDouble(),metadata["BinDurationSeconds"]);Assert.Equal(expected.GetProperty("amplitudeUnit").GetString()=="Dbm"?"dBm":"dBV",metadata["AmplitudeUnit"]);Assert.Equal(OptionalMetadata(expected,"inputImpedance"),metadata["InputImpedanceOhms"]);Assert.Equal(OptionalMetadata(expected,"calibrationImpedance"),metadata["DbmCalibrationImpedanceOhms"]);Assert.Equal(expected.GetProperty("rbw").GetDouble(),metadata["ResolutionBandwidthHz"]);Assert.Equal(OptionalMetadata(expected,"vbw"),metadata["VideoBandwidthHz"]);Assert.Equal(expected.GetProperty("filterEnabled").ValueKind==JsonValueKind.Null?"Unreported":(object)expected.GetProperty("filterEnabled").GetBoolean(),metadata["VideoFilterEnabled"]);Assert.Equal(expected.GetProperty("reference").GetDouble(),metadata["ReferenceLevel"]);Assert.Equal(expected.GetProperty("dbPerDivision").GetDouble(),metadata["DbPerDivision"]);Assert.Equal(false,metadata["SampleAccurateTimingClaim"]);break;
             case "spectrum_capture":
                 Assert.Equal(TypedResults.SpectrumCaptureTable, table.Name);
                 Assert.Equal(new[]{100.0,200.0},(double[])columns["NominalFrequencyHz"]);
@@ -157,6 +163,10 @@ public sealed class ExtendedOperationOracleTests
             default: throw new InvalidOperationException("Unhandled expected result");
         }
     }
+    private static double[] Numbers(JsonElement value,string name)=>value.GetProperty(name).EnumerateArray().Select(v=>v.GetDouble()).ToArray();
+    private static double? OptionalNumber(JsonElement value,string name)=>value.GetProperty(name).ValueKind==JsonValueKind.Null?null:value.GetProperty(name).GetDouble();
+    private static object OptionalMetadata(JsonElement value,string name)=>OptionalNumber(value,name)is {} n?n:"Unreported";
+    private static SpectrumTimeTrace TimeTrace(JsonElement value)=>new(Numbers(value,"times"),Numbers(value,"amplitudes"),value.GetProperty("carrier").GetDouble(),Enum.Parse<SpectrumTimeBasis>(value.GetProperty("timeBasis").GetString()!),value.GetProperty("rbw").GetDouble(),OptionalNumber(value,"vbw"),value.GetProperty("filterEnabled").ValueKind==JsonValueKind.Null?null:value.GetProperty("filterEnabled").GetBoolean(),value.GetProperty("reference").GetDouble(),value.GetProperty("dbPerDivision").GetDouble(),Enum.Parse<SpectrumAmplitudeUnit>(value.GetProperty("amplitudeUnit").GetString()!),SpectrumRepresentation.PeakBins,value.GetProperty("binDuration").GetDouble(),OptionalNumber(value,"inputImpedance"),OptionalNumber(value,"calibrationImpedance"),value.GetProperty("reportedSweepTime").GetDouble());
     internal sealed class Tables : ResultListener
     {
         internal readonly List<ResultTable> Values = [];
@@ -181,6 +191,7 @@ public sealed class ExtendedOperationOracleTests
             "boolean" => new CatalogReply.State(expected.GetProperty("value").GetBoolean()),
             "amplitude" => new CatalogReply.Amplitude(new(expected.GetProperty("value").GetDouble(), Enum.Parse<AmplitudeUnit>(expected.GetProperty("unit").GetString()!))),
             "waveform" => new CatalogReply.Waveform(new([0.125, 0.25, 0.375], [1.25, -2.5, 3.75], WaveformRepresentation.Samples)),
+            "spectrum_time_trace" => new CatalogReply.TimeTrace(TimeTrace(expected)),
             "spectrum_capture" => new CatalogReply.Capture(new([100,200],[-42.75,-37.25],100,200,10,20,null,-10,5,InputImpedanceOhms:50,AmplitudeUnit:SpectrumAmplitudeUnit.Dbv,ReportedSweepTimeSeconds:1002)),
             "spectrum" => new CatalogReply.Spectrum(new([100, 200], [-42.75, -37.25], 100, 200, 10, 20, null, -10, 5, InputImpedanceOhms: 50, DbmCalibrationImpedanceOhms: 50)),
             _ => throw new InvalidOperationException("Independent reply is missing"),

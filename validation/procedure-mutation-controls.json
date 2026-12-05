@@ -1,0 +1,83 @@
+{
+  "controls": [
+    {
+      "id": "opaque-native-proof-default",
+      "file": "crates/instrument-api/src/asynchronous.rs",
+      "before": "fn provides_dispatch_progress(&self) -> bool {\n        false\n    }",
+      "after": "fn provides_dispatch_progress(&self) -> bool {\n        true\n    }",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "instrument-scpi",
+        "--features",
+        "async",
+        "--test",
+        "procedure_control",
+        "native_drop_proof::immediate_admission_drop_preserves_only_verified_procedural_execution",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "baselineWitnesses": [
+        "test native_drop_proof::immediate_admission_drop_preserves_only_verified_procedural_execution ... ok"
+      ],
+      "mutantWitnesses": [
+        "immediate_admission_drop_preserves_only_verified_procedural_execution",
+        "assertion `left == right` failed",
+        "left: false",
+        "right: true"
+      ]
+    },
+    {
+      "id": "board-inflight-release",
+      "file": "crates/instrument-scpi/src/coordination.rs",
+      "before": "if t.in_flight != 0 || t.released {",
+      "after": "if t.released {",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "instrument-scpi",
+        "--features",
+        "async",
+        "--test",
+        "coordination_native",
+        "detached_lease_release_defers_ownership_until_native_transfer_drains",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "baselineWitnesses": [
+        "test detached_lease_release_defers_ownership_until_native_transfer_drains ... ok"
+      ],
+      "mutantWitnesses": [
+        "assertion failed: c.snapshot(&key()).unwrap().active"
+      ]
+    },
+    {
+      "id": "commit-original-deadline",
+      "file": "crates/instrument-scpi/src/procedural.rs",
+      "before": "            self.engine.commit(&request);\n            if let Err(e) = check_budget(budget_start, budget)",
+      "after": "            self.engine.commit(&request);\n            let budget_start = Instant::now();\n            if let Err(e) = check_budget(budget_start, budget)",
+      "command": [
+        "cargo",
+        "test",
+        "-p",
+        "instrument-scpi",
+        "--test",
+        "procedure_control",
+        "deadline_includes_commit_and_interrupts_settle_without_wire_followup",
+        "--",
+        "--exact",
+        "--nocapture"
+      ],
+      "baselineWitnesses": [
+        "test deadline_includes_commit_and_interrupts_settle_without_wire_followup ... ok"
+      ],
+      "mutantWitnesses": [
+        "called `Result::unwrap_err()` on an `Ok` value: Unit"
+      ]
+    }
+  ]
+}

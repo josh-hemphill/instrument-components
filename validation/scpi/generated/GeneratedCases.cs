@@ -746,7 +746,7 @@ new ScriptStep("close", "", "", null),
 },
 new CatalogReply.Empty()),
 new CatalogCase("SCPI-INVALID-SpectrumAnalyzerSetSpan-hz", new CatalogRequest[] {
-new SpectrumAnalyzerSetSpanRequest(0.0),
+new SpectrumAnalyzerSetSpanRequest(-1.0),
 }, new ScriptStep[] {
 new ScriptStep("close", "", "", null),
 },
@@ -990,4 +990,11 @@ new ScriptStep("query", ":TEST:CLOSED? (@1,2)", "1,1", null),
 new ScriptStep("close", "", "", null),
 },
 null, DriverErrorKind.Parse),
+new CatalogCase("SCPI-SpectrumAnalyzerSetSpan-zero", new CatalogRequest[] {
+new SpectrumAnalyzerSetSpanRequest(0.0),
+}, new ScriptStep[] {
+new ScriptStep("write", ":TEST:SpectrumAnalyzerSetSpan 0", "", null),
+new ScriptStep("close", "", "", null),
+},
+new CatalogReply.Empty()),
 }; }

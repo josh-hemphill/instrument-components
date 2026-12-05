@@ -87,6 +87,7 @@ def emit_cases(data, module='generated_cases', namespace='GeneratedDrivers'):
             rust += ['expected: None, expected_error: Some(ErrorKind::'+case['expectedError']+') },'];cs += ['null, DriverErrorKind.'+case['expectedError']+'),'];continue
         expected=case['expected'];kind=expected['kind']
         fields={'unit':{'kind'},'quantity':{'kind','value','unit','status'},'boolean':{'kind','value'},'count':{'kind','value'},'samples':{'kind','values','unit','interval'},'trace':{'kind','values','unit','interval'},'identity':{'kind','manufacturer','model','serial','revision'},'amplitude':{'kind','value','amplitudeUnit'},'calibrated_waveform':{'kind','times','volts','representation','binDuration'},'spectrum_capture':{'kind','amplitudeUnit','reportedSweepTime','frequencies','amplitudes','start','stop','rbw','vbw','filterEnabled','reference','dbPerDivision','representation','binWidth','inputImpedance','calibrationImpedance'},'spectrum_trace':{'kind','frequencies','amplitudes','start','stop','rbw','vbw','filterEnabled','reference','dbPerDivision','representation','binWidth','inputImpedance','calibrationImpedance'}}
+        fields['spectrum_time_trace']={'kind','times','amplitudes','carrier','timeBasis','reportedSweepTime','rbw','vbw','filterEnabled','reference','dbPerDivision','binDuration','inputImpedance','calibrationImpedance','amplitudeUnit'}
         if kind not in fields or set(expected)-fields[kind]:raise ValueError('Invalid expected result fields')
         if kind=='unit':rv='CatalogReply::Unit';cv='new CatalogReply.Empty()'
         elif kind=='quantity':rv='CatalogReply::Quantity(Quantity { value: '+scalar(expected['value'])+', unit: Unit::'+expected['unit']+', status: MeasurementStatus::'+expected.get('status','Valid')+' })';cv='new CatalogReply.Numeric(new Quantity('+scalar(expected['value'])+', Unit.'+expected['unit']+', MeasurementStatus.'+expected.get('status','Valid')+'))'
@@ -104,6 +105,19 @@ def emit_cases(data, module='generated_cases', namespace='GeneratedDrivers'):
             u=expected['amplitudeUnit']
             if u not in catalogue()['enums']['amplitude_unit']:raise ValueError('Invalid amplitude unit')
             rv='CatalogReply::Amplitude(AmplitudeReading {value:'+scalar(expected['value'])+',unit:AmplitudeUnit::'+u+'})';cv='new CatalogReply.Amplitude(new('+scalar(expected['value'])+',AmplitudeUnit.'+u+'))'
+        elif kind=='spectrum_time_trace':
+            def arr(name):
+                values=expected[name]
+                if not isinstance(values,list) or not 2<=len(values)<=1000000:raise ValueError('Invalid time trace array')
+                return ', '.join(scalar(v) for v in values)
+            def opt(name):
+                v=expected.get(name);return ('None','null') if v is None else ('Some('+scalar(v)+')',scalar(v))
+            x=arr('times');y=arr('amplitudes');vb,cvb=opt('vbw');imp,cimp=opt('inputImpedance');cal,ccal=opt('calibrationImpedance')
+            unit=expected['amplitudeUnit']
+            if unit not in ['Dbm','Dbv'] or expected['timeBasis']!='NominalSweepPositions':raise ValueError('Invalid time trace provenance')
+            flag=expected.get('filterEnabled');rf='None' if flag is None else 'Some('+str(flag).lower()+')';cf='null' if flag is None else str(flag).lower()
+            rv='CatalogReply::SpectrumTimeTrace(SpectrumTimeTrace{nominal_time_s:vec!['+x+'],amplitudes:vec!['+y+'],carrier_hz:'+scalar(expected['carrier'])+',time_basis:SpectrumTimeBasis::NominalSweepPositions,amplitude_unit:SpectrumAmplitudeUnit::'+unit+',reported_sweep_time_seconds:'+scalar(expected['reportedSweepTime'])+',resolution_bandwidth_hz:'+scalar(expected['rbw'])+',video_bandwidth_hz:'+vb+',video_filter_enabled:'+rf+',reference_level:'+scalar(expected['reference'])+',db_per_division:'+scalar(expected['dbPerDivision'])+',representation:SpectrumRepresentation::PeakBins,bin_duration_s:'+scalar(expected['binDuration'])+',input_impedance_ohms:'+imp+',dbm_calibration_impedance_ohms:'+cal+'})'
+            cv='new CatalogReply.TimeTrace(new(new double[]{'+x+'},new double[]{'+y+'},'+scalar(expected['carrier'])+',SpectrumTimeBasis.NominalSweepPositions,'+scalar(expected['rbw'])+','+cvb+','+cf+','+scalar(expected['reference'])+','+scalar(expected['dbPerDivision'])+',SpectrumAmplitudeUnit.'+unit+',SpectrumRepresentation.PeakBins,'+scalar(expected['binDuration'])+','+cimp+','+ccal+','+scalar(expected['reportedSweepTime'])+'))'
         elif kind in ['calibrated_waveform','spectrum_trace','spectrum_capture']:
             def array(name):
                 values=expected[name]

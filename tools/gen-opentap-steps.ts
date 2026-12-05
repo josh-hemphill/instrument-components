@@ -226,11 +226,12 @@ function emitTypedStep(operation: Operation): string {
     case "typedCount": publish=`TypedResults.PublishCount(Results, ${JSON.stringify(id)}, value, instrument, request, execution.Context);`;break;
     case "typedAmplitude":publish=`TypedResults.PublishAmplitude(Results, ${JSON.stringify(id)}, value, instrument${id === "FunctionGeneratorProgramAmplitude" ? ", request.Value, request.MaximumError" : ", null, null"}, request, execution.Context);`;break;
     case "typedWaveform":publish="TypedResults.PublishWaveform(Results, value, request.Channel, instrument, request, execution.Context);";break;
+    case "typedSpectrumTimeTrace":publish="TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);";break;
     case "typedSpectrumCapture":publish="TypedResults.PublishSpectrumCapture(Results, value, instrument, request, execution.Context);";break;
     case "typedSpectrum":publish="TypedResults.PublishSpectrum(Results, value, instrument, request, execution.Context);";break;
     default:throw new Error("Unknown typed result mode");
   }
-  return emitClass(operation,`InstrumentBoundStep<${operation.instrumentType}>`, `        if (!TryGetInstrument(out var instrument))\n            return;\n\n        var request = new global::InstrumentComponents.Drivers.Catalog.${id}Request(${args});\n        var execution = instrument.ExecuteForResult(request);\n        var value = execution.Reply.${({quantity:"IntoQuantity",bool:"IntoBoolean",uint:"IntoCount",amplitude:"IntoAmplitude",calibratedWaveform:"IntoCalibratedWaveform",spectrumTrace:"IntoSpectrumTrace",spectrumCapture:"IntoSpectrumCapture"})[operation.invoke!.returns!]}();\n        ${publish}\n        UpgradeVerdict(${verdict});`);
+  return emitClass(operation,`InstrumentBoundStep<${operation.instrumentType}>`, `        if (!TryGetInstrument(out var instrument))\n            return;\n\n        var request = new global::InstrumentComponents.Drivers.Catalog.${id}Request(${args});\n        var execution = instrument.ExecuteForResult(request);\n        var value = execution.Reply.${({quantity:"IntoQuantity",bool:"IntoBoolean",uint:"IntoCount",amplitude:"IntoAmplitude",calibratedWaveform:"IntoCalibratedWaveform",spectrumTrace:"IntoSpectrumTrace",spectrumCapture:"IntoSpectrumCapture",spectrumTimeTrace:"IntoSpectrumTimeTrace"})[operation.invoke!.returns!]}();\n        ${publish}\n        UpgradeVerdict(${verdict});`);
 }
 
 function emitOperation(operation: Operation): string {
