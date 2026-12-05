@@ -10,9 +10,10 @@ public sealed class ProcedureControlTests {
         internal readonly ManualResetEventSlim Entered=new(),Release=new();
         internal readonly TaskCompletionSource NativeEntered=new(TaskCreationOptions.RunContinuationsAsynchronously),NativeRelease=new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly ConcurrentQueue<string> Events=[];
-        internal int CompletionDelay,StatusDelay,Settles,Admissions;internal bool Failed,Malformed;
+        internal int CompletionDelay,StatusDelay,Settles,Admissions,Completions;internal bool Failed,Malformed,HoldCompletion;
+        internal readonly ManualResetEventSlim CompletionEntered=new(),CompletionRelease=new();
         private sealed class Lease(Host host):ITransactionLease {
-            public void Complete(){if(host.CompletionDelay>0)Thread.Sleep(host.CompletionDelay);}
+            public void Complete(){host.Completions++;if(host.HoldCompletion){host.CompletionEntered.Set();if(!host.CompletionRelease.Wait(Bound))throw new TimeoutException("Bounded lease completion");}if(host.CompletionDelay>0)Thread.Sleep(host.CompletionDelay);}
             public void Fail()=>host.Failed=true;
             public void Settle(TimeSpan duration){host.Settles++;Thread.Sleep(duration);}
             public ValueTask SettleAsync(TimeSpan duration,CancellationToken ct=default){host.Settles++;return new(Task.Delay(duration,ct));}
@@ -24,7 +25,7 @@ public sealed class ProcedureControlTests {
         public async ValueTask<byte> ReadStatusByteAsync(TimeSpan remaining,CancellationToken ct=default){await Task.Delay(StatusDelay,ct);return 0;}
         public IMessageIo Open(DriverOpenContext context)=>this;
         public ValueTask<IAsyncMessageIo> OpenAsync(DriverOpenContext context,CancellationToken ct=default)=>ValueTask.FromResult<IAsyncMessageIo>(this);
-        public MessageCapabilities Capabilities=>new(256,EndOfMessage:true,RawMessages:true,BoundedQueries:true,ExclusiveSession:true,StatusByte:true);
+        public MessageCapabilities Capabilities=>new(256,EndOfMessage:true,RawMessages:true,BoundedQueries:true,ExclusiveSession:true,StatusByte:true,AddressedClear:true);
         public void Write(string message)=>Events.Enqueue(message);
         public string Query(string message){Events.Enqueue(message);Entered.Set();if(!Release.Wait(Bound))throw new TimeoutException("Test bounded transfer");return "1";}
         public ValueTask WriteAsync(string message,CancellationToken cancellationToken=default){Events.Enqueue(message);return ValueTask.CompletedTask;}
@@ -34,7 +35,7 @@ public sealed class ProcedureControlTests {
         public void Dispose(){Release.Set();NativeRelease.TrySetResult();}
     }
     private sealed class Engine(string plan,TimeSpan? budget):IMessageEngine {
-        internal bool Invalidated;
+        internal bool Invalidated,LocalRefused;
         internal readonly ManualResetEventSlim CallbackEntered=new(),CallbackRelease=new();
         private void Callback(){CallbackEntered.Set();if(!CallbackRelease.Wait(Bound))throw new TimeoutException("Bounded test decoder/predicate");}
         public void Begin(CatalogRequest request){if(plan=="begin")Callback();}
@@ -44,6 +45,7 @@ public sealed class ProcedureControlTests {
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)=>plan switch {
             "slow-guard"=>[new("guard?",_=>{Callback();throw new DriverException(DriverErrorKind.InvalidArgument,"Known live refusal after decoder");}),new("forbidden")],
             "begin"=>[],
+            "local-refusal"=>[new("forbidden",When:()=>{if(!LocalRefused){LocalRefused=true;throw new DriverException(DriverErrorKind.InvalidArgument,"Local refusal");}return false;})],
             "local-predicate"=>[new("forbidden",When:()=>{Callback();return false;})],
             "predicate"=>[new("forbidden",When:()=>{Callback();return true;})],
             "mutation"=>[new("forbidden")],
@@ -143,8 +145,8 @@ public sealed class ProcedureControlTests {
         Assert.Equal(DriverErrorKind.Timeout,error.Kind);Assert.True(host.Failed);Assert.True(engine.Invalidated);Assert.DoesNotContain("forbidden",host.Events);
     }
 
-    private sealed class LocalFactory(IAsyncScpiConnector native,Engine engine):IDriverFactory {
-        public DriverDescriptor Descriptor=>new("test.local",DriverContract.Major,[new ExactIdentityRule("scpi","Example","Local")],new HashSet<Operation>{Operation.CatalogSwitchOpenAll});
+    private sealed class LocalFactory(IAsyncScpiConnector native,IMessageEngine engine):IDriverFactory {
+        public DriverDescriptor Descriptor=>new("test.local",DriverContract.Major,[new ExactIdentityRule("scpi","Example","Local")],engine.Operations);
         public IReadOnlySet<ExecutionMode> ExecutionModes=>new HashSet<ExecutionMode>{ExecutionMode.NativeAsync};
         public IDeviceBackend Open(DriverOpenContext context)=>throw new NotSupportedException();
         public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken ct=default)=>new AsyncMessageDevice(engine,await native.OpenAsync(context,ct),context.Ownership);
@@ -162,6 +164,38 @@ public sealed class ProcedureControlTests {
             Assert.False(handle.RecoveryRequired);Assert.False(board.Snapshot(key).Active);Assert.Empty(host.Events);Assert.False(engine.Invalidated);
             Assert.IsType<CatalogReply.Empty>(await handle.InvokeAsync(new SwitchOpenAllRequest()));Assert.False(handle.RecoveryRequired);Assert.Empty(host.Events);
         }finally{engine.CallbackRelease.Set();try{await task.WaitAsync(Bound);}catch(DriverException){}await handle.CloseAsync();}
+    }
+
+    private sealed class RecoveryAdmissionEngine:IMessageEngine {
+        internal readonly ManualResetEventSlim Entered=new(),Release=new();
+        public IReadOnlySet<Operation> Operations=>new HashSet<Operation>{Operation.CatalogSwitchOpenAll,Operation.CatalogDeviceClear};
+        public void Begin(CatalogRequest request){if(request is DeviceClearRequest){Entered.Set();if(!Release.Wait(Bound))throw new TimeoutException("Bounded recovery admission");}}
+        public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)=>request is DeviceClearRequest?[new("",Action:MessageAction.DeviceClear)]:[];
+    }
+    [Fact]public async Task CancelUntouchedRecoveryAdmissionDoesNotInventClearProofOrPoisonHealthyHandle(){
+        using var host=new Host();var engine=new RecoveryAdmissionEngine();var board=new BusCoordinator();var key=new BusKey("recovery-control",0);board.RegisterBus(key);
+        var endpoint=new Endpoint("scpi","healthy");var connector=new CoordinatedAsyncConnector(host,board,[new(endpoint,key,new(1))]);
+        var registry=new DriverRegistry([new LocalFactory(connector,engine)]);var handle=await registry.OpenNativeAsync(new(endpoint,new()),new(DriverId:"test.local"));using var ct=new CancellationTokenSource();
+        var task=Task.Run(()=>handle.InvokeAsync(new DeviceClearRequest(),ct.Token));
+        try{
+            Assert.True(engine.Entered.Wait(Bound));Assert.True(board.Snapshot(key).Active);Assert.Empty(host.Events);
+            ct.Cancel();Assert.False(task.IsCompleted);engine.Release.Set();
+            Assert.Equal(DriverErrorKind.CancelledBeforeDispatch,(await Assert.ThrowsAsync<DriverException>(()=>task.WaitAsync(Bound))).Kind);
+            Assert.False(handle.RecoveryRequired);Assert.False(board.Snapshot(key).Active);Assert.Empty(host.Events);
+            Assert.IsType<CatalogReply.Empty>(await handle.InvokeAsync(new SwitchOpenAllRequest()));Assert.False(handle.RecoveryRequired);Assert.Empty(host.Events);
+        }finally{engine.Release.Set();try{await task.WaitAsync(Bound);}catch(DriverException){}await handle.CloseAsync();}
+    }
+
+    [Fact]public async Task CancelDuringLocalRefusalLeaseCompletionPreservesUntouchedEngineAndHandle(){
+        using var host=new Host{HoldCompletion=true};var engine=new Engine("local-refusal",null);var registry=new DriverRegistry([new LocalFactory(host,engine)]);
+        var handle=await registry.OpenNativeAsync(new(new Endpoint("scpi","local"),new()),new(DriverId:"test.local"));using var ct=new CancellationTokenSource();
+        var task=Task.Run(()=>handle.InvokeAsync(new SwitchOpenAllRequest(),ct.Token));
+        try{
+            Assert.True(host.CompletionEntered.Wait(Bound));ct.Cancel();Assert.False(task.IsCompleted);host.CompletionRelease.Set();
+            Assert.Equal(DriverErrorKind.CancelledBeforeDispatch,(await Assert.ThrowsAsync<DriverException>(()=>task.WaitAsync(Bound))).Kind);
+            Assert.False(handle.RecoveryRequired);Assert.False(engine.Invalidated);Assert.False(host.Failed);Assert.Empty(host.Events);Assert.Equal(1,host.Completions);
+            Assert.IsType<CatalogReply.Empty>(await handle.InvokeAsync(new SwitchOpenAllRequest()));Assert.False(handle.RecoveryRequired);Assert.Equal(2,host.Completions);Assert.Empty(host.Events);
+        }finally{host.CompletionRelease.Set();try{await task.WaitAsync(Bound);}catch(DriverException){}await handle.CloseAsync();}
     }
 
 }

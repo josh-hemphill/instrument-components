@@ -159,10 +159,12 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
         // Cancellation after admission is still a known zero-I/O outcome until the
         // first physical step, mutation callback, or commit. Complete that lease
         // exactly once so the board and the native handle retain the same state.
+        // An untouched recovery lease is disposed instead: Complete requires an
+        // actual addressed-clear proof and must never manufacture that proof.
         void CheckCancellation(){
             if(!cancellationToken.IsCancellationRequested&&!InvocationCancellation.Token.IsCancellationRequested)return;
             if(_healthy){
-                try{if(!completed)Complete();}catch{transaction?.Fail();engine.Invalidate();_healthy=false;throw;}
+                try{if(!completed&&!recovery)Complete();}catch{transaction?.Fail();engine.Invalidate();_healthy=false;throw;}
                 throw Policy.Error(DriverErrorKind.CancelledBeforeDispatch,"Cancelled before transaction dispatch");
             }
             InvocationCancellation.Check(true);cancellationToken.ThrowIfCancellationRequested();
@@ -174,7 +176,7 @@ public sealed class AsyncMessageDevice(IMessageEngine engine,IAsyncMessageIo io,
             Control();
             if(failure is not null){
                 if(!mutated&&failure is DriverException{Kind:DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation}){
-                    try{Complete();Control();}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;
+                    try{Complete();Control();}catch(DriverException e) when(_healthy&&e.Kind==DriverErrorKind.CancelledBeforeDispatch){throw;}catch{transaction?.Fail();engine.Invalidate();throw;}_healthy=true;
                 }
                 ExceptionDispatchInfo.Capture(failure).Throw();
             }
