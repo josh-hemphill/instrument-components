@@ -10,9 +10,21 @@ public sealed class ProcedureControlTests {
         internal readonly ManualResetEventSlim Entered=new(),Release=new();
         internal readonly TaskCompletionSource NativeEntered=new(TaskCreationOptions.RunContinuationsAsynchronously),NativeRelease=new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly ConcurrentQueue<string> Events=[];
+        internal int CompletionDelay,StatusDelay,Settles,Admissions;internal bool Failed;
+        private sealed class Lease(Host host):ITransactionLease {
+            public void Complete(){if(host.CompletionDelay>0)Thread.Sleep(host.CompletionDelay);}
+            public void Fail()=>host.Failed=true;
+            public void Settle(TimeSpan duration){host.Settles++;Thread.Sleep(duration);}
+            public ValueTask SettleAsync(TimeSpan duration,CancellationToken ct=default){host.Settles++;return new(Task.Delay(duration,ct));}
+            public void Dispose(){}
+        }
+        public ITransactionLease BeginTransaction(bool recovery=false){Admissions++;return new Lease(this);}
+        public ValueTask<ITransactionLease?> BeginTransactionAsync(bool recovery=false,CancellationToken ct=default){Admissions++;return ValueTask.FromResult<ITransactionLease?>(new Lease(this));}
+        public byte ReadStatusByte(TimeSpan remaining){Thread.Sleep(StatusDelay);return 0;}
+        public async ValueTask<byte> ReadStatusByteAsync(TimeSpan remaining,CancellationToken ct=default){await Task.Delay(StatusDelay,ct);return 0;}
         public IMessageIo Open(DriverOpenContext context)=>this;
         public ValueTask<IAsyncMessageIo> OpenAsync(DriverOpenContext context,CancellationToken ct=default)=>ValueTask.FromResult<IAsyncMessageIo>(this);
-        public MessageCapabilities Capabilities=>new(256,EndOfMessage:true,RawMessages:true,BoundedQueries:true,ExclusiveSession:true);
+        public MessageCapabilities Capabilities=>new(256,EndOfMessage:true,RawMessages:true,BoundedQueries:true,ExclusiveSession:true,StatusByte:true);
         public void Write(string message)=>Events.Enqueue(message);
         public string Query(string message){Events.Enqueue(message);Entered.Set();if(!Release.Wait(Bound))throw new TimeoutException("Test bounded transfer");return "1";}
         public ValueTask WriteAsync(string message,CancellationToken cancellationToken=default){Events.Enqueue(message);return ValueTask.CompletedTask;}
@@ -23,11 +35,12 @@ public sealed class ProcedureControlTests {
     private sealed class Engine(string plan,TimeSpan? budget):IMessageEngine {
         internal bool Invalidated;
         public IReadOnlySet<Operation> Operations=>new HashSet<Operation>{Operation.CatalogSwitchOpenAll};
-        public TimeSpan? OperationBudget(CatalogRequest request)=>budget;
+        public TimeSpan? OperationBudget(CatalogRequest request)=>plan=="invalid-budget"?throw new DriverException(DriverErrorKind.InvalidArgument,"Invalid policy before admission"):budget;
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)=>plan switch {
             "guard"=>[new("guard?",_=>throw new DriverException(DriverErrorKind.InvalidArgument,"Known live refusal")),new("forbidden")],
             "raw"=>[new("data?",MaxBytes:8,DecodeBytes:_=>null,EndOfMessage:true),new("forbidden")],
-            "commit"=>[new("act")],
+            "commit" or "lease"=>[new("act")],
+            "status"=>[new("",Action:MessageAction.PollStatus,Duration:TimeSpan.FromSeconds(5),ReadyMask:8,ErrorMask:1)],
             _=>[new("",Action:MessageAction.Settle,Duration:TimeSpan.FromSeconds(60)),new("forbidden")]
         };
         public void Commit(CatalogRequest request){if(plan=="commit")Thread.Sleep(30);}
@@ -47,6 +60,21 @@ public sealed class ProcedureControlTests {
         if(native){using var device=new AsyncMessageDevice(engine,host,ConnectionOwnership.Borrowed);error=await Assert.ThrowsAsync<DriverException>(()=>device.InvokeAsync(new SwitchOpenAllRequest()).AsTask());}
         else{using var device=new MessageDevice(engine,host,ConnectionOwnership.Borrowed);error=Assert.Throws<DriverException>(()=>device.Invoke(new SwitchOpenAllRequest()));}
         Assert.Equal(DriverErrorKind.Timeout,error.Kind);Assert.DoesNotContain("forbidden",host.Events);if(plan=="commit")Assert.True(engine.Invalidated);
+    }
+    [Theory][InlineData(false,false)][InlineData(true,false)][InlineData(false,true)][InlineData(true,true)]
+    public async Task DeadlineIsCheckedAfterLeaseCompletionAndBeforeStatusSettle(bool native,bool status){
+        using var host=new Host{CompletionDelay=status?0:50,StatusDelay=status?50:0};var engine=new Engine(status?"status":"lease",TimeSpan.FromMilliseconds(10));
+        DriverException error;
+        if(native){using var device=new AsyncMessageDevice(engine,host,ConnectionOwnership.Borrowed);error=await Assert.ThrowsAsync<DriverException>(()=>device.InvokeAsync(new SwitchOpenAllRequest()).AsTask());}
+        else{using var device=new MessageDevice(engine,host,ConnectionOwnership.Borrowed);error=Assert.Throws<DriverException>(()=>device.Invoke(new SwitchOpenAllRequest()));}
+        Assert.Equal(DriverErrorKind.Timeout,error.Kind);Assert.Equal(0,host.Settles);if(!status){Assert.True(host.Failed);Assert.True(engine.Invalidated);}
+    }
+    [Theory][InlineData(false)][InlineData(true)]
+    public async Task InvalidOperationBudgetRefusesBeforeTransactionAdmission(bool native){
+        using var host=new Host();var engine=new Engine("invalid-budget",null);DriverException error;
+        if(native){using var device=new AsyncMessageDevice(engine,host,ConnectionOwnership.Borrowed);error=await Assert.ThrowsAsync<DriverException>(()=>device.InvokeAsync(new SwitchOpenAllRequest()).AsTask());}
+        else{using var device=new MessageDevice(engine,host,ConnectionOwnership.Borrowed);error=Assert.Throws<DriverException>(()=>device.Invoke(new SwitchOpenAllRequest()));}
+        Assert.Equal(DriverErrorKind.InvalidArgument,error.Kind);Assert.Equal(0,host.Admissions);Assert.Empty(host.Events);Assert.False(engine.Invalidated);
     }
     [Fact]public async Task NativeRawRetainsActualTransferUntilDrainThenRejectsLateReply(){
         using var host=new Host();using var caller=new CancellationTokenSource();using var device=new AsyncMessageDevice(new Engine("raw",TimeSpan.FromMilliseconds(10)),host,ConnectionOwnership.Borrowed);

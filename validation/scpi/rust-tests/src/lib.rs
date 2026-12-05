@@ -39,7 +39,7 @@ fn selection() -> Selection {
 #[test]
 fn shared_sync_scpi_catalogue_values_traffic_errors_and_cleanup() {
     let cases = generated_cases::cases();
-    assert_eq!(cases.len(), 146);
+    assert_eq!(cases.len(), 147);
     for (profile, case) in fixture_examples() {
         assert!(!case.calls.is_empty(), "scenario must establish an outcome");
         let script = Script::new(case.script.clone());
