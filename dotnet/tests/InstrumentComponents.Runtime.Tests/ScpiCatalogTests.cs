@@ -29,7 +29,7 @@ public sealed class ScpiCatalogTests
     [Fact]
     public async Task AllTypedOperationsAgreeAcrossFourFrontends()
     {
-        Assert.Equal(146,GeneratedCases.Create().Count);
+        Assert.Equal(147,GeneratedCases.Create().Count);
         var groups=new[] { (GeneratedProfiles.Create().Single(),GeneratedCases.Create()),(GeneratedChoice.GeneratedProfiles.Create().Single(),GeneratedChoice.GeneratedCases.Create()) };
         foreach(var (profile,cases) in groups)
         for (var mode = 0; mode < 4; mode++)

@@ -75,11 +75,23 @@ pub trait Engine: Send {
             ..Default::default()
         }
     }
+    /// Some protocols require external resynchronization instead of host-directed recovery.
+    fn can_recover(&self) -> bool {
+        true
+    }
     fn is_recovery(&self, request: &CatalogRequest) -> bool {
         matches!(
             request,
             CatalogRequest::DeviceClear | CatalogRequest::AbortAndReset
         )
+    }
+    /// Budget starts after admission; an in-flight bounded transfer may overshoot.
+    fn operation_budget(&self, _request: &CatalogRequest) -> Result<Option<Duration>> {
+        Ok(None)
+    }
+    fn first_mutation(&mut self, _request: &CatalogRequest) {}
+    fn initial_reply(&self, _request: &CatalogRequest) -> CatalogReply {
+        CatalogReply::Unit
     }
     fn invalidate(&mut self) {}
     fn begin(&mut self, _request: &CatalogRequest) {}
@@ -269,6 +281,12 @@ fn available<E: Engine>(engine: &E, caps: MessageCapabilities) -> BTreeSet<Opera
         .into_iter()
         .filter(|op| match op {
             Operation::Catalog(c) => caps.supports(engine.requirements(*c)),
+            Operation::Reset => {
+                engine
+                    .operations()
+                    .contains(&Operation::Catalog(CatalogOperation::Reset))
+                    && caps.supports(engine.requirements(CatalogOperation::Reset))
+            }
             _ => true,
         })
         .collect()
@@ -346,13 +364,18 @@ impl<E: Engine> CatalogBackend for Device<E> {
                 ));
             }
             preflight(&steps, self.io.capabilities())?;
+            let budget = self.engine.operation_budget(&request)?;
+            instrument_api::cancellation::check(false)?;
             let mut transaction = self.io.begin_transaction(recovery)?;
             let context = transaction.as_ref().and_then(|t| t.context());
             let _scope = context.as_ref().map(|c| c.enter());
+            let budget_start = Instant::now();
             self.engine.begin(&request);
-            let mut reply = CatalogReply::Unit;
+            let mut reply = self.engine.initial_reply(&request);
             let mut mutated = false;
             for step in steps {
+                check_budget(budget_start, budget)?;
+                instrument_api::cancellation::check(!self.healthy)?;
                 let step = match step {
                     Step::When { condition, step } => {
                         if !decode_guard(
@@ -368,12 +391,16 @@ impl<E: Engine> CatalogBackend for Device<E> {
                     step => step,
                 };
                 if !matches!(&step, Step::Settle(_)) {
+                    instrument_api::cancellation::dispatching();
                     self.healthy = false;
                 }
                 if matches!(
                     &step,
                     Step::Write(_) | Step::MutatingQuery(..) | Step::DeviceClear
                 ) {
+                    if !mutated {
+                        self.engine.first_mutation(&request);
+                    }
                     mutated = true;
                 }
                 let decoded = match step {
@@ -389,6 +416,8 @@ impl<E: Engine> CatalogBackend for Device<E> {
                     }
                     Step::Query(message, check) | Step::MutatingQuery(message, check) => {
                         let body = self.io.query_bounded(&message, 256)?;
+                        check_budget(budget_start, budget)?;
+                        instrument_api::cancellation::check(true)?;
                         checked(&body, 256, false)?;
                         decode_guard(
                             self.engine.decode(check, &body),
@@ -409,6 +438,8 @@ impl<E: Engine> CatalogBackend for Device<E> {
                         } else {
                             self.io.query_bounded(&message, max_bytes)?
                         };
+                        check_budget(budget_start, budget)?;
+                        instrument_api::cancellation::check(true)?;
                         checked(&body, max_bytes, multiline)?;
                         decode_guard(
                             self.engine.decode(check, &body),
@@ -423,6 +454,8 @@ impl<E: Engine> CatalogBackend for Device<E> {
                         max_bytes,
                     } => {
                         let body = self.io.query_bytes(&message, max_bytes)?;
+                        check_budget(budget_start, budget)?;
+                        instrument_api::cancellation::check(true)?;
                         if body.is_empty() || body.len() > max_bytes {
                             return Err(error(ErrorKind::Parse, "raw message length invalid"));
                         }
@@ -435,7 +468,10 @@ impl<E: Engine> CatalogBackend for Device<E> {
                     }
                     Step::ReadStatus { check, timeout } => {
                         let start = Instant::now();
+                        let timeout = bounded_remaining(budget_start, budget, timeout)?;
                         let byte = self.io.read_status_byte(timeout)?;
+                        check_budget(budget_start, budget)?;
+                        instrument_api::cancellation::check(true)?;
                         if start.elapsed() >= timeout {
                             return Err(error(ErrorKind::Timeout, "late status reply"));
                         }
@@ -451,10 +487,22 @@ impl<E: Engine> CatalogBackend for Device<E> {
                         None
                     }
                     Step::Settle(duration) => {
-                        if let Some(lease) = transaction.as_mut() {
-                            lease.settle(duration)?;
-                        } else {
-                            std::thread::sleep(duration);
+                        let settling = Instant::now();
+                        while settling.elapsed() < duration {
+                            check_budget(budget_start, budget)?;
+                            instrument_api::cancellation::check(true)?;
+                            let left = bounded_remaining(
+                                budget_start,
+                                budget,
+                                duration
+                                    .saturating_sub(settling.elapsed())
+                                    .min(Duration::from_millis(2)),
+                            )?;
+                            if let Some(lease) = transaction.as_mut() {
+                                lease.settle(left)?;
+                            } else {
+                                cooperative_settle(left)?;
+                            }
                         }
                         None
                     }
@@ -471,7 +519,13 @@ impl<E: Engine> CatalogBackend for Device<E> {
                                     "status completion deadline exceeded",
                                 ));
                             }
-                            let remaining = timeout.saturating_sub(start.elapsed());
+                            check_budget(budget_start, budget)?;
+                            instrument_api::cancellation::check(true)?;
+                            let remaining = bounded_remaining(
+                                budget_start,
+                                budget,
+                                timeout.saturating_sub(start.elapsed()),
+                            )?;
                             if remaining.is_zero() {
                                 return Err(error(
                                     ErrorKind::Timeout,
@@ -479,6 +533,8 @@ impl<E: Engine> CatalogBackend for Device<E> {
                                 ));
                             }
                             let status = self.io.read_status_byte(remaining)?;
+                            check_budget(budget_start, budget)?;
+                            instrument_api::cancellation::check(true)?;
                             if start.elapsed() >= timeout {
                                 return Err(error(ErrorKind::Timeout, "late status reply"));
                             }
@@ -494,24 +550,45 @@ impl<E: Engine> CatalogBackend for Device<E> {
                             if let Some(lease) = transaction.as_mut() {
                                 lease.settle(Duration::from_millis(2))?;
                             } else {
-                                std::thread::sleep(Duration::from_millis(2));
+                                cooperative_settle(Duration::from_millis(2))?;
                             }
                         }
                         None
                     }
                 };
+                check_budget(budget_start, budget)?;
+                instrument_api::cancellation::check(!self.healthy)?;
                 if let Some(value) = decoded {
                     reply = value;
                 }
             }
+            check_budget(budget_start, budget)?;
+            instrument_api::cancellation::check(!self.healthy)?;
             reply.validate(&request)?;
+            check_budget(budget_start, budget)?;
+            instrument_api::cancellation::check(!self.healthy)?;
             self.healthy = false;
             self.engine.commit(&request);
+            if let Err(e) = check_budget(budget_start, budget)
+                .and_then(|_| instrument_api::cancellation::check(true))
+            {
+                self.engine.invalidate();
+                return Err(e);
+            }
             if let Some(lease) = transaction.as_mut() {
                 if let Err(e) = lease.complete() {
                     self.engine.invalidate();
                     return Err(e);
                 }
+            }
+            if let Err(e) = check_budget(budget_start, budget)
+                .and_then(|_| instrument_api::cancellation::check(true))
+            {
+                if let Some(lease) = transaction.as_mut() {
+                    lease.fail();
+                }
+                self.engine.invalidate();
+                return Err(e);
             }
             self.healthy = true;
             Ok(reply)
@@ -519,7 +596,19 @@ impl<E: Engine> CatalogBackend for Device<E> {
         result.map_err(|e| if self.healthy { e } else { dispatched(e) })
     }
 }
+impl<E: Engine> Reset for Device<E> {
+    fn reset(&mut self) -> Result<()> {
+        CatalogBackend::invoke(self, CatalogRequest::Reset)?.into_unit()
+    }
+}
 impl<E: Engine> DeviceBackend for Device<E> {
+    fn reset(&mut self) -> Option<&mut dyn Reset> {
+        if self.operations().contains(&Operation::Reset) {
+            Some(self)
+        } else {
+            None
+        }
+    }
     fn operations(&self) -> BTreeSet<Operation> {
         available(&self.engine, self.io.capabilities())
     }
@@ -527,6 +616,12 @@ impl<E: Engine> DeviceBackend for Device<E> {
         Some(self)
     }
     fn recover(&mut self) -> Result<()> {
+        if !self.engine.can_recover() {
+            return Err(error(
+                ErrorKind::SessionNeedsRecovery,
+                "external resynchronization and reopen required",
+            ));
+        }
         if self.closed {
             return Err(error(ErrorKind::SessionClosed, "resource closed"));
         }
@@ -627,13 +722,18 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                 ));
             }
             preflight(&steps, self.io.capabilities())?;
+            let budget = self.engine.operation_budget(&request)?;
+            instrument_api::cancellation::check(false)?;
             let mut transaction = self.io.begin_transaction(recovery).await?;
             let context = transaction.as_ref().and_then(|t| t.context());
             let result = crate::in_context(context, async {
+                let budget_start = Instant::now();
                 self.engine.begin(&request);
-                let mut reply = CatalogReply::Unit;
+                let mut reply = self.engine.initial_reply(&request);
                 let mut mutated = false;
                 for step in steps {
+                    check_budget(budget_start, budget)?;
+                    instrument_api::cancellation::check(!self.healthy)?;
                     let step = match step {
                         Step::When { condition, step } => {
                             if !decode_guard(
@@ -650,12 +750,16 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                     };
                     // Set before await. Dropping a future cannot restore response confidence.
                     if !matches!(&step, Step::Settle(_)) {
+                        instrument_api::cancellation::dispatching();
                         self.healthy = false;
                     }
                     if matches!(
                         &step,
                         Step::Write(_) | Step::MutatingQuery(..) | Step::DeviceClear
                     ) {
+                        if !mutated {
+                            self.engine.first_mutation(&request);
+                        }
                         mutated = true;
                     }
                     let decoded = match step {
@@ -671,6 +775,8 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                         }
                         Step::Query(message, check) | Step::MutatingQuery(message, check) => {
                             let body = self.io.query_bounded(&message, 256).await?;
+                            check_budget(budget_start, budget)?;
+                            instrument_api::cancellation::check(true)?;
                             checked(&body, 256, false)?;
                             decode_guard(
                                 self.engine.decode(check, &body),
@@ -694,6 +800,8 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                             } else {
                                 self.io.query_bounded(&message, max_bytes).await?
                             };
+                            check_budget(budget_start, budget)?;
+                            instrument_api::cancellation::check(true)?;
                             checked(&body, max_bytes, multiline)?;
                             decode_guard(
                                 self.engine.decode(check, &body),
@@ -708,6 +816,8 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                             max_bytes,
                         } => {
                             let body = self.io.query_bytes(&message, max_bytes).await?;
+                            check_budget(budget_start, budget)?;
+                            instrument_api::cancellation::check(true)?;
                             if body.is_empty() || body.len() > max_bytes {
                                 return Err(error(ErrorKind::Parse, "raw message length invalid"));
                             }
@@ -720,7 +830,9 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                         }
                         Step::ReadStatus { check, timeout } => {
                             let start = Instant::now();
+                            let timeout = bounded_remaining(budget_start, budget, timeout)?;
                             let byte = self.io.read_status_byte(timeout).await?;
+                            check_budget(budget_start, budget)?;
                             if start.elapsed() >= timeout {
                                 return Err(error(ErrorKind::Timeout, "late status reply"));
                             }
@@ -736,10 +848,21 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                             None
                         }
                         Step::Settle(duration) => {
-                            if let Some(lease) = transaction.as_mut() {
-                                lease.settle_async(duration).await?;
-                            } else {
-                                crate::wait(duration).await;
+                            let settling = Instant::now();
+                            while settling.elapsed() < duration {
+                                check_budget(budget_start, budget)?;
+                                let left = bounded_remaining(
+                                    budget_start,
+                                    budget,
+                                    duration
+                                        .saturating_sub(settling.elapsed())
+                                        .min(Duration::from_millis(2)),
+                                )?;
+                                if let Some(lease) = transaction.as_mut() {
+                                    lease.settle_async(left).await?;
+                                } else {
+                                    crate::wait(left).await;
+                                }
                             }
                             None
                         }
@@ -756,7 +879,13 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                                         "status completion deadline exceeded",
                                     ));
                                 }
-                                let remaining = timeout.saturating_sub(start.elapsed());
+                                check_budget(budget_start, budget)?;
+                                instrument_api::cancellation::check(true)?;
+                                let remaining = bounded_remaining(
+                                    budget_start,
+                                    budget,
+                                    timeout.saturating_sub(start.elapsed()),
+                                )?;
                                 if remaining.is_zero() {
                                     return Err(error(
                                         ErrorKind::Timeout,
@@ -764,6 +893,7 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                                     ));
                                 }
                                 let status = self.io.read_status_byte(remaining).await?;
+                                check_budget(budget_start, budget)?;
                                 if start.elapsed() >= timeout {
                                     return Err(error(ErrorKind::Timeout, "late status reply"));
                                 }
@@ -785,18 +915,35 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
                             None
                         }
                     };
+                    check_budget(budget_start, budget)?;
+                    check_budget(budget_start, budget)?;
+                    instrument_api::cancellation::check(!self.healthy)?;
                     if let Some(value) = decoded {
                         reply = value;
                     }
                 }
+                check_budget(budget_start, budget)?;
+                instrument_api::cancellation::check(!self.healthy)?;
                 reply.validate(&request)?;
+                check_budget(budget_start, budget)?;
                 self.healthy = false;
                 self.engine.commit(&request);
+                if let Err(e) = check_budget(budget_start, budget) {
+                    self.engine.invalidate();
+                    return Err(e);
+                }
                 if let Some(lease) = transaction.as_mut() {
                     if let Err(e) = lease.complete() {
                         self.engine.invalidate();
                         return Err(e);
                     }
+                }
+                if let Err(e) = check_budget(budget_start, budget) {
+                    if let Some(lease) = transaction.as_mut() {
+                        lease.fail();
+                    }
+                    self.engine.invalidate();
+                    return Err(e);
                 }
                 self.healthy = true;
                 Ok(reply)
@@ -807,7 +954,24 @@ impl<E: Engine> AsyncCatalogBackend for AsyncDevice<E> {
     }
 }
 #[cfg(feature = "async")]
+impl<E: Engine> AsyncReset for AsyncDevice<E> {
+    fn reset(&mut self) -> DriverFuture<'_, ()> {
+        Box::pin(async move {
+            AsyncCatalogBackend::invoke_async(self, CatalogRequest::Reset)
+                .await?
+                .into_unit()
+        })
+    }
+}
+#[cfg(feature = "async")]
 impl<E: Engine> AsyncDeviceBackend for AsyncDevice<E> {
+    fn reset(&mut self) -> Option<&mut dyn AsyncReset> {
+        if self.operations().contains(&Operation::Reset) {
+            Some(self)
+        } else {
+            None
+        }
+    }
     fn operations(&self) -> BTreeSet<Operation> {
         available(&self.engine, self.io.capabilities())
     }
@@ -816,6 +980,12 @@ impl<E: Engine> AsyncDeviceBackend for AsyncDevice<E> {
     }
     fn recover(&mut self) -> DriverFuture<'_, ()> {
         Box::pin(async move {
+            if !self.engine.can_recover() {
+                return Err(error(
+                    ErrorKind::SessionNeedsRecovery,
+                    "external resynchronization and reopen required",
+                ));
+            }
             if self.closed {
                 return Err(error(ErrorKind::SessionClosed, "resource closed"));
             }
@@ -849,4 +1019,36 @@ fn ascii_eoi(mut body: Vec<u8>, max: usize) -> Result<String> {
         return Err(error(ErrorKind::Parse, "invalid bounded EOI text"));
     }
     String::from_utf8(body).map_err(|_| error(ErrorKind::Parse, "non-ASCII EOI text"))
+}
+
+fn check_budget(start: Instant, budget: Option<Duration>) -> Result<()> {
+    if budget.is_some_and(|b| start.elapsed() >= b) {
+        Err(error(
+            ErrorKind::Timeout,
+            "operation deadline exceeded; bounded transfer drained",
+        ))
+    } else {
+        Ok(())
+    }
+}
+fn bounded_remaining(
+    start: Instant,
+    budget: Option<Duration>,
+    limit: Duration,
+) -> Result<Duration> {
+    check_budget(start, budget)?;
+    Ok(budget
+        .map(|b| limit.min(b.saturating_sub(start.elapsed())))
+        .unwrap_or(limit))
+}
+fn cooperative_settle(duration: Duration) -> Result<()> {
+    let start = Instant::now();
+    loop {
+        instrument_api::cancellation::check(true)?;
+        let left = duration.saturating_sub(start.elapsed());
+        if left.is_zero() {
+            return Ok(());
+        }
+        std::thread::sleep(left.min(Duration::from_millis(2)));
+    }
 }

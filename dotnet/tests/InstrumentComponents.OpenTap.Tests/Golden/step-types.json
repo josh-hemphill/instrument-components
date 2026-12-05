@@ -981,6 +981,62 @@
       }
     ]
   },
+  "CounterSetRelativeTriggerLevelStep": {
+    "fullName": "InstrumentComponents.OpenTap.CounterSetRelativeTriggerLevelStep",
+    "displayName": "Counter Set Relative Trigger Level",
+    "groups": [
+      "Instrument Components",
+      "Counter",
+      "Typed Operations"
+    ],
+    "description": "Execute CounterSetRelativeTriggerLevel. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.CounterInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Event",
+        "type": "System.UInt32",
+        "displayName": "Event",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Percent",
+        "type": "System.Double",
+        "displayName": "Percent",
+        "order": 3,
+        "group": [],
+        "defaultValue": "50"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Counter Set Relative Trigger Level"
+      }
+    ]
+  },
   "CounterSetTimeIntervalStopDelayStep": {
     "fullName": "InstrumentComponents.OpenTap.CounterSetTimeIntervalStopDelayStep",
     "displayName": "Set Time Interval Stop Delay",
@@ -1778,6 +1834,62 @@
       }
     ]
   },
+  "DmmBeginVoltageDcPollingStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmBeginVoltageDcPollingStep",
+    "displayName": "Dmm Begin Voltage Dc Polling",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmBeginVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "ExclusiveControl",
+        "type": "System.Boolean",
+        "displayName": "ExclusiveControl",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "ZeroTriggerDelay",
+        "type": "System.Boolean",
+        "displayName": "ZeroTriggerDelay",
+        "order": 3,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Begin Voltage Dc Polling"
+      }
+    ]
+  },
   "DmmConfigureCurrentAcStep": {
     "fullName": "InstrumentComponents.OpenTap.DmmConfigureCurrentAcStep",
     "displayName": "Configure AC Current",
@@ -2223,6 +2335,46 @@
           "Common"
         ],
         "defaultValue": "Configure DC Voltage"
+      }
+    ]
+  },
+  "DmmEndVoltageDcPollingStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmEndVoltageDcPollingStep",
+    "displayName": "Dmm End Voltage Dc Polling",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmEndVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm End Voltage Dc Polling"
       }
     ]
   },
@@ -2928,6 +3080,46 @@
       }
     ]
   },
+  "DmmPollVoltageDcStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmPollVoltageDcStep",
+    "displayName": "Dmm Poll Voltage Dc",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmPollVoltageDc. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Poll Voltage Dc"
+      }
+    ]
+  },
   "DmmReadAcBandwidthStep": {
     "fullName": "InstrumentComponents.OpenTap.DmmReadAcBandwidthStep",
     "displayName": "Dmm Read Ac Bandwidth",
@@ -2965,6 +3157,126 @@
           "Common"
         ],
         "defaultValue": "Dmm Read Ac Bandwidth"
+      }
+    ]
+  },
+  "DmmReadAutoZeroStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmReadAutoZeroStep",
+    "displayName": "Dmm Read Auto Zero",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmReadAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Read Auto Zero"
+      }
+    ]
+  },
+  "DmmReadDisplayEnabledStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmReadDisplayEnabledStep",
+    "displayName": "Dmm Read Display Enabled",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmReadDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Read Display Enabled"
+      }
+    ]
+  },
+  "DmmReadMathEnabledStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmReadMathEnabledStep",
+    "displayName": "Dmm Read Math Enabled",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmReadMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Read Math Enabled"
       }
     ]
   },
@@ -3101,6 +3413,150 @@
           "Common"
         ],
         "defaultValue": "Read"
+      }
+    ]
+  },
+  "DmmSetAutoZeroStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmSetAutoZeroStep",
+    "displayName": "Dmm Set Auto Zero",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmSetAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Mode",
+        "type": "InstrumentComponents.Drivers.Catalog.AutoZeroMode",
+        "displayName": "Mode",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Off"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Set Auto Zero"
+      }
+    ]
+  },
+  "DmmSetDisplayEnabledStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmSetDisplayEnabledStep",
+    "displayName": "Dmm Set Display Enabled",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmSetDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "SettingEnabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Set Display Enabled"
+      }
+    ]
+  },
+  "DmmSetMathEnabledStep": {
+    "fullName": "InstrumentComponents.OpenTap.DmmSetMathEnabledStep",
+    "displayName": "Dmm Set Math Enabled",
+    "groups": [
+      "Instrument Components",
+      "Dmm",
+      "Typed Operations"
+    ],
+    "description": "Execute DmmSetMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.DmmInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "SettingEnabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 2,
+        "group": [],
+        "defaultValue": false
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Dmm Set Math Enabled"
       }
     ]
   },
@@ -4534,6 +4990,134 @@
       }
     ]
   },
+  "OscilloscopeReadDelayedTimebaseScaleStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeReadDelayedTimebaseScaleStep",
+    "displayName": "Oscilloscope Read Delayed Timebase Scale",
+    "groups": [
+      "Instrument Components",
+      "Oscilloscope",
+      "Typed Operations"
+    ],
+    "description": "Execute OscilloscopeReadDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Read Delayed Timebase Scale"
+      }
+    ]
+  },
+  "OscilloscopeReadHorizontalPositionStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeReadHorizontalPositionStep",
+    "displayName": "Oscilloscope Read Horizontal Position",
+    "groups": [
+      "Instrument Components",
+      "Oscilloscope",
+      "Typed Operations"
+    ],
+    "description": "Execute OscilloscopeReadHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Read Horizontal Position"
+      }
+    ]
+  },
+  "OscilloscopeReadProbeFactorStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeReadProbeFactorStep",
+    "displayName": "Oscilloscope Read Probe Factor",
+    "groups": [
+      "Instrument Components",
+      "Oscilloscope",
+      "Typed Operations"
+    ],
+    "description": "Execute OscilloscopeReadProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Read Probe Factor"
+      }
+    ]
+  },
   "OscilloscopeReadTimebaseScaleStep": {
     "fullName": "InstrumentComponents.OpenTap.OscilloscopeReadTimebaseScaleStep",
     "displayName": "Oscilloscope Read Timebase Scale",
@@ -4875,6 +5459,206 @@
           "Common"
         ],
         "defaultValue": "Oscilloscope Set Channel Position"
+      }
+    ]
+  },
+  "OscilloscopeSetDelayedTimebaseScaleStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetDelayedTimebaseScaleStep",
+    "displayName": "Oscilloscope Set Delayed Timebase Scale",
+    "groups": [
+      "Instrument Components",
+      "Oscilloscope",
+      "Typed Operations"
+    ],
+    "description": "Execute OscilloscopeSetDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "SecondsPerDiv",
+        "type": "System.Double",
+        "displayName": "SecondsPerDiv",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Delayed Timebase Scale"
+      }
+    ]
+  },
+  "OscilloscopeSetHorizontalPositionStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetHorizontalPositionStep",
+    "displayName": "Oscilloscope Set Horizontal Position",
+    "groups": [
+      "Instrument Components",
+      "Oscilloscope",
+      "Typed Operations"
+    ],
+    "description": "Execute OscilloscopeSetHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Seconds",
+        "type": "System.Double",
+        "displayName": "Seconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Horizontal Position"
+      }
+    ]
+  },
+  "OscilloscopeSetHorizontalViewStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetHorizontalViewStep",
+    "displayName": "Oscilloscope Set Horizontal View",
+    "groups": [
+      "Instrument Components",
+      "Oscilloscope",
+      "Typed Operations"
+    ],
+    "description": "Execute OscilloscopeSetHorizontalView. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "View",
+        "type": "InstrumentComponents.Drivers.Catalog.HorizontalView",
+        "displayName": "View",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Main"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Horizontal View"
+      }
+    ]
+  },
+  "OscilloscopeSetProbeFactorStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeSetProbeFactorStep",
+    "displayName": "Oscilloscope Set Probe Factor",
+    "groups": [
+      "Instrument Components",
+      "Oscilloscope",
+      "Typed Operations"
+    ],
+    "description": "Execute OscilloscopeSetProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Channel",
+        "type": "System.UInt32",
+        "displayName": "Channel",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Factor",
+        "type": "System.UInt32",
+        "displayName": "Factor",
+        "order": 3,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Set Probe Factor"
       }
     ]
   },
@@ -7026,6 +7810,54 @@
       }
     ]
   },
+  "SpectrumAnalyzerCaptureTimeTraceStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerCaptureTimeTraceStep",
+    "displayName": "Spectrum Analyzer Capture Time Trace",
+    "groups": [
+      "Instrument Components",
+      "SpectrumAnalyzer",
+      "Typed Operations"
+    ],
+    "description": "Execute SpectrumAnalyzerCaptureTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "TimeoutSeconds",
+        "type": "System.Double?",
+        "displayName": "TimeoutSeconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Capture Time Trace"
+      }
+    ]
+  },
   "SpectrumAnalyzerClearDisplayStep": {
     "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerClearDisplayStep",
     "displayName": "Spectrum Analyzer Clear Display",
@@ -7103,6 +7935,46 @@
           "Common"
         ],
         "defaultValue": "Spectrum Analyzer Clear Trace"
+      }
+    ]
+  },
+  "SpectrumAnalyzerFetchCompletedTimeTraceStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerFetchCompletedTimeTraceStep",
+    "displayName": "Spectrum Analyzer Fetch Completed Time Trace",
+    "groups": [
+      "Instrument Components",
+      "SpectrumAnalyzer",
+      "Typed Operations"
+    ],
+    "description": "Execute SpectrumAnalyzerFetchCompletedTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Fetch Completed Time Trace"
       }
     ]
   },
@@ -7350,6 +8222,54 @@
           "Common"
         ],
         "defaultValue": "Spectrum Analyzer MarkerY"
+      }
+    ]
+  },
+  "SpectrumAnalyzerReadSweepCompleteStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerReadSweepCompleteStep",
+    "displayName": "Spectrum Analyzer Read Sweep Complete",
+    "groups": [
+      "Instrument Components",
+      "SpectrumAnalyzer",
+      "Typed Operations"
+    ],
+    "description": "Execute SpectrumAnalyzerReadSweepComplete. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "TimeoutSeconds",
+        "type": "System.Double?",
+        "displayName": "TimeoutSeconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Read Sweep Complete"
       }
     ]
   },
@@ -8305,6 +9225,54 @@
       }
     ]
   },
+  "SpectrumAnalyzerWaitOpcWithTimeoutStep": {
+    "fullName": "InstrumentComponents.OpenTap.SpectrumAnalyzerWaitOpcWithTimeoutStep",
+    "displayName": "Spectrum Analyzer Wait Opc With Timeout",
+    "groups": [
+      "Instrument Components",
+      "SpectrumAnalyzer",
+      "Typed Operations"
+    ],
+    "description": "Execute SpectrumAnalyzerWaitOpcWithTimeout. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SpectrumAnalyzerInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Seconds",
+        "type": "System.Double",
+        "displayName": "Seconds",
+        "order": 2,
+        "group": [],
+        "defaultValue": "1"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Spectrum Analyzer Wait Opc With Timeout"
+      }
+    ]
+  },
   "SwitchChannelIsClosedStep": {
     "fullName": "InstrumentComponents.OpenTap.SwitchChannelIsClosedStep",
     "displayName": "Channel closed",
@@ -8635,6 +9603,46 @@
           "Common"
         ],
         "defaultValue": "Is Closed"
+      }
+    ]
+  },
+  "SwitchOpenAllAnalogBusesStep": {
+    "fullName": "InstrumentComponents.OpenTap.SwitchOpenAllAnalogBusesStep",
+    "displayName": "Switch Open All Analog Buses",
+    "groups": [
+      "Instrument Components",
+      "Switch",
+      "Typed Operations"
+    ],
+    "description": "Execute SwitchOpenAllAnalogBuses. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.SwitchInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Switch Open All Analog Buses"
       }
     ]
   },

@@ -122,6 +122,19 @@ public sealed class SwitchIsClosedStep : OptionalLimitStep<SwitchInstrument>
     }
 }
 
+[Display("Switch Open All Analog Buses", Groups: ["Instrument Components", "Switch", "Typed Operations"], Description: "Execute SwitchOpenAllAnalogBuses. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+public sealed class SwitchOpenAllAnalogBusesStep : InstrumentBoundStep<SwitchInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Matrix.OpenAllAnalogBuses();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Switch Open Channels", Groups: ["Instrument Components", "Switch", "Typed Operations"], Description: "Execute the selected driver operation SwitchOpenChannels. Availability and device limits depend on the commissioned factory and transport.")]
 public sealed class SwitchOpenChannelsStep : InstrumentBoundStep<SwitchInstrument>
 {

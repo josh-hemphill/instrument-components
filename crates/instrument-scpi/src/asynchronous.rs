@@ -141,6 +141,7 @@ impl AsyncScpiDevice {
             let mut preamble = None;
             let mut failures = Vec::new();
             for step in &prepared.steps {
+                instrument_api::cancellation::dispatching();
                 let result = if step.response == ResponseRole::Write {
                     self.io.write(&step.command).await
                 } else {

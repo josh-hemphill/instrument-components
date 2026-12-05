@@ -40,7 +40,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     private void EnterGate()
     {
         Interlocked.Increment(ref _waiting);
-        try { Monitor.Enter(_gate); }
+        try { while(!Monitor.TryEnter(_gate,2)) InvocationCancellation.Check(false); }
         finally { Interlocked.Decrement(ref _waiting); }
     }
 
@@ -50,6 +50,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         EnterGate();
         try
         {
+            InvocationCancellation.Check(false);
             CheckLifecycle();
             if (_needsRecovery && !ExplicitRecovery(operation)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Provider recovery required.");
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, operation.ToString());
@@ -70,6 +71,9 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         request.Validate(); return Run(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), b => {
             var reply = Capability(b.Catalog).Invoke(request); reply = reply.OwnedCopy(); reply.Validate(request); return reply;
         });
+    }
+    public Drivers.Catalog.CatalogReply Invoke(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken) {
+        using var scope=InvocationCancellation.Enter(cancellationToken);InvocationCancellation.Check(false);return Invoke(request);
     }
     public DmmView Dmm => new(this);
     public PowerSupplyView Psu => new(this);

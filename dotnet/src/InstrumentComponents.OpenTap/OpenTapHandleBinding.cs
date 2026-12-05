@@ -37,7 +37,7 @@ internal sealed class OpenTapHandleBinding : ICatalogExecutor
     { Operations = operations; DriverId = driverId; Mode = mode; _invoke = invoke; _close = close; _closing = closing; }
 
     internal static OpenTapHandleBinding From(DeviceHandle handle) => new(handle.Operations, handle.Evidence.DriverId,
-        "Synchronous", (request, _) => handle.Invoke(request), () => handle.Close(), () => handle.ClosingRequested) { SynchronousHandle = handle };
+        "Synchronous", (request, token) => handle.Invoke(request, token), () => handle.Close(), () => handle.ClosingRequested) { SynchronousHandle = handle };
 
     internal static OpenTapHandleBinding From(NativeDeviceHandle handle) => new(handle.Operations, handle.Evidence.DriverId,
         "NativeAsync", (request, token) => handle.InvokeAsync(request, token).GetAwaiter().GetResult(),
@@ -56,8 +56,7 @@ internal sealed class OpenTapHandleBinding : ICatalogExecutor
         Context.Value = context;
         try
         {
-            // Sync providers cannot observe this token once inside a blocking call.
-            // Native providers receive it at their real queue/transfer boundary.
+            // Sync calls observe cancellation cooperatively; native providers receive the token.
             var result = _invoke(request, token);
             token.ThrowIfCancellationRequested();
             return result;

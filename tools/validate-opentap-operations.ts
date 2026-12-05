@@ -33,8 +33,8 @@ const IMPLEMENTATIONS = new Set(["handwritten", "generated"]);
 const OPERATION_KINDS = new Set(["invoke", "composite", "utility"]);
 const PARAM_TYPES = new Set(["string", "int", "uint", "double", "bool", "nullableDouble", "enum", "channelSelection"]);
 const RESERVED_PARAMETER_NAMES = new Set(["Enabled", "Name", "Id", "Verdict", "Instrument"]);
-const RETURN_TYPES = new Set(["void", "double", "bool", "trace", "uint", "quantity", "amplitude", "calibratedWaveform", "spectrumTrace", "spectrumCapture"]);
-const PUBLISH_MODES = new Set(["none", "identity", "sample", "scalar", "sampleAndScalar", "multiScalar", "typedQuantity", "typedBoolean", "typedCount", "typedAmplitude", "typedWaveform", "typedSpectrum", "typedSpectrumCapture"]);
+const RETURN_TYPES = new Set(["void", "double", "bool", "trace", "uint", "quantity", "amplitude", "calibratedWaveform", "spectrumTrace", "spectrumCapture", "spectrumTimeTrace"]);
+const PUBLISH_MODES = new Set(["none", "identity", "sample", "scalar", "sampleAndScalar", "multiScalar", "typedQuantity", "typedBoolean", "typedCount", "typedAmplitude", "typedWaveform", "typedSpectrum", "typedSpectrumCapture", "typedSpectrumTimeTrace"]);
 const CAPABILITIES = new Set(["base", "extension"]);
 
 const OPERATION_KEYS = new Set([

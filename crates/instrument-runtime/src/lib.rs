@@ -460,7 +460,19 @@ impl DeviceHandle {
     }
     fn lock(&self) -> Result<MutexGuard<'_, Session>> {
         self.inner.waiting.fetch_add(1, Ordering::AcqRel);
-        let acquired = self.inner.session.lock();
+        let acquired = loop {
+            if let Err(e) = instrument_api::cancellation::check(false) {
+                self.inner.waiting.fetch_sub(1, Ordering::AcqRel);
+                return Err(e);
+            }
+            match self.inner.session.try_lock() {
+                Ok(guard) => break Ok(guard),
+                Err(std::sync::TryLockError::Poisoned(e)) => break Err(e),
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    std::thread::sleep(std::time::Duration::from_millis(2))
+                }
+            }
+        };
         self.inner.waiting.fetch_sub(1, Ordering::AcqRel);
         acquired.map_err(|_| {
             error(
@@ -750,4 +762,17 @@ pub(crate) fn explicit_recovery(operation: Operation) -> bool {
                 | instrument_api::catalog::CatalogOperation::AbortAndReset
         )
     )
+}
+
+impl DeviceHandle {
+    /// Cancellation is cooperative; a synchronous transfer retains ownership until it drains.
+    pub fn invoke_cancellable(
+        &self,
+        request: CatalogRequest,
+        cancellation: &instrument_api::cancellation::CancellationFlag,
+    ) -> Result<CatalogReply> {
+        let _scope = cancellation.enter();
+        instrument_api::cancellation::check(false)?;
+        CatalogExecutor::invoke(self, request)
+    }
 }

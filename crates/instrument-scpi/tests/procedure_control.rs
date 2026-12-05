@@ -1,0 +1,525 @@
+use instrument_api::{cancellation::CancellationFlag, catalog::*, *};
+use instrument_scpi::{
+    procedural::{Device, Engine, Step},
+    *,
+};
+use std::{
+    collections::BTreeSet,
+    sync::{Arc, Condvar, Mutex},
+    time::{Duration, Instant},
+};
+#[derive(Default)]
+struct Gate {
+    state: Mutex<(bool, bool, Option<std::task::Waker>)>,
+    changed: Condvar,
+}
+impl Gate {
+    fn wait(&self) {
+        let mut s = self.state.lock().unwrap();
+        s.0 = true;
+        self.changed.notify_all();
+        while !s.1 {
+            s = self
+                .changed
+                .wait_timeout(s, Duration::from_secs(5))
+                .unwrap()
+                .0;
+            assert!(s.1, "bounded test transfer timed out");
+        }
+    }
+    fn entered(&self) {
+        let mut s = self.state.lock().unwrap();
+        let start = Instant::now();
+        while !s.0 {
+            assert!(start.elapsed() < Duration::from_secs(5));
+            s = self
+                .changed
+                .wait_timeout(s, Duration::from_millis(10))
+                .unwrap()
+                .0;
+        }
+    }
+    fn release(&self) {
+        let mut s = self.state.lock().unwrap();
+        s.1 = true;
+        if let Some(w) = s.2.take() {
+            w.wake();
+        }
+        self.changed.notify_all();
+    }
+    #[cfg(feature = "async")]
+    async fn wait_async(&self) {
+        std::future::poll_fn(|cx| {
+            let mut s = self.state.lock().unwrap();
+            s.0 = true;
+            self.changed.notify_all();
+            if s.1 {
+                std::task::Poll::Ready(())
+            } else {
+                s.2 = Some(cx.waker().clone());
+                std::task::Poll::Pending
+            }
+        })
+        .await;
+    }
+}
+#[derive(Clone)]
+struct Host {
+    gate: Arc<Gate>,
+    events: Arc<Mutex<Vec<String>>>,
+}
+impl Host {
+    fn record(&self, m: &str) {
+        self.events.lock().unwrap().push(m.into());
+    }
+}
+impl MessageIo for Host {
+    fn capabilities(&self) -> MessageCapabilities {
+        MessageCapabilities {
+            max_body_bytes: 256,
+            raw_messages: true,
+            end_of_message: true,
+            ..Default::default()
+        }
+    }
+    fn write(&mut self, m: &str) -> Result<()> {
+        self.record(m);
+        Ok(())
+    }
+    fn query(&mut self, m: &str) -> Result<String> {
+        self.record(m);
+        self.gate.wait();
+        Ok("1".into())
+    }
+    fn query_bytes(&mut self, m: &str, _: usize) -> Result<Vec<u8>> {
+        self.record(m);
+        self.gate.wait();
+        Ok(vec![1])
+    }
+    fn close(&mut self) -> Result<()> {
+        Ok(())
+    }
+}
+#[cfg(feature = "async")]
+impl AsyncMessageIo for Host {
+    fn capabilities(&self) -> MessageCapabilities {
+        MessageIo::capabilities(self)
+    }
+    fn write<'a>(&'a mut self, m: &'a str) -> DriverFuture<'a, ()> {
+        Box::pin(async move {
+            self.record(m);
+            Ok(())
+        })
+    }
+    fn query<'a>(&'a mut self, m: &'a str) -> DriverFuture<'a, String> {
+        Box::pin(async move {
+            self.record(m);
+            self.gate.wait_async().await;
+            Ok("1".into())
+        })
+    }
+    fn query_bytes<'a>(&'a mut self, m: &'a str, _: usize) -> DriverFuture<'a, Vec<u8>> {
+        Box::pin(async move {
+            self.record(m);
+            self.gate.wait_async().await;
+            Ok(vec![1])
+        })
+    }
+    fn close(&mut self) -> Result<()> {
+        Ok(())
+    }
+}
+#[derive(Clone, Copy)]
+enum Plan {
+    Guard,
+    Raw,
+    Commit,
+    Settle,
+}
+struct Subject {
+    plan: Plan,
+    budget: Option<Duration>,
+    invalidated: Arc<Mutex<bool>>,
+}
+impl Engine for Subject {
+    type Check = ();
+    fn operations(&self) -> BTreeSet<Operation> {
+        [Operation::Catalog(CatalogOperation::SwitchOpenAll)].into()
+    }
+    fn operation_budget(&self, _: &CatalogRequest) -> Result<Option<Duration>> {
+        Ok(self.budget)
+    }
+    fn prepare(&self, _: &CatalogRequest) -> Result<Vec<Step<()>>> {
+        Ok(match self.plan {
+            Plan::Guard => vec![
+                Step::Query("guard?".into(), ()),
+                Step::Write("forbidden".into()),
+            ],
+            Plan::Raw => vec![
+                Step::Raw {
+                    message: "data?".into(),
+                    check: (),
+                    max_bytes: 8,
+                },
+                Step::Write("forbidden".into()),
+            ],
+            Plan::Commit => vec![Step::Write("act".into())],
+            Plan::Settle => vec![
+                Step::Settle(Duration::from_secs(60)),
+                Step::Write("forbidden".into()),
+            ],
+        })
+    }
+    fn decode(&self, _: (), _: &str) -> Result<Option<CatalogReply>> {
+        Err(DriverError::new(
+            ErrorKind::InvalidArgument,
+            "known guard refusal",
+        ))
+    }
+    fn decode_bytes(&self, _: (), _: &[u8]) -> Result<Option<CatalogReply>> {
+        Ok(None)
+    }
+    fn commit(&mut self, _: &CatalogRequest) {
+        if matches!(self.plan, Plan::Commit) {
+            std::thread::sleep(Duration::from_millis(30));
+        }
+    }
+    fn invalidate(&mut self) {
+        *self.invalidated.lock().unwrap() = true;
+    }
+}
+fn fixture(plan: Plan, budget: Option<Duration>) -> (Subject, Host) {
+    (
+        Subject {
+            plan,
+            budget,
+            invalidated: Arc::default(),
+        },
+        Host {
+            gate: Arc::default(),
+            events: Arc::default(),
+        },
+    )
+}
+#[test]
+fn cancelled_complete_guard_cannot_hide_cancellation_or_dispatch_followup() {
+    let (engine, host) = fixture(Plan::Guard, None);
+    let flag = CancellationFlag::default();
+    let thread = std::thread::spawn({
+        let (host, flag) = (host.clone(), flag.clone());
+        move || {
+            let _scope = flag.enter();
+            let mut d = Device::new(engine, Box::new(host), ConnectionOwnership::Borrowed);
+            let e = d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err();
+            assert_eq!(
+                d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err().kind,
+                ErrorKind::SessionNeedsRecovery
+            );
+            e
+        }
+    });
+    host.gate.entered();
+    flag.cancel();
+    assert!(!thread.is_finished());
+    host.gate.release();
+    assert_eq!(thread.join().unwrap().kind, ErrorKind::Cancelled);
+    assert_eq!(*host.events.lock().unwrap(), ["guard?"]);
+    // Scope is invocation-local and does not contaminate a later operation on this thread.
+    instrument_api::cancellation::check(false).unwrap();
+}
+#[test]
+fn deadline_includes_commit_and_interrupts_settle_without_wire_followup() {
+    for plan in [Plan::Commit, Plan::Settle] {
+        let (engine, host) = fixture(plan, Some(Duration::from_millis(5)));
+        let invalidated = engine.invalidated.clone();
+        let mut d = Device::new(
+            engine,
+            Box::new(host.clone()),
+            ConnectionOwnership::Borrowed,
+        );
+        let start = Instant::now();
+        assert_eq!(
+            d.invoke(CatalogRequest::SwitchOpenAll).unwrap_err().kind,
+            ErrorKind::Timeout
+        );
+        assert!(start.elapsed() < Duration::from_secs(1));
+        assert!(!host.events.lock().unwrap().iter().any(|m| m == "forbidden"));
+        if matches!(plan, Plan::Commit) {
+            assert!(*invalidated.lock().unwrap());
+        }
+    }
+}
+#[cfg(feature = "async")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn native_raw_drain_overrides_short_operation_budget_without_early_success() {
+    use instrument_scpi::procedural::AsyncDevice;
+    let (engine, host) = fixture(Plan::Raw, Some(Duration::from_millis(10)));
+    let task = tokio::spawn({
+        let host = host.clone();
+        async move {
+            let mut d = AsyncDevice::new(engine, Box::new(host), ConnectionOwnership::Borrowed);
+            let e = d
+                .invoke_async(CatalogRequest::SwitchOpenAll)
+                .await
+                .unwrap_err();
+            assert_eq!(
+                d.invoke_async(CatalogRequest::SwitchOpenAll)
+                    .await
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::SessionNeedsRecovery
+            );
+            e
+        }
+    });
+    host.gate.entered();
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    assert!(
+        !task.is_finished(),
+        "in-flight native message released early"
+    );
+    host.gate.release();
+    assert_eq!(task.await.unwrap().kind, ErrorKind::Timeout);
+    assert_eq!(*host.events.lock().unwrap(), ["data?"]);
+}
+
+#[cfg(feature = "async")]
+mod admission {
+    use super::*;
+    use instrument_runtime::*;
+    use instrument_scpi::coordination::*;
+    impl Connector for Host {
+        fn open(&self, _: &OpenContext<'_>) -> Result<Box<dyn MessageIo>> {
+            Ok(Box::new(self.clone()))
+        }
+    }
+    impl AsyncConnector for Host {
+        fn open<'a>(&'a self, _: &'a OpenContext<'_>) -> DriverFuture<'a, Box<dyn AsyncMessageIo>> {
+            Box::pin(async move { Ok(Box::new(self.clone()) as Box<dyn AsyncMessageIo>) })
+        }
+    }
+    struct Factory {
+        sync: Arc<dyn Connector>,
+        native: Arc<dyn AsyncConnector>,
+    }
+    fn subject() -> Subject {
+        Subject {
+            plan: Plan::Guard,
+            budget: None,
+            invalidated: Arc::default(),
+        }
+    }
+    impl DriverFactory for Factory {
+        fn descriptor(&self) -> DriverDescriptor {
+            DriverDescriptor {
+                id: "test.control".into(),
+                contract_major: CONTRACT_MAJOR,
+                rules: vec![MatchRule::ExactIdentity {
+                    scheme: "scpi".into(),
+                    manufacturer: "Example".into(),
+                    model: "Control".into(),
+                }],
+                operations: subject().operations(),
+            }
+        }
+        fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
+            [
+                ExecutionMode::Sync,
+                ExecutionMode::WorkerAsync,
+                ExecutionMode::NativeAsync,
+            ]
+            .into()
+        }
+        fn open(&self, c: &OpenContext<'_>) -> Result<Box<dyn DeviceBackend>> {
+            Ok(Box::new(Device::new(
+                subject(),
+                self.sync.open(c)?,
+                c.ownership,
+            )))
+        }
+        fn open_native<'a>(
+            &'a self,
+            c: &'a OpenContext<'_>,
+        ) -> DriverFuture<'a, Box<dyn AsyncDeviceBackend>> {
+            Box::pin(async move {
+                Ok(Box::new(instrument_scpi::procedural::AsyncDevice::new(
+                    subject(),
+                    self.native.open(c).await?,
+                    c.ownership,
+                )) as Box<dyn AsyncDeviceBackend>)
+            })
+        }
+    }
+    fn key() -> BusKey {
+        BusKey {
+            provider: "control-provider".into(),
+            board: 0,
+        }
+    }
+    fn candidate(name: &str) -> Candidate {
+        Candidate {
+            endpoint: Endpoint {
+                scheme: "scpi".into(),
+                address: name.into(),
+            },
+            identity: Identity::default(),
+        }
+    }
+    fn fixture() -> (DriverRegistry, BusCoordinator, Host) {
+        let (_, host) = super::fixture(Plan::Guard, None);
+        let board = BusCoordinator::default();
+        board.register_bus(key(), None).unwrap();
+        let bindings = [("alpha", 1), ("beta", 2)]
+            .map(|(name, primary)| BusBinding {
+                endpoint: candidate(name).endpoint,
+                bus: key(),
+                device: DeviceAddress {
+                    primary,
+                    secondary: None,
+                },
+            })
+            .to_vec();
+        let factory = Factory {
+            sync: Arc::new(
+                CoordinatedConnector::new(Arc::new(host.clone()), board.clone(), bindings.clone())
+                    .unwrap(),
+            ),
+            native: Arc::new(
+                CoordinatedAsyncConnector::new(Arc::new(host.clone()), board.clone(), bindings)
+                    .unwrap(),
+            ),
+        };
+        (
+            DriverRegistry::new(vec![Arc::new(factory) as Arc<dyn DriverFactory>]).unwrap(),
+            board,
+            host,
+        )
+    }
+    async fn queued(board: &BusCoordinator) {
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while board.snapshot(&key()).unwrap().pending != 1 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn dropped_native_queued_behind_board_does_not_poison_untouched_handle() {
+        let (registry, board, host) = fixture();
+        let select = Selection {
+            driver_id: Some("test.control".into()),
+            ..Default::default()
+        };
+        let a = registry
+            .open_native(
+                &candidate("alpha"),
+                &select,
+                &BTreeSet::new(),
+                ConnectionOwnership::Owned,
+            )
+            .await
+            .unwrap();
+        let b = registry
+            .open_native(
+                &candidate("beta"),
+                &select,
+                &BTreeSet::new(),
+                ConnectionOwnership::Owned,
+            )
+            .await
+            .unwrap();
+        let first = tokio::spawn({
+            let a = a.clone();
+            async move { a.invoke_async(CatalogRequest::SwitchOpenAll).await }
+        });
+        host.gate.entered();
+        let queued_call = tokio::spawn({
+            let b = b.clone();
+            async move { b.invoke_async(CatalogRequest::SwitchOpenAll).await }
+        });
+        queued(&board).await;
+        queued_call.abort();
+        assert!(queued_call.await.unwrap_err().is_cancelled());
+        assert!(!b.recovery_required());
+        assert_eq!(host.events.lock().unwrap().len(), 1);
+        assert!(board.snapshot(&key()).unwrap().active);
+        host.gate.release();
+        assert_eq!(
+            first.await.unwrap().unwrap_err().kind,
+            ErrorKind::InvalidArgument
+        );
+        assert_eq!(
+            b.invoke_async(CatalogRequest::SwitchOpenAll)
+                .await
+                .unwrap_err()
+                .kind,
+            ErrorKind::InvalidArgument
+        );
+        assert!(!b.recovery_required());
+        a.close(false).await.unwrap();
+        b.close(false).await.unwrap();
+    }
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn abandoned_worker_waiting_on_board_skips_io_and_recovery() {
+        let (registry, board, host) = fixture();
+        let select = Selection {
+            driver_id: Some("test.control".into()),
+            ..Default::default()
+        };
+        let a = registry
+            .open(
+                &candidate("alpha"),
+                &select,
+                &BTreeSet::new(),
+                ExecutionMode::Sync,
+                ConnectionOwnership::Owned,
+            )
+            .unwrap();
+        let b = registry
+            .open_worker(
+                &candidate("beta"),
+                &select,
+                &BTreeSet::new(),
+                ConnectionOwnership::Owned,
+            )
+            .await
+            .unwrap();
+        let first = std::thread::spawn(move || {
+            let result = a.invoke(CatalogRequest::SwitchOpenAll);
+            a.close(false).unwrap();
+            result
+        });
+        host.gate.entered();
+        let queued_call = tokio::spawn({
+            let b = b.clone();
+            async move { b.invoke_async(CatalogRequest::SwitchOpenAll).await }
+        });
+        queued(&board).await;
+        queued_call.abort();
+        assert!(queued_call.await.unwrap_err().is_cancelled());
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while board.snapshot(&key()).unwrap().pending != 0 || b.draining() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(!b.recovery_required());
+        assert_eq!(host.events.lock().unwrap().len(), 1);
+        host.gate.release();
+        assert_eq!(
+            first.join().unwrap().unwrap_err().kind,
+            ErrorKind::InvalidArgument
+        );
+        assert_eq!(
+            b.invoke_async(CatalogRequest::SwitchOpenAll)
+                .await
+                .unwrap_err()
+                .kind,
+            ErrorKind::InvalidArgument
+        );
+        assert!(!b.recovery_required());
+        b.close(false).await.unwrap();
+    }
+}

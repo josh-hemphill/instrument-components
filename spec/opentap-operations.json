@@ -7944,6 +7944,874 @@
       "requiredOperations": [
         "SpectrumAnalyzerFetchSpectrum"
       ]
+    },
+    {
+      "id": "procedure_counter_set_relative_trigger_level",
+      "stepTypeName": "CounterSetRelativeTriggerLevelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Set Relative Trigger Level",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Execute CounterSetRelativeTriggerLevel. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Event",
+          "displayName": "Event",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Percent",
+          "displayName": "Percent",
+          "type": "double",
+          "order": 3,
+          "default": 50
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterSetRelativeTriggerLevel",
+        "method": "SetRelativeTriggerLevel",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Event"
+          },
+          {
+            "parameter": "Percent"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "CounterSetRelativeTriggerLevel"
+      ]
+    },
+    {
+      "id": "procedure_switch_open_all_analog_buses",
+      "stepTypeName": "SwitchOpenAllAnalogBusesStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Switch",
+      "instrumentType": "SwitchInstrument",
+      "accessor": "Matrix",
+      "displayName": "Switch Open All Analog Buses",
+      "displayGroups": [
+        "Instrument Components",
+        "Switch",
+        "Typed Operations"
+      ],
+      "description": "Execute SwitchOpenAllAnalogBuses. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SwitchOpenAllAnalogBuses",
+        "method": "OpenAllAnalogBuses",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SwitchOpenAllAnalogBuses"
+      ]
+    },
+    {
+      "id": "procedure_dmm_set_auto_zero",
+      "stepTypeName": "DmmSetAutoZeroStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Set Auto Zero",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmSetAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Mode",
+          "displayName": "Mode",
+          "type": "enum",
+          "order": 2,
+          "enumType": "AutoZeroMode",
+          "default": "Off"
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmSetAutoZero",
+        "method": "SetAutoZero",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Mode"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmSetAutoZero"
+      ]
+    },
+    {
+      "id": "procedure_dmm_read_auto_zero",
+      "stepTypeName": "DmmReadAutoZeroStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Auto Zero",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmReadAutoZero. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadAutoZero",
+        "method": "ReadAutoZero",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "DmmReadAutoZero"
+      ]
+    },
+    {
+      "id": "procedure_dmm_set_display_enabled",
+      "stepTypeName": "DmmSetDisplayEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Set Display Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmSetDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "SettingEnabled",
+          "displayName": "Enabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmSetDisplayEnabled",
+        "method": "SetDisplayEnabled",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "SettingEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmSetDisplayEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_read_display_enabled",
+      "stepTypeName": "DmmReadDisplayEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Display Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmReadDisplayEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadDisplayEnabled",
+        "method": "ReadDisplayEnabled",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "DmmReadDisplayEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_set_math_enabled",
+      "stepTypeName": "DmmSetMathEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Set Math Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmSetMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "SettingEnabled",
+          "displayName": "Enabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmSetMathEnabled",
+        "method": "SetMathEnabled",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "SettingEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmSetMathEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_read_math_enabled",
+      "stepTypeName": "DmmReadMathEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Math Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmReadMathEnabled. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadMathEnabled",
+        "method": "ReadMathEnabled",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "DmmReadMathEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_begin_voltage_dc_polling",
+      "stepTypeName": "DmmBeginVoltageDcPollingStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Begin Voltage Dc Polling",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmBeginVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "ExclusiveControl",
+          "displayName": "ExclusiveControl",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        },
+        {
+          "name": "ZeroTriggerDelay",
+          "displayName": "ZeroTriggerDelay",
+          "type": "bool",
+          "order": 3,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmBeginVoltageDcPolling",
+        "method": "BeginVoltageDcPolling",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "ExclusiveControl"
+          },
+          {
+            "parameter": "ZeroTriggerDelay"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmBeginVoltageDcPolling"
+      ]
+    },
+    {
+      "id": "procedure_dmm_poll_voltage_dc",
+      "stepTypeName": "DmmPollVoltageDcStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Poll Voltage Dc",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmPollVoltageDc. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmPollVoltageDc",
+        "method": "PollVoltageDc",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DmmPollVoltageDc"
+      ]
+    },
+    {
+      "id": "procedure_dmm_end_voltage_dc_polling",
+      "stepTypeName": "DmmEndVoltageDcPollingStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm End Voltage Dc Polling",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Execute DmmEndVoltageDcPolling. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmEndVoltageDcPolling",
+        "method": "EndVoltageDcPolling",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmEndVoltageDcPolling"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_horizontal_view",
+      "stepTypeName": "OscilloscopeSetHorizontalViewStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Horizontal View",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Execute OscilloscopeSetHorizontalView. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "View",
+          "displayName": "View",
+          "type": "enum",
+          "order": 2,
+          "enumType": "HorizontalView",
+          "default": "Main"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetHorizontalView",
+        "method": "SetHorizontalView",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "View"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetHorizontalView"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_delayed_timebase_scale",
+      "stepTypeName": "OscilloscopeSetDelayedTimebaseScaleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Delayed Timebase Scale",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Execute OscilloscopeSetDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "SecondsPerDiv",
+          "displayName": "SecondsPerDiv",
+          "type": "double",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetDelayedTimebaseScale",
+        "method": "SetDelayedTimebaseScale",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "SecondsPerDiv"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetDelayedTimebaseScale"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_read_delayed_timebase_scale",
+      "stepTypeName": "OscilloscopeReadDelayedTimebaseScaleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Delayed Timebase Scale",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Execute OscilloscopeReadDelayedTimebaseScale. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeReadDelayedTimebaseScale",
+        "method": "ReadDelayedTimebaseScale",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadDelayedTimebaseScale"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_horizontal_position",
+      "stepTypeName": "OscilloscopeSetHorizontalPositionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Horizontal Position",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Execute OscilloscopeSetHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Seconds",
+          "type": "double",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetHorizontalPosition",
+        "method": "SetHorizontalPosition",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetHorizontalPosition"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_read_horizontal_position",
+      "stepTypeName": "OscilloscopeReadHorizontalPositionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Horizontal Position",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Execute OscilloscopeReadHorizontalPosition. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeReadHorizontalPosition",
+        "method": "ReadHorizontalPosition",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadHorizontalPosition"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_probe_factor",
+      "stepTypeName": "OscilloscopeSetProbeFactorStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Probe Factor",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Execute OscilloscopeSetProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Factor",
+          "displayName": "Factor",
+          "type": "uint",
+          "order": 3,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetProbeFactor",
+        "method": "SetProbeFactor",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "Factor"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetProbeFactor"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_read_probe_factor",
+      "stepTypeName": "OscilloscopeReadProbeFactorStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Probe Factor",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Execute OscilloscopeReadProbeFactor. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeReadProbeFactor",
+        "method": "ReadProbeFactor",
+        "returns": "uint",
+        "args": [
+          {
+            "parameter": "Channel"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedCount"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadProbeFactor"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_wait_opc_with_timeout",
+      "stepTypeName": "SpectrumAnalyzerWaitOpcWithTimeoutStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Wait Opc With Timeout",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Execute SpectrumAnalyzerWaitOpcWithTimeout. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Seconds",
+          "type": "double",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerWaitOpcWithTimeout",
+        "method": "WaitOpcWithTimeout",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerWaitOpcWithTimeout"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_read_sweep_complete",
+      "stepTypeName": "SpectrumAnalyzerReadSweepCompleteStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Read Sweep Complete",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Execute SpectrumAnalyzerReadSweepComplete. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "TimeoutSeconds",
+          "displayName": "TimeoutSeconds",
+          "type": "nullableDouble",
+          "order": 2
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerReadSweepComplete",
+        "method": "ReadSweepComplete",
+        "returns": "bool",
+        "args": [
+          {
+            "parameter": "TimeoutSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerReadSweepComplete"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_capture_time_trace",
+      "stepTypeName": "SpectrumAnalyzerCaptureTimeTraceStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Capture Time Trace",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Execute SpectrumAnalyzerCaptureTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "TimeoutSeconds",
+          "displayName": "TimeoutSeconds",
+          "type": "nullableDouble",
+          "order": 2
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerCaptureTimeTrace",
+        "method": "CaptureTimeTrace",
+        "returns": "spectrumTimeTrace",
+        "args": [
+          {
+            "parameter": "TimeoutSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedSpectrumTimeTrace"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerCaptureTimeTrace"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_fetch_completed_time_trace",
+      "stepTypeName": "SpectrumAnalyzerFetchCompletedTimeTraceStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Fetch Completed Time Trace",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Execute SpectrumAnalyzerFetchCompletedTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerFetchCompletedTimeTrace",
+        "method": "FetchCompletedTimeTrace",
+        "returns": "spectrumTimeTrace",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedSpectrumTimeTrace"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerFetchCompletedTimeTrace"
+      ]
     }
   ]
 }

@@ -166,6 +166,28 @@ pub enum CatalogOperation {
     CounterSetTimeIntervalStopDelay,
     SpectrumAnalyzerSetReferenceLevel,
     SpectrumAnalyzerFetchSpectrum,
+    CounterSetRelativeTriggerLevel,
+    SwitchOpenAllAnalogBuses,
+    DmmSetAutoZero,
+    DmmReadAutoZero,
+    DmmSetDisplayEnabled,
+    DmmReadDisplayEnabled,
+    DmmSetMathEnabled,
+    DmmReadMathEnabled,
+    DmmBeginVoltageDcPolling,
+    DmmPollVoltageDc,
+    DmmEndVoltageDcPolling,
+    OscilloscopeSetHorizontalView,
+    OscilloscopeSetDelayedTimebaseScale,
+    OscilloscopeReadDelayedTimebaseScale,
+    OscilloscopeSetHorizontalPosition,
+    OscilloscopeReadHorizontalPosition,
+    OscilloscopeSetProbeFactor,
+    OscilloscopeReadProbeFactor,
+    SpectrumAnalyzerWaitOpcWithTimeout,
+    SpectrumAnalyzerReadSweepComplete,
+    SpectrumAnalyzerCaptureTimeTrace,
+    SpectrumAnalyzerFetchCompletedTimeTrace,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -230,6 +252,18 @@ pub enum TriggerMode {
 pub enum SpectrumAmplitudeUnit {
     Dbm,
     Dbv,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AutoZeroMode {
+    Off,
+    On,
+    Once,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HorizontalView {
+    Main,
+    Window,
+    Zone,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum CatalogRequest {
@@ -684,6 +718,57 @@ pub enum CatalogRequest {
         amplitude_unit: SpectrumAmplitudeUnit,
     },
     SpectrumAnalyzerFetchSpectrum,
+    CounterSetRelativeTriggerLevel {
+        event: u32,
+        percent: f64,
+    },
+    SwitchOpenAllAnalogBuses,
+    DmmSetAutoZero {
+        mode: AutoZeroMode,
+    },
+    DmmReadAutoZero,
+    DmmSetDisplayEnabled {
+        enabled: bool,
+    },
+    DmmReadDisplayEnabled,
+    DmmSetMathEnabled {
+        enabled: bool,
+    },
+    DmmReadMathEnabled,
+    DmmBeginVoltageDcPolling {
+        exclusive_control: bool,
+        zero_trigger_delay: bool,
+    },
+    DmmPollVoltageDc,
+    DmmEndVoltageDcPolling,
+    OscilloscopeSetHorizontalView {
+        view: HorizontalView,
+    },
+    OscilloscopeSetDelayedTimebaseScale {
+        seconds_per_div: f64,
+    },
+    OscilloscopeReadDelayedTimebaseScale,
+    OscilloscopeSetHorizontalPosition {
+        seconds: f64,
+    },
+    OscilloscopeReadHorizontalPosition,
+    OscilloscopeSetProbeFactor {
+        channel: u32,
+        factor: u32,
+    },
+    OscilloscopeReadProbeFactor {
+        channel: u32,
+    },
+    SpectrumAnalyzerWaitOpcWithTimeout {
+        seconds: f64,
+    },
+    SpectrumAnalyzerReadSweepComplete {
+        timeout_seconds: Option<f64>,
+    },
+    SpectrumAnalyzerCaptureTimeTrace {
+        timeout_seconds: Option<f64>,
+    },
+    SpectrumAnalyzerFetchCompletedTimeTrace,
 }
 impl CatalogRequest {
     pub fn operation(&self) -> CatalogOperation {
@@ -996,6 +1081,50 @@ impl CatalogRequest {
                 CatalogOperation::SpectrumAnalyzerSetReferenceLevel
             }
             Self::SpectrumAnalyzerFetchSpectrum => CatalogOperation::SpectrumAnalyzerFetchSpectrum,
+            Self::CounterSetRelativeTriggerLevel { .. } => {
+                CatalogOperation::CounterSetRelativeTriggerLevel
+            }
+            Self::SwitchOpenAllAnalogBuses => CatalogOperation::SwitchOpenAllAnalogBuses,
+            Self::DmmSetAutoZero { .. } => CatalogOperation::DmmSetAutoZero,
+            Self::DmmReadAutoZero => CatalogOperation::DmmReadAutoZero,
+            Self::DmmSetDisplayEnabled { .. } => CatalogOperation::DmmSetDisplayEnabled,
+            Self::DmmReadDisplayEnabled => CatalogOperation::DmmReadDisplayEnabled,
+            Self::DmmSetMathEnabled { .. } => CatalogOperation::DmmSetMathEnabled,
+            Self::DmmReadMathEnabled => CatalogOperation::DmmReadMathEnabled,
+            Self::DmmBeginVoltageDcPolling { .. } => CatalogOperation::DmmBeginVoltageDcPolling,
+            Self::DmmPollVoltageDc => CatalogOperation::DmmPollVoltageDc,
+            Self::DmmEndVoltageDcPolling => CatalogOperation::DmmEndVoltageDcPolling,
+            Self::OscilloscopeSetHorizontalView { .. } => {
+                CatalogOperation::OscilloscopeSetHorizontalView
+            }
+            Self::OscilloscopeSetDelayedTimebaseScale { .. } => {
+                CatalogOperation::OscilloscopeSetDelayedTimebaseScale
+            }
+            Self::OscilloscopeReadDelayedTimebaseScale => {
+                CatalogOperation::OscilloscopeReadDelayedTimebaseScale
+            }
+            Self::OscilloscopeSetHorizontalPosition { .. } => {
+                CatalogOperation::OscilloscopeSetHorizontalPosition
+            }
+            Self::OscilloscopeReadHorizontalPosition => {
+                CatalogOperation::OscilloscopeReadHorizontalPosition
+            }
+            Self::OscilloscopeSetProbeFactor { .. } => CatalogOperation::OscilloscopeSetProbeFactor,
+            Self::OscilloscopeReadProbeFactor { .. } => {
+                CatalogOperation::OscilloscopeReadProbeFactor
+            }
+            Self::SpectrumAnalyzerWaitOpcWithTimeout { .. } => {
+                CatalogOperation::SpectrumAnalyzerWaitOpcWithTimeout
+            }
+            Self::SpectrumAnalyzerReadSweepComplete { .. } => {
+                CatalogOperation::SpectrumAnalyzerReadSweepComplete
+            }
+            Self::SpectrumAnalyzerCaptureTimeTrace { .. } => {
+                CatalogOperation::SpectrumAnalyzerCaptureTimeTrace
+            }
+            Self::SpectrumAnalyzerFetchCompletedTimeTrace => {
+                CatalogOperation::SpectrumAnalyzerFetchCompletedTimeTrace
+            }
         }
     }
     pub fn arguments(&self) -> Vec<(&'static str, Argument)> {
@@ -1479,6 +1608,60 @@ impl CatalogRequest {
                 ),
             ],
             Self::SpectrumAnalyzerFetchSpectrum => vec![],
+            Self::CounterSetRelativeTriggerLevel { event, percent } => vec![
+                ("event", Argument::Count(*event)),
+                ("percent", Argument::Number(*percent)),
+            ],
+            Self::SwitchOpenAllAnalogBuses => vec![],
+            Self::DmmSetAutoZero { mode } => {
+                vec![("mode", Argument::Symbol(format!("{:?}", mode)))]
+            }
+            Self::DmmReadAutoZero => vec![],
+            Self::DmmSetDisplayEnabled { enabled } => {
+                vec![("enabled", Argument::Boolean(*enabled))]
+            }
+            Self::DmmReadDisplayEnabled => vec![],
+            Self::DmmSetMathEnabled { enabled } => vec![("enabled", Argument::Boolean(*enabled))],
+            Self::DmmReadMathEnabled => vec![],
+            Self::DmmBeginVoltageDcPolling {
+                exclusive_control,
+                zero_trigger_delay,
+            } => vec![
+                ("exclusive_control", Argument::Boolean(*exclusive_control)),
+                ("zero_trigger_delay", Argument::Boolean(*zero_trigger_delay)),
+            ],
+            Self::DmmPollVoltageDc => vec![],
+            Self::DmmEndVoltageDcPolling => vec![],
+            Self::OscilloscopeSetHorizontalView { view } => {
+                vec![("view", Argument::Symbol(format!("{:?}", view)))]
+            }
+            Self::OscilloscopeSetDelayedTimebaseScale { seconds_per_div } => {
+                vec![("seconds_per_div", Argument::Number(*seconds_per_div))]
+            }
+            Self::OscilloscopeReadDelayedTimebaseScale => vec![],
+            Self::OscilloscopeSetHorizontalPosition { seconds } => {
+                vec![("seconds", Argument::Number(*seconds))]
+            }
+            Self::OscilloscopeReadHorizontalPosition => vec![],
+            Self::OscilloscopeSetProbeFactor { channel, factor } => vec![
+                ("channel", Argument::Channel(*channel)),
+                ("factor", Argument::Count(*factor)),
+            ],
+            Self::OscilloscopeReadProbeFactor { channel } => {
+                vec![("channel", Argument::Channel(*channel))]
+            }
+            Self::SpectrumAnalyzerWaitOpcWithTimeout { seconds } => {
+                vec![("seconds", Argument::Number(*seconds))]
+            }
+            Self::SpectrumAnalyzerReadSweepComplete { timeout_seconds } => vec![(
+                "timeout_seconds",
+                Argument::OptionalNumber(*timeout_seconds),
+            )],
+            Self::SpectrumAnalyzerCaptureTimeTrace { timeout_seconds } => vec![(
+                "timeout_seconds",
+                Argument::OptionalNumber(*timeout_seconds),
+            )],
+            Self::SpectrumAnalyzerFetchCompletedTimeTrace => vec![],
         }
     }
     pub fn validate(&self) -> Result<()> {
@@ -1728,7 +1911,7 @@ impl CatalogRequest {
                 validate_number(Some(*hz), "positive")?;
             }
             Self::SpectrumAnalyzerSetSpan { hz } => {
-                validate_number(Some(*hz), "positive")?;
+                validate_number(Some(*hz), "nonnegative")?;
             }
             Self::SpectrumAnalyzerSetRbw { hz } => {
                 validate_number(Some(*hz), "positive")?;
@@ -2093,6 +2276,68 @@ impl CatalogRequest {
                 let _ = amplitude_unit;
             }
             Self::SpectrumAnalyzerFetchSpectrum => {}
+            Self::CounterSetRelativeTriggerLevel { event, percent } => {
+                if *event == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                validate_number(Some(*percent), "percent")?;
+            }
+            Self::SwitchOpenAllAnalogBuses => {}
+            Self::DmmSetAutoZero { mode } => {
+                let _ = mode;
+            }
+            Self::DmmReadAutoZero => {}
+            Self::DmmSetDisplayEnabled { enabled } => {
+                let _ = enabled;
+            }
+            Self::DmmReadDisplayEnabled => {}
+            Self::DmmSetMathEnabled { enabled } => {
+                let _ = enabled;
+            }
+            Self::DmmReadMathEnabled => {}
+            Self::DmmBeginVoltageDcPolling {
+                exclusive_control,
+                zero_trigger_delay,
+            } => {
+                let _ = exclusive_control;
+                let _ = zero_trigger_delay;
+            }
+            Self::DmmPollVoltageDc => {}
+            Self::DmmEndVoltageDcPolling => {}
+            Self::OscilloscopeSetHorizontalView { view } => {
+                let _ = view;
+            }
+            Self::OscilloscopeSetDelayedTimebaseScale { seconds_per_div } => {
+                validate_number(Some(*seconds_per_div), "positive")?;
+            }
+            Self::OscilloscopeReadDelayedTimebaseScale => {}
+            Self::OscilloscopeSetHorizontalPosition { seconds } => {
+                validate_number(Some(*seconds), "finite")?;
+            }
+            Self::OscilloscopeReadHorizontalPosition => {}
+            Self::OscilloscopeSetProbeFactor { channel, factor } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+                if *factor == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::OscilloscopeReadProbeFactor { channel } => {
+                if *channel == 0 {
+                    return Err(invalid("positive channel/count required"));
+                }
+            }
+            Self::SpectrumAnalyzerWaitOpcWithTimeout { seconds } => {
+                validate_number(Some(*seconds), "positive")?;
+            }
+            Self::SpectrumAnalyzerReadSweepComplete { timeout_seconds } => {
+                validate_number(*timeout_seconds, "positive")?;
+            }
+            Self::SpectrumAnalyzerCaptureTimeTrace { timeout_seconds } => {
+                validate_number(*timeout_seconds, "positive")?;
+            }
+            Self::SpectrumAnalyzerFetchCompletedTimeTrace => {}
         }
         Ok(())
     }
@@ -2264,6 +2509,32 @@ impl CatalogRequest {
             Self::CounterSetTimeIntervalStopDelay { .. } => (ReplyKind::Unit, Unit::Unknown),
             Self::SpectrumAnalyzerSetReferenceLevel { .. } => (ReplyKind::Unit, Unit::Unknown),
             Self::SpectrumAnalyzerFetchSpectrum => (ReplyKind::SpectrumCapture, Unit::Unknown),
+            Self::CounterSetRelativeTriggerLevel { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SwitchOpenAllAnalogBuses => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmSetAutoZero { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmReadAutoZero => (ReplyKind::Boolean, Unit::Unknown),
+            Self::DmmSetDisplayEnabled { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmReadDisplayEnabled => (ReplyKind::Boolean, Unit::Unknown),
+            Self::DmmSetMathEnabled { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmReadMathEnabled => (ReplyKind::Boolean, Unit::Unknown),
+            Self::DmmBeginVoltageDcPolling { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::DmmPollVoltageDc => (ReplyKind::Quantity, Unit::Volt),
+            Self::DmmEndVoltageDcPolling => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeSetHorizontalView { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeSetDelayedTimebaseScale { .. } => (ReplyKind::Quantity, Unit::Second),
+            Self::OscilloscopeReadDelayedTimebaseScale => (ReplyKind::Quantity, Unit::Second),
+            Self::OscilloscopeSetHorizontalPosition { .. } => (ReplyKind::Quantity, Unit::Second),
+            Self::OscilloscopeReadHorizontalPosition => (ReplyKind::Quantity, Unit::Second),
+            Self::OscilloscopeSetProbeFactor { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeReadProbeFactor { .. } => (ReplyKind::Count, Unit::Unknown),
+            Self::SpectrumAnalyzerWaitOpcWithTimeout { .. } => (ReplyKind::Unit, Unit::Unknown),
+            Self::SpectrumAnalyzerReadSweepComplete { .. } => (ReplyKind::Boolean, Unit::Unknown),
+            Self::SpectrumAnalyzerCaptureTimeTrace { .. } => {
+                (ReplyKind::SpectrumTimeTrace, Unit::Unknown)
+            }
+            Self::SpectrumAnalyzerFetchCompletedTimeTrace => {
+                (ReplyKind::SpectrumTimeTrace, Unit::Unknown)
+            }
         }
     }
     pub fn configured_unit(&self) -> Option<Unit> {
@@ -2434,6 +2705,58 @@ impl<E: CatalogExecutor + ?Sized> Dmm<'_, E> {
     }
     pub fn abort_and_reset(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
+    }
+    pub fn set_auto_zero(&self, mode: AutoZeroMode) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmSetAutoZero { mode })?
+            .into_unit()
+    }
+    pub fn read_auto_zero(&self) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::DmmReadAutoZero)?
+            .into_boolean()
+    }
+    pub fn set_display_enabled(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmSetDisplayEnabled { enabled })?
+            .into_unit()
+    }
+    pub fn read_display_enabled(&self) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::DmmReadDisplayEnabled)?
+            .into_boolean()
+    }
+    pub fn set_math_enabled(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmSetMathEnabled { enabled })?
+            .into_unit()
+    }
+    pub fn read_math_enabled(&self) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::DmmReadMathEnabled)?
+            .into_boolean()
+    }
+    pub fn begin_voltage_dc_polling(
+        &self,
+        exclusive_control: bool,
+        zero_trigger_delay: bool,
+    ) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmBeginVoltageDcPolling {
+                exclusive_control,
+                zero_trigger_delay,
+            })?
+            .into_unit()
+    }
+    pub fn poll_voltage_dc(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::DmmPollVoltageDc)?
+            .into_quantity()
+    }
+    pub fn end_voltage_dc_polling(&self) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::DmmEndVoltageDcPolling)?
+            .into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -2652,6 +2975,67 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncDmm<'_, E> {
     pub async fn abort_and_reset(&self) -> Result<()> {
         self.0
             .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
+    pub async fn set_auto_zero(&self, mode: AutoZeroMode) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmSetAutoZero { mode })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_auto_zero(&self) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::DmmReadAutoZero)
+            .await?
+            .into_boolean()
+    }
+    pub async fn set_display_enabled(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmSetDisplayEnabled { enabled })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_display_enabled(&self) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::DmmReadDisplayEnabled)
+            .await?
+            .into_boolean()
+    }
+    pub async fn set_math_enabled(&self, enabled: bool) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmSetMathEnabled { enabled })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_math_enabled(&self) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::DmmReadMathEnabled)
+            .await?
+            .into_boolean()
+    }
+    pub async fn begin_voltage_dc_polling(
+        &self,
+        exclusive_control: bool,
+        zero_trigger_delay: bool,
+    ) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmBeginVoltageDcPolling {
+                exclusive_control,
+                zero_trigger_delay,
+            })
+            .await?
+            .into_unit()
+    }
+    pub async fn poll_voltage_dc(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::DmmPollVoltageDc)
+            .await?
+            .into_quantity()
+    }
+    pub async fn end_voltage_dc_polling(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::DmmEndVoltageDcPolling)
             .await?
             .into_unit()
     }
@@ -3364,6 +3748,41 @@ impl<E: CatalogExecutor + ?Sized> Oscilloscope<'_, E> {
             .invoke(CatalogRequest::OscilloscopeReadTriggerHoldoff)?
             .into_quantity()
     }
+    pub fn set_horizontal_view(&self, view: HorizontalView) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetHorizontalView { view })?
+            .into_unit()
+    }
+    pub fn set_delayed_timebase_scale(&self, seconds_per_div: f64) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetDelayedTimebaseScale { seconds_per_div })?
+            .into_quantity()
+    }
+    pub fn read_delayed_timebase_scale(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeReadDelayedTimebaseScale)?
+            .into_quantity()
+    }
+    pub fn set_horizontal_position(&self, seconds: f64) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetHorizontalPosition { seconds })?
+            .into_quantity()
+    }
+    pub fn read_horizontal_position(&self) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeReadHorizontalPosition)?
+            .into_quantity()
+    }
+    pub fn set_probe_factor(&self, channel: u32, factor: u32) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeSetProbeFactor { channel, factor })?
+            .into_unit()
+    }
+    pub fn read_probe_factor(&self, channel: u32) -> Result<u32> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeReadProbeFactor { channel })?
+            .into_count()
+    }
 }
 #[cfg(feature = "async")]
 pub struct AsyncOscilloscope<'a, E: ?Sized>(pub &'a E);
@@ -3576,6 +3995,48 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncOscilloscope<'_, E> {
             .await?
             .into_quantity()
     }
+    pub async fn set_horizontal_view(&self, view: HorizontalView) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetHorizontalView { view })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_delayed_timebase_scale(&self, seconds_per_div: f64) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetDelayedTimebaseScale { seconds_per_div })
+            .await?
+            .into_quantity()
+    }
+    pub async fn read_delayed_timebase_scale(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeReadDelayedTimebaseScale)
+            .await?
+            .into_quantity()
+    }
+    pub async fn set_horizontal_position(&self, seconds: f64) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetHorizontalPosition { seconds })
+            .await?
+            .into_quantity()
+    }
+    pub async fn read_horizontal_position(&self) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeReadHorizontalPosition)
+            .await?
+            .into_quantity()
+    }
+    pub async fn set_probe_factor(&self, channel: u32, factor: u32) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeSetProbeFactor { channel, factor })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_probe_factor(&self, channel: u32) -> Result<u32> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeReadProbeFactor { channel })
+            .await?
+            .into_count()
+    }
 }
 pub struct Switch<'a, E: ?Sized>(pub &'a E);
 impl<E: CatalogExecutor + ?Sized> Switch<'_, E> {
@@ -3649,6 +4110,11 @@ impl<E: CatalogExecutor + ?Sized> Switch<'_, E> {
     }
     pub fn abort_and_reset(&self) -> Result<()> {
         self.0.invoke(CatalogRequest::AbortAndReset)?.into_unit()
+    }
+    pub fn open_all_analog_buses(&self) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SwitchOpenAllAnalogBuses)?
+            .into_unit()
     }
 }
 #[cfg(feature = "async")]
@@ -3754,6 +4220,12 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncSwitch<'_, E> {
     pub async fn abort_and_reset(&self) -> Result<()> {
         self.0
             .invoke_async(CatalogRequest::AbortAndReset)
+            .await?
+            .into_unit()
+    }
+    pub async fn open_all_analog_buses(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SwitchOpenAllAnalogBuses)
             .await?
             .into_unit()
     }
@@ -3889,6 +4361,11 @@ impl<E: CatalogExecutor + ?Sized> Counter<'_, E> {
     pub fn set_time_interval_stop_delay(&self, seconds: Option<f64>) -> Result<()> {
         self.0
             .invoke(CatalogRequest::CounterSetTimeIntervalStopDelay { seconds })?
+            .into_unit()
+    }
+    pub fn set_relative_trigger_level(&self, event: u32, percent: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::CounterSetRelativeTriggerLevel { event, percent })?
             .into_unit()
     }
 }
@@ -4078,6 +4555,12 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncCounter<'_, E> {
     pub async fn set_time_interval_stop_delay(&self, seconds: Option<f64>) -> Result<()> {
         self.0
             .invoke_async(CatalogRequest::CounterSetTimeIntervalStopDelay { seconds })
+            .await?
+            .into_unit()
+    }
+    pub async fn set_relative_trigger_level(&self, event: u32, percent: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::CounterSetRelativeTriggerLevel { event, percent })
             .await?
             .into_unit()
     }
@@ -4397,6 +4880,26 @@ impl<E: CatalogExecutor + ?Sized> SpectrumAnalyzer<'_, E> {
             .invoke(CatalogRequest::SpectrumAnalyzerFetchSpectrum)?
             .into_spectrum_capture()
     }
+    pub fn wait_opc_with_timeout(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerWaitOpcWithTimeout { seconds })?
+            .into_unit()
+    }
+    pub fn read_sweep_complete(&self, timeout_seconds: Option<f64>) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerReadSweepComplete { timeout_seconds })?
+            .into_boolean()
+    }
+    pub fn capture_time_trace(&self, timeout_seconds: Option<f64>) -> Result<SpectrumTimeTrace> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerCaptureTimeTrace { timeout_seconds })?
+            .into_spectrum_time_trace()
+    }
+    pub fn fetch_completed_time_trace(&self) -> Result<SpectrumTimeTrace> {
+        self.0
+            .invoke(CatalogRequest::SpectrumAnalyzerFetchCompletedTimeTrace)?
+            .into_spectrum_time_trace()
+    }
 }
 #[cfg(feature = "async")]
 pub struct AsyncSpectrumAnalyzer<'a, E: ?Sized>(pub &'a E);
@@ -4618,6 +5121,33 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncSpectrumAnalyzer<'_, E> {
             .invoke_async(CatalogRequest::SpectrumAnalyzerFetchSpectrum)
             .await?
             .into_spectrum_capture()
+    }
+    pub async fn wait_opc_with_timeout(&self, seconds: f64) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerWaitOpcWithTimeout { seconds })
+            .await?
+            .into_unit()
+    }
+    pub async fn read_sweep_complete(&self, timeout_seconds: Option<f64>) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerReadSweepComplete { timeout_seconds })
+            .await?
+            .into_boolean()
+    }
+    pub async fn capture_time_trace(
+        &self,
+        timeout_seconds: Option<f64>,
+    ) -> Result<SpectrumTimeTrace> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerCaptureTimeTrace { timeout_seconds })
+            .await?
+            .into_spectrum_time_trace()
+    }
+    pub async fn fetch_completed_time_trace(&self) -> Result<SpectrumTimeTrace> {
+        self.0
+            .invoke_async(CatalogRequest::SpectrumAnalyzerFetchCompletedTimeTrace)
+            .await?
+            .into_spectrum_time_trace()
     }
 }
 pub struct DataAcquisition<'a, E: ?Sized>(pub &'a E);
@@ -5858,7 +6388,7 @@ impl CatalogOperation {
                 parameters: vec![ParameterSpec {
                     name: "hz",
                     kind: ParameterKind::Number,
-                    constraint: "positive",
+                    constraint: "nonnegative",
                 }],
                 result: ReplyKind::Unit,
                 unit: Unit::Unknown,
@@ -6899,6 +7429,211 @@ impl CatalogOperation {
                 result: ReplyKind::SpectrumCapture,
                 unit: Unit::Unknown,
             },
+            Self::CounterSetRelativeTriggerLevel => OperationMetadata {
+                kind: "Counter",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "event",
+                        kind: ParameterKind::Count,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "percent",
+                        kind: ParameterKind::Number,
+                        constraint: "percent",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SwitchOpenAllAnalogBuses => OperationMetadata {
+                kind: "Switch",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmSetAutoZero => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![ParameterSpec {
+                    name: "mode",
+                    kind: ParameterKind::AutoZeroMode,
+                    constraint: "enum",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmReadAutoZero => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::DmmSetDisplayEnabled => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![ParameterSpec {
+                    name: "enabled",
+                    kind: ParameterKind::Boolean,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmReadDisplayEnabled => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::DmmSetMathEnabled => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![ParameterSpec {
+                    name: "enabled",
+                    kind: ParameterKind::Boolean,
+                    constraint: "none",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmReadMathEnabled => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::DmmBeginVoltageDcPolling => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "exclusive_control",
+                        kind: ParameterKind::Boolean,
+                        constraint: "none",
+                    },
+                    ParameterSpec {
+                        name: "zero_trigger_delay",
+                        kind: ParameterKind::Boolean,
+                        constraint: "none",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::DmmPollVoltageDc => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Volt,
+            },
+            Self::DmmEndVoltageDcPolling => OperationMetadata {
+                kind: "Dmm",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetHorizontalView => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "view",
+                    kind: ParameterKind::HorizontalView,
+                    constraint: "enum",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeSetDelayedTimebaseScale => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "seconds_per_div",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::OscilloscopeReadDelayedTimebaseScale => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::OscilloscopeSetHorizontalPosition => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "seconds",
+                    kind: ParameterKind::Number,
+                    constraint: "finite",
+                }],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::OscilloscopeReadHorizontalPosition => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
+            Self::OscilloscopeSetProbeFactor => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "channel",
+                        kind: ParameterKind::Channel,
+                        constraint: "positive_integer",
+                    },
+                    ParameterSpec {
+                        name: "factor",
+                        kind: ParameterKind::Count,
+                        constraint: "positive_integer",
+                    },
+                ],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeReadProbeFactor => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![ParameterSpec {
+                    name: "channel",
+                    kind: ParameterKind::Channel,
+                    constraint: "positive_integer",
+                }],
+                result: ReplyKind::Count,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerWaitOpcWithTimeout => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "seconds",
+                    kind: ParameterKind::Number,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerReadSweepComplete => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "timeout_seconds",
+                    kind: ParameterKind::OptionalNumber,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerCaptureTimeTrace => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![ParameterSpec {
+                    name: "timeout_seconds",
+                    kind: ParameterKind::OptionalNumber,
+                    constraint: "positive",
+                }],
+                result: ReplyKind::SpectrumTimeTrace,
+                unit: Unit::Unknown,
+            },
+            Self::SpectrumAnalyzerFetchCompletedTimeTrace => OperationMetadata {
+                kind: "SpectrumAnalyzer",
+                parameters: vec![],
+                result: ReplyKind::SpectrumTimeTrace,
+                unit: Unit::Unknown,
+            },
         }
     }
 }
@@ -6923,6 +7658,8 @@ impl ParameterKind {
             Self::PulseHoldMode => Some(&["Width", "DutyCycle"]),
             Self::TriggerMode => Some(&["Auto", "Normal"]),
             Self::SpectrumAmplitudeUnit => Some(&["Dbm", "Dbv"]),
+            Self::AutoZeroMode => Some(&["Off", "On", "Once"]),
+            Self::HorizontalView => Some(&["Main", "Window", "Zone"]),
             _ => None,
         }
     }

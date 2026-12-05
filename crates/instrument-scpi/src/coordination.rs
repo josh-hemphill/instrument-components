@@ -220,7 +220,11 @@ impl BusCoordinator {
                     "active native I/O did not drain before bus abort deadline",
                 ));
             };
-            s = board.changed.wait_timeout(s, remaining).unwrap().0;
+            s = board
+                .changed
+                .wait_timeout(s, remaining.min(Duration::from_millis(2)))
+                .unwrap()
+                .0;
         }
         let Some(remaining) = timeout
             .checked_sub(start.elapsed())
@@ -361,6 +365,7 @@ impl Transaction {
             ));
         }
         self.check_board(&self.board.state.lock().unwrap())?;
+        instrument_api::cancellation::dispatching();
         t.started = true;
         t.in_flight = 1;
         drop(t);
@@ -466,9 +471,15 @@ struct Lease {
     transaction: Arc<Transaction>,
 }
 impl TransactionLease for Lease {
+    fn fail(&mut self) {
+        let mut t = self.transaction.state.lock().unwrap();
+        t.failed = true;
+        t.completed = false;
+    }
     fn settle(&mut self, duration: Duration) -> Result<()> {
         let start = Instant::now();
         loop {
+            instrument_api::cancellation::check(true)?;
             self.transaction.wait_check()?;
             let mut s = self.transaction.board.state.lock().unwrap();
             self.transaction.check_board(&s)?;
@@ -482,7 +493,7 @@ impl TransactionLease for Lease {
                 .transaction
                 .board
                 .changed
-                .wait_timeout(s, remaining)
+                .wait_timeout(s, remaining.min(Duration::from_millis(2)))
                 .unwrap()
                 .0;
             self.transaction.check_board(&s)?;
@@ -684,7 +695,12 @@ impl Acquire {
             if let Some(lease) = self.attempt(&mut s)? {
                 return Ok(lease);
             }
-            s = board.changed.wait(s).unwrap();
+            instrument_api::cancellation::check(false)?;
+            s = board
+                .changed
+                .wait_timeout(s, Duration::from_millis(2))
+                .unwrap()
+                .0;
         }
     }
 }
@@ -698,6 +714,7 @@ impl Future for Acquire {
             Ok(Some(lease)) => Poll::Ready(Ok(lease)),
             Err(e) => Poll::Ready(Err(e)),
             Ok(None) => {
+                instrument_api::cancellation::verified_admission_pending();
                 s.wakers.insert(this.ticket.unwrap(), cx.waker().clone());
                 Poll::Pending
             }

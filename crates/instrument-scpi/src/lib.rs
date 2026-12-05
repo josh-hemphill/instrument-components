@@ -75,6 +75,8 @@ pub trait TransactionContext: Send + Sync {
 }
 pub trait TransactionLease: Send {
     fn complete(&mut self) -> Result<()>;
+    /// Reject a completed host result before releasing ownership; shared transports quarantine the device.
+    fn fail(&mut self) {}
     fn context(&self) -> Option<Arc<dyn TransactionContext>> {
         None
     }
@@ -366,19 +368,32 @@ impl ScpiDevice {
                 "host response bound outside static engine limit",
             ));
         }
+        instrument_api::cancellation::check(false)?;
         let mut transaction = self.io.begin_transaction(false)?;
         let context = transaction.as_ref().and_then(|t| t.context());
         let _scope = context.as_ref().map(|c| c.enter());
         let mut value = None;
         let mut preamble = None;
         let mut failures = Vec::new();
+        let mut dispatched = false;
         for step in &prepared.steps {
+            if let Err(e) = instrument_api::cancellation::check(dispatched) {
+                if dispatched {
+                    self.engine.invalidate();
+                }
+                return Err(e);
+            }
+            dispatched = true;
+            instrument_api::cancellation::dispatching();
             let result = if step.response == ResponseRole::Write {
                 self.io.write(&step.command)
             } else {
                 self.io
                     .query_bounded(&step.command, body_bound)
-                    .and_then(response_checked)
+                    .and_then(|body| {
+                        instrument_api::cancellation::check(true)?;
+                        response_checked(body)
+                    })
                     .and_then(|response| match step.response {
                         ResponseRole::Value => {
                             value = Some(response);
@@ -392,9 +407,15 @@ impl ScpiDevice {
                         _ => unreachable!(),
                     })
             };
+            let result = result.and_then(|_| instrument_api::cancellation::check(true));
             if let Err(e) = result {
                 self.engine.invalidate();
-                if request.operation() != CatalogOperation::Shutdown {
+                if request.operation() != CatalogOperation::Shutdown
+                    || matches!(
+                        e.kind,
+                        ErrorKind::Cancelled | ErrorKind::CancelledBeforeDispatch
+                    )
+                {
                     return Err(e);
                 }
                 failures.push(e.to_string());
@@ -408,11 +429,24 @@ impl ScpiDevice {
             self.engine.invalidate();
         }
         if result.is_ok() {
+            if let Err(e) = instrument_api::cancellation::check(dispatched) {
+                self.engine.invalidate();
+                return Err(e);
+            }
             if let Some(lease) = transaction.as_mut() {
                 if let Err(e) = lease.complete() {
                     self.engine.invalidate();
                     return Err(e);
                 }
+            }
+        }
+        if result.is_ok() {
+            if let Err(e) = instrument_api::cancellation::check(dispatched) {
+                if let Some(lease) = transaction.as_mut() {
+                    lease.fail();
+                }
+                self.engine.invalidate();
+                return Err(e);
             }
         }
         result

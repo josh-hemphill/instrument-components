@@ -20,6 +20,31 @@ public sealed class SpectrumAnalyzerCaptureSpectrumStep : InstrumentBoundStep<Sp
     }
 }
 
+[Display("Spectrum Analyzer Capture Time Trace", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Execute SpectrumAnalyzerCaptureTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+public sealed class SpectrumAnalyzerCaptureTimeTraceStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("TimeoutSeconds", Order: 2)]
+    public double? TimeoutSeconds { get; set; }
+
+    public SpectrumAnalyzerCaptureTimeTraceStep()
+    {
+        Rules.Add(() => TimeoutSeconds is null || double.IsFinite(TimeoutSeconds.Value), "TimeoutSeconds must be finite when set.", nameof(TimeoutSeconds));
+        Rules.Add(() => TimeoutSeconds is null || (TimeoutSeconds.Value > 0), "TimeoutSeconds violates the operation's positive constraint.", nameof(TimeoutSeconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerCaptureTimeTraceRequest(TimeoutSeconds);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoSpectrumTimeTrace();
+        TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Spectrum Analyzer Clear Display", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerClearDisplay. Availability and device limits depend on the commissioned factory and transport.")]
 public sealed class SpectrumAnalyzerClearDisplayStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
 {
@@ -42,6 +67,22 @@ public sealed class SpectrumAnalyzerClearTraceStep : InstrumentBoundStep<Spectru
             return;
 
         instrument.Analyzer.ClearTrace();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Fetch Completed Time Trace", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Execute SpectrumAnalyzerFetchCompletedTimeTrace. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+public sealed class SpectrumAnalyzerFetchCompletedTimeTraceStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerFetchCompletedTimeTraceRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoSpectrumTimeTrace();
+        TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -129,6 +170,31 @@ public sealed class SpectrumAnalyzerMarkerYStep : InstrumentBoundStep<SpectrumAn
         var value = execution.Reply.IntoQuantity();
         TypedResults.PublishQuantity(Results, "SpectrumAnalyzerMarkerY", value, instrument, request, execution.Context);
         UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Spectrum Analyzer Read Sweep Complete", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Execute SpectrumAnalyzerReadSweepComplete. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+public sealed class SpectrumAnalyzerReadSweepCompleteStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("TimeoutSeconds", Order: 2)]
+    public double? TimeoutSeconds { get; set; }
+
+    public SpectrumAnalyzerReadSweepCompleteStep()
+    {
+        Rules.Add(() => TimeoutSeconds is null || double.IsFinite(TimeoutSeconds.Value), "TimeoutSeconds must be finite when set.", nameof(TimeoutSeconds));
+        Rules.Add(() => TimeoutSeconds is null || (TimeoutSeconds.Value > 0), "TimeoutSeconds violates the operation's positive constraint.", nameof(TimeoutSeconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerReadSweepCompleteRequest(TimeoutSeconds);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoBoolean();
+        TypedResults.PublishBoolean(Results, "SpectrumAnalyzerReadSweepComplete", value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
     }
 }
 
@@ -321,7 +387,7 @@ public sealed class SpectrumAnalyzerSetSpanStep : InstrumentBoundStep<SpectrumAn
     public SpectrumAnalyzerSetSpanStep()
     {
         Rules.Add(() => double.IsFinite(Hertz), "Span must be a finite number.", nameof(Hertz));
-        Rules.Add(() => (Hertz > 0), "Span violates the operation's positive constraint.", nameof(Hertz));
+        Rules.Add(() => (Hertz >= 0), "Span violates the operation's nonnegative constraint.", nameof(Hertz));
     }
 
     public override void Run()
@@ -541,6 +607,28 @@ public sealed class SpectrumAnalyzerWaitOpcStep : InstrumentBoundStep<SpectrumAn
             return;
 
         instrument.Analyzer.WaitOpc();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Wait Opc With Timeout", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Execute SpectrumAnalyzerWaitOpcWithTimeout. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+public sealed class SpectrumAnalyzerWaitOpcWithTimeoutStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Seconds", Order: 2)]
+    public double Seconds { get; set; } = 1;
+
+    public SpectrumAnalyzerWaitOpcWithTimeoutStep()
+    {
+        Rules.Add(() => double.IsFinite(Seconds), "Seconds must be a finite number.", nameof(Seconds));
+        Rules.Add(() => (Seconds > 0), "Seconds violates the operation's positive constraint.", nameof(Seconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.WaitOpcWithTimeout(Seconds);
         UpgradeVerdict(Verdict.Pass);
     }
 }

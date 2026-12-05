@@ -266,3 +266,78 @@ mod spectrum_capture_tests {
         assert!(!bad.is_valid());
     }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpectrumTimeBasis {
+    NominalSweepPositions,
+}
+/// Unit-explicit logarithmic spectrum; no implicit impedance conversion.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SpectrumTimeTrace {
+    pub nominal_time_s: Vec<f64>,
+    pub amplitudes: Vec<f64>,
+    pub amplitude_unit: super::SpectrumAmplitudeUnit,
+    /// Display-reported duration; may be quantized by the device.
+    pub reported_sweep_time_seconds: f64,
+    pub carrier_hz: f64,
+    pub time_basis: SpectrumTimeBasis,
+    pub resolution_bandwidth_hz: f64,
+    /// None when the device exposes a filter state but no calibrated numeric bandwidth.
+    pub video_bandwidth_hz: Option<f64>,
+    pub video_filter_enabled: Option<bool>,
+    pub reference_level: f64,
+    pub db_per_division: f64,
+    pub representation: SpectrumRepresentation,
+    pub bin_duration_s: f64,
+    pub input_impedance_ohms: Option<f64>,
+    pub dbm_calibration_impedance_ohms: Option<f64>,
+}
+impl SpectrumTimeTrace {
+    pub fn is_valid(&self) -> bool {
+        (self.amplitude_unit != super::SpectrumAmplitudeUnit::Dbv
+            || self.dbm_calibration_impedance_ohms.is_none())
+            && self.reported_sweep_time_seconds.is_finite()
+            && self.reported_sweep_time_seconds > 0.0
+            && self.bin_duration_s.is_finite()
+            && self.bin_duration_s > 0.0
+            && self.representation == SpectrumRepresentation::PeakBins
+            && self
+                .input_impedance_ohms
+                .map(|v| v.is_finite() && v > 0.0)
+                .unwrap_or(true)
+            && self
+                .dbm_calibration_impedance_ohms
+                .map(|v| v.is_finite() && v > 0.0)
+                .unwrap_or(true)
+            && self.amplitudes.len() >= 2
+            && self.amplitudes.len() <= 1_000_000
+            && self.nominal_time_s.len() == self.amplitudes.len()
+            && self
+                .nominal_time_s
+                .iter()
+                .all(|v| v.is_finite() && *v >= 0.0)
+            && self.amplitudes.iter().all(|v| v.is_finite())
+            && self.nominal_time_s.windows(2).all(|p| p[1] > p[0])
+            && self.carrier_hz.is_finite()
+            && self.carrier_hz >= 0.0
+            && self.nominal_time_s.first() == Some(&0.0)
+            && self.nominal_time_s.last() == Some(&self.reported_sweep_time_seconds)
+            && self.bin_duration_s
+                == self.reported_sweep_time_seconds / (self.nominal_time_s.len() - 1) as f64
+            && self
+                .nominal_time_s
+                .iter()
+                .enumerate()
+                .take(self.nominal_time_s.len() - 1)
+                .all(|(i, t)| *t == i as f64 * self.bin_duration_s)
+            && self.resolution_bandwidth_hz.is_finite()
+            && self.resolution_bandwidth_hz > 0.0
+            && self
+                .video_bandwidth_hz
+                .map(|v| v.is_finite() && v > 0.0)
+                .unwrap_or(true)
+            && self.reference_level.is_finite()
+            && self.db_per_division.is_finite()
+            && self.db_per_division > 0.0
+    }
+}

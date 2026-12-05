@@ -63,3 +63,12 @@ rejects('missing extended contract path','spec/neutral-capability-additions.json
 rejects('duplicate extended contract path','spec/neutral-capability-additions.json',lambda value:value['extendedSdkContractFiles'].append(value['extendedSdkContractFiles'][0]))
 rejects('unsafe extended contract path','spec/neutral-capability-additions.json',lambda value:value['extendedSdkContractFiles'].append('../outside.md'))
 print('PASS three SDK contract provenance mutations')
+
+rejects('lost procedure oracle case','validation/neutral/procedure-opentap-oracle.json',lambda value:value['cases'].pop())
+rejects('changed procedure oracle digest','spec/opentap-guidance-coverage.json',lambda value:value.update(procedureOracleSha256='0'*64))
+def remove_procedure_native(value):
+    active=original(ROOT/'spec/opentap-guidance-coverage.json')['executionCellIds'][0]
+    cell=next(c for c in value['cells'] if c['id']==active)
+    cell['caseIds'].remove('extended-opentap:SpectrumAnalyzerFetchCompletedTimeTraceStep:loaded:native')
+rejects('missing saved native time trace','spec/device-execution-evidence.json',remove_procedure_native)
+print('PASS three procedure oracle and execution provenance mutations')

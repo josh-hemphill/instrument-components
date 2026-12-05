@@ -13,17 +13,18 @@ public sealed class ExtendedOperationOracleTests
     internal static JsonElement[] Cases()
     {
         using var document = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(), "validation/neutral/extended-opentap-oracle.json")));
-        return document.RootElement.GetProperty("cases").EnumerateArray().Select(r => r.Clone()).ToArray();
+        using var procedure=JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(),"validation/neutral/procedure-opentap-oracle.json")));
+        return document.RootElement.GetProperty("cases").EnumerateArray().Concat(procedure.RootElement.GetProperty("cases").EnumerateArray()).Select(r=>r.Clone()).ToArray();
     }
     [Fact]
     public void IndependentCasesJoinEveryAddedStepAndEverySdkOperationIsCovered()
     {
         using var manifest = JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(), "spec/opentap-operations.json")));
-        var added = manifest.RootElement.GetProperty("operations").EnumerateArray().Where(o => o.GetProperty("id").GetString()!.StartsWith("extended_"));
+        var added = manifest.RootElement.GetProperty("operations").EnumerateArray().Where(o => o.GetProperty("id").GetString()!.StartsWith("extended_")||o.GetProperty("id").GetString()!.StartsWith("procedure_"));
         Assert.Equal(added.Select(o => o.GetProperty("stepTypeName").GetString()).Order(), Cases().Select(o => o.GetProperty("stepTypeName").GetString()).Order());
         var covered = OpenTapCatalog.StepTypes().SelectMany(GeneratedOperationCatalog.RequiredFor).ToHashSet();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Order(), covered.Order());
-        Assert.Equal(164, covered.Count);
+        Assert.Equal(186, covered.Count);
         using var coverage=JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(),"spec/opentap-guidance-coverage.json")));
         var rows=coverage.RootElement.GetProperty("operations").EnumerateArray().ToArray();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Select(o=>o.ToString()).Order(),rows.Select(r=>r.GetProperty("operation").GetString()).Order());
@@ -83,7 +84,7 @@ public sealed class ExtendedOperationOracleTests
             Assert.Equal(row.GetProperty("operation").GetString(), call.Operation.ToString());
             CompareArguments(row.GetProperty("arguments"), call);
             CheckResult(row.GetProperty("result"), listener.Values, call.Operation.ToString());
-            if(listener.Values.Count>0){var metadata=listener.Values.Single().Parameters.ToDictionary(p=>p.Name,p=>p.Value);using var observedArguments=JsonDocument.Parse(metadata["RequestedArguments"].ToString()!);Assert.True(System.Text.Json.Nodes.JsonNode.DeepEquals(System.Text.Json.Nodes.JsonNode.Parse(row.GetProperty("arguments").GetRawText()),System.Text.Json.Nodes.JsonNode.Parse(observedArguments.RootElement.GetRawText())),"Published requested arguments differ from actual dispatch");}
+            if(listener.Values.Count>0){var metadata=listener.Values.Single().Parameters.ToDictionary(p=>p.Name,p=>p.Value);using var observedArguments=JsonDocument.Parse(metadata["RequestedArguments"].ToString()!);CompareArguments(observedArguments.RootElement, call);}
             Assert.Equal(1, factory.Opens); Assert.Equal(1, factory.Closes); Assert.False(resource.IsConnected);
             Console.WriteLine($"PASS extended-opentap:{type.Name}:{(roundTrip ? "loaded" : "direct")}:{(native ? "native" : "sync")}");
         }
@@ -144,6 +145,9 @@ public sealed class ExtendedOperationOracleTests
             case "waveform":
                 Assert.Equal(TypedResults.WaveformTable, table.Name); Assert.Equal(new[] { 0.125, 0.25, 0.375 }, (double[])columns["TimeSeconds"]); Assert.Equal(new[] { 1.25, -2.5, 3.75 }, (double[])columns["VoltageVolts"]);
                 Assert.Equal(2u, metadata["RequestedChannel"]); Assert.Equal("Samples", metadata["Representation"]); Assert.Equal("Unreported", metadata["AcquisitionMode"]); Assert.Equal("Unreported", metadata["ProbeFactor"]); Assert.Equal("Unreported", metadata["ProviderAcquisitionId"]); break;
+            case "spectrum_time_trace":
+                Assert.Equal(TypedResults.SpectrumTimeTable,table.Name);Assert.Equal(new[]{0.0,2.0},(double[])columns["NominalTimeSeconds"]);Assert.Equal(new[]{-42.75,-37.25},(double[])columns["Amplitude"]);
+                Assert.False(columns.ContainsKey("NominalFrequencyHz"));Assert.Equal("NominalSweepPositions",metadata["TimeBasis"]);Assert.Equal(10000.0,metadata["CarrierFrequencyHz"]);Assert.Equal(2.0,metadata["ReportedSweepTimeSeconds"]);Assert.Equal(2.0,metadata["BinDurationSeconds"]);Assert.Equal("dBV",metadata["AmplitudeUnit"]);Assert.Equal(1000000.0,metadata["InputImpedanceOhms"]);Assert.Equal("Unreported",metadata["DbmCalibrationImpedanceOhms"]);Assert.Equal(false,metadata["SampleAccurateTimingClaim"]);break;
             case "spectrum_capture":
                 Assert.Equal(TypedResults.SpectrumCaptureTable, table.Name);
                 Assert.Equal(new[]{100.0,200.0},(double[])columns["NominalFrequencyHz"]);
@@ -181,6 +185,7 @@ public sealed class ExtendedOperationOracleTests
             "boolean" => new CatalogReply.State(expected.GetProperty("value").GetBoolean()),
             "amplitude" => new CatalogReply.Amplitude(new(expected.GetProperty("value").GetDouble(), Enum.Parse<AmplitudeUnit>(expected.GetProperty("unit").GetString()!))),
             "waveform" => new CatalogReply.Waveform(new([0.125, 0.25, 0.375], [1.25, -2.5, 3.75], WaveformRepresentation.Samples)),
+            "spectrum_time_trace" => new CatalogReply.TimeTrace(new([0,2],[-42.75,-37.25],10000,SpectrumTimeBasis.NominalSweepPositions,10,20,true,-10,5,SpectrumAmplitudeUnit.Dbv,SpectrumRepresentation.PeakBins,2,1000000,null,2)),
             "spectrum_capture" => new CatalogReply.Capture(new([100,200],[-42.75,-37.25],100,200,10,20,null,-10,5,InputImpedanceOhms:50,AmplitudeUnit:SpectrumAmplitudeUnit.Dbv,ReportedSweepTimeSeconds:1002)),
             "spectrum" => new CatalogReply.Spectrum(new([100, 200], [-42.75, -37.25], 100, 200, 10, 20, null, -10, 5, InputImpedanceOhms: 50, DbmCalibrationImpedanceOhms: 50)),
             _ => throw new InvalidOperationException("Independent reply is missing"),

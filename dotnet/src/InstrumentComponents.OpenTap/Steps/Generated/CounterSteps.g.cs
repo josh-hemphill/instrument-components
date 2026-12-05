@@ -350,6 +350,32 @@ public sealed class CounterSetInputThresholdStep : InstrumentBoundStep<CounterIn
     }
 }
 
+[Display("Counter Set Relative Trigger Level", Groups: ["Instrument Components", "Counter", "Typed Operations"], Description: "Execute CounterSetRelativeTriggerLevel. Requires the selected qualified driver capability. See procedure migration guidance for ownership, timing provenance and commissioning limits.")]
+public sealed class CounterSetRelativeTriggerLevelStep : InstrumentBoundStep<CounterInstrument>
+{
+    [Display("Event", Order: 2)]
+    public uint Event { get; set; } = 1;
+
+    [Display("Percent", Order: 3)]
+    public double Percent { get; set; } = 50;
+
+    public CounterSetRelativeTriggerLevelStep()
+    {
+        Rules.Add(() => Event >= 1, "Event must be at least 1.", nameof(Event));
+        Rules.Add(() => double.IsFinite(Percent), "Percent must be a finite number.", nameof(Percent));
+        Rules.Add(() => (Percent >= 0 && Percent <= 100), "Percent violates the operation's percent constraint.", nameof(Percent));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Counter.SetRelativeTriggerLevel(Event, Percent);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Set Time Interval Stop Delay", Groups: ["Instrument Components", "Counter", "Typed Operations"], Description: "Stage a delay before accepting the time-interval stop event; empty restores immediate. This is independent of frequency gate time.")]
 public sealed class CounterSetTimeIntervalStopDelayStep : InstrumentBoundStep<CounterInstrument>
 {
