@@ -55,9 +55,11 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             if (_needsRecovery && !ExplicitRecovery(operation)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Provider recovery required.");
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, operation.ToString());
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
-            try { var result=action(_backend!);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
+            try { var result=action(_backend!);InvocationCancellation.Check(true);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
             catch (Exception ex)
             {
+                try { if(ex is not DriverException { Kind: DriverErrorKind.CancelledBeforeDispatch }) InvocationCancellation.Check(true); }
+                catch { _needsRecovery=true;throw; }
                 if (ex is not DriverException { Kind: DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation or DriverErrorKind.CancelledBeforeDispatch }) _needsRecovery = true;
                 throw;
             }

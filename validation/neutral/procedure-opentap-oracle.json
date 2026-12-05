@@ -315,24 +315,26 @@
         "kind": "spectrum_time_trace",
         "times": [
           0,
-          2
+          0.5,
+          1
         ],
         "amplitudes": [
-          -42.75,
-          -37.25
+          -34.54,
+          -27.68,
+          -32.02
         ],
-        "carrier": 10000,
+        "carrier": 2450000,
         "timeBasis": "NominalSweepPositions",
-        "reportedSweepTime": 2,
-        "rbw": 10,
-        "vbw": 20,
-        "filterEnabled": true,
-        "reference": -10,
-        "dbPerDivision": 5,
-        "binDuration": 2,
+        "reportedSweepTime": 1,
+        "rbw": 300,
+        "vbw": null,
+        "filterEnabled": null,
+        "reference": -15,
+        "dbPerDivision": 2,
+        "binDuration": 0.5,
         "inputImpedance": 1000000,
-        "calibrationImpedance": null,
-        "amplitudeUnit": "Dbv"
+        "calibrationImpedance": 75,
+        "amplitudeUnit": "Dbm"
       }
     }
   ]

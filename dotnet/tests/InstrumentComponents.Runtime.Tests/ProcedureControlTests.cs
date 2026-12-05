@@ -10,7 +10,7 @@ public sealed class ProcedureControlTests {
         internal readonly ManualResetEventSlim Entered=new(),Release=new();
         internal readonly TaskCompletionSource NativeEntered=new(TaskCreationOptions.RunContinuationsAsynchronously),NativeRelease=new(TaskCreationOptions.RunContinuationsAsynchronously);
         internal readonly ConcurrentQueue<string> Events=[];
-        internal int CompletionDelay,StatusDelay,Settles,Admissions;internal bool Failed;
+        internal int CompletionDelay,StatusDelay,Settles,Admissions;internal bool Failed,Malformed;
         private sealed class Lease(Host host):ITransactionLease {
             public void Complete(){if(host.CompletionDelay>0)Thread.Sleep(host.CompletionDelay);}
             public void Fail()=>host.Failed=true;
@@ -29,14 +29,22 @@ public sealed class ProcedureControlTests {
         public string Query(string message){Events.Enqueue(message);Entered.Set();if(!Release.Wait(Bound))throw new TimeoutException("Test bounded transfer");return "1";}
         public ValueTask WriteAsync(string message,CancellationToken cancellationToken=default){Events.Enqueue(message);return ValueTask.CompletedTask;}
         public async ValueTask<string> QueryAsync(string message,CancellationToken cancellationToken=default){Events.Enqueue(message);NativeEntered.TrySetResult();await NativeRelease.Task.WaitAsync(Bound);return "1";}
-        public async ValueTask<byte[]> QueryBytesAsync(string message,int maxBytes,CancellationToken cancellationToken=default){Events.Enqueue(message);NativeEntered.TrySetResult();await NativeRelease.Task.WaitAsync(Bound);return [1];}
+        public byte[] QueryBytes(string message,int maxBytes){Events.Enqueue(message);Entered.Set();if(!Release.Wait(Bound))throw new TimeoutException("Bounded raw test transfer");return Malformed?[255]:[1];}
+        public async ValueTask<byte[]> QueryBytesAsync(string message,int maxBytes,CancellationToken cancellationToken=default){Events.Enqueue(message);NativeEntered.TrySetResult();await NativeRelease.Task.WaitAsync(Bound);return Malformed?[255]:[1];}
         public void Dispose(){Release.Set();NativeRelease.TrySetResult();}
     }
     private sealed class Engine(string plan,TimeSpan? budget):IMessageEngine {
         internal bool Invalidated;
+        internal readonly ManualResetEventSlim CallbackEntered=new(),CallbackRelease=new();
+        private void Callback(){CallbackEntered.Set();if(!CallbackRelease.Wait(Bound))throw new TimeoutException("Bounded test decoder/predicate");}
+        public void FirstMutation(CatalogRequest request){if(plan=="mutation")Callback();}
         public IReadOnlySet<Operation> Operations=>new HashSet<Operation>{Operation.CatalogSwitchOpenAll};
         public TimeSpan? OperationBudget(CatalogRequest request)=>plan=="invalid-budget"?throw new DriverException(DriverErrorKind.InvalidArgument,"Invalid policy before admission"):budget;
         public IReadOnlyList<MessageStep> Prepare(CatalogRequest request)=>plan switch {
+            "slow-guard"=>[new("guard?",_=>{Callback();throw new DriverException(DriverErrorKind.InvalidArgument,"Known live refusal after decoder");}),new("forbidden")],
+            "predicate"=>[new("forbidden",When:()=>{Callback();return true;})],
+            "mutation"=>[new("forbidden")],
+            "late-eoi"=>[new("data?",_=>null,MaxBytes:8,EndOfMessage:true),new("forbidden")],
             "guard"=>[new("guard?",_=>throw new DriverException(DriverErrorKind.InvalidArgument,"Known live refusal")),new("forbidden")],
             "raw"=>[new("data?",MaxBytes:8,DecodeBytes:_=>null,EndOfMessage:true),new("forbidden")],
             "commit" or "lease"=>[new("act")],
@@ -112,4 +120,24 @@ public sealed class ProcedureControlTests {
         Assert.Throws<DriverException>(()=>reply.Validate(new SpectrumAnalyzerFetchSpectrumRequest()));
         Assert.False(value.IsValid());Assert.False((reply.IntoSpectrumTimeTrace() with{BinDurationS=7}).IsValid());Assert.False((reply.IntoSpectrumTimeTrace() with{NominalTimeS=new[]{0.0,.25,2}}).IsValid());Assert.False((reply.IntoSpectrumTimeTrace() with{DbmCalibrationImpedanceOhms=50}).IsValid());
     }
+    [Theory][InlineData(false,"slow-guard")][InlineData(true,"slow-guard")][InlineData(false,"predicate")][InlineData(true,"predicate")][InlineData(false,"mutation")][InlineData(true,"mutation")][InlineData(false,"late-eoi")][InlineData(true,"late-eoi")]
+    public async Task CallbackAndMalformedEoiCannotBypassDeadline(bool native,string plan){
+        using var host=new Host{Malformed=true};var engine=new Engine(plan,TimeSpan.FromMilliseconds(20));if(plan!="late-eoi"){host.Release.Set();host.NativeRelease.TrySetResult();}
+        var task=Task.Run(async()=>{DriverException e;if(native){using var d=new AsyncMessageDevice(engine,host,ConnectionOwnership.Borrowed);e=await Assert.ThrowsAsync<DriverException>(()=>d.InvokeAsync(new SwitchOpenAllRequest()).AsTask());if(plan!="predicate")Assert.Equal(DriverErrorKind.SessionNeedsRecovery,(await Assert.ThrowsAsync<DriverException>(()=>d.InvokeAsync(new SwitchOpenAllRequest()).AsTask())).Kind);}else{using var d=new MessageDevice(engine,host,ConnectionOwnership.Borrowed);e=Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest()));if(plan!="predicate")Assert.Equal(DriverErrorKind.SessionNeedsRecovery,Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest())).Kind);}return e;});
+        try{if(plan=="late-eoi"){if(native)await host.NativeEntered.Task.WaitAsync(Bound);else Assert.True(host.Entered.Wait(Bound));}else Assert.True(engine.CallbackEntered.Wait(Bound));await Task.Delay(50);Assert.False(task.IsCompleted);host.Release.Set();host.NativeRelease.TrySetResult();engine.CallbackRelease.Set();Assert.Equal(DriverErrorKind.Timeout,(await task.WaitAsync(Bound)).Kind);Assert.DoesNotContain("forbidden",host.Events);}
+        finally{host.Release.Set();host.NativeRelease.TrySetResult();engine.CallbackRelease.Set();await task.WaitAsync(Bound);}
+    }
+    [Fact]public async Task CancellationInsideDecoderCannotBecomeHealthyRefusal(){
+        using var host=new Host();host.Release.Set();var engine=new Engine("slow-guard",null);using var ct=new CancellationTokenSource();using var d=new MessageDevice(engine,host,ConnectionOwnership.Borrowed);
+        var task=Task.Run(()=>{using var scope=InvocationCancellation.Enter(ct.Token);return Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest()));});
+        try{Assert.True(engine.CallbackEntered.Wait(Bound));ct.Cancel();Assert.False(task.IsCompleted);engine.CallbackRelease.Set();Assert.Equal(DriverErrorKind.Cancelled,(await task.WaitAsync(Bound)).Kind);Assert.Equal(DriverErrorKind.SessionNeedsRecovery,Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest())).Kind);Assert.DoesNotContain("forbidden",host.Events);}finally{engine.CallbackRelease.Set();await task.WaitAsync(Bound);}
+    }
+    [Theory][InlineData(false)][InlineData(true)]
+    public async Task BenignGuardLeaseCompletionStillHonorsDeadline(bool native){
+        using var host=new Host{CompletionDelay=50};host.Release.Set();host.NativeRelease.TrySetResult();var engine=new Engine("guard",TimeSpan.FromMilliseconds(20));DriverException error;
+        if(native){using var d=new AsyncMessageDevice(engine,host,ConnectionOwnership.Borrowed);error=await Assert.ThrowsAsync<DriverException>(()=>d.InvokeAsync(new SwitchOpenAllRequest()).AsTask());}
+        else{using var d=new MessageDevice(engine,host,ConnectionOwnership.Borrowed);error=Assert.Throws<DriverException>(()=>d.Invoke(new SwitchOpenAllRequest()));}
+        Assert.Equal(DriverErrorKind.Timeout,error.Kind);Assert.True(host.Failed);Assert.True(engine.Invalidated);Assert.DoesNotContain("forbidden",host.Events);
+    }
+
 }

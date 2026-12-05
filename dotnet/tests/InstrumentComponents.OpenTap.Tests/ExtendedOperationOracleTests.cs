@@ -49,6 +49,7 @@ public sealed class ExtendedOperationOracleTests
         var property = type.GetProperty("Instrument")!;
         var resource = (DeviceInstrument)Activator.CreateInstance(property.PropertyType == typeof(DeviceInstrument) ? typeof(GenericDeviceInstrument) : property.PropertyType)!;
         resource.Name = type.Name; resource.VisaAddress = "opaque://extended"; resource.DriverId = "synthetic.extended";
+        if(row.TryGetProperty("resource",out var expectedResource))Assert.Equal(expectedResource.GetString(),resource.GetType().Name);
         property.SetValue(step, resource);
         foreach (var setting in row.GetProperty("properties").EnumerateObject())
         {
@@ -69,6 +70,7 @@ public sealed class ExtendedOperationOracleTests
                 plan = TestPlan.Load(path); step = (TestStep)Assert.Single(plan.ChildTestSteps);
                 var loaded = Assert.IsAssignableFrom<DeviceInstrument>(property.GetValue(step)); Assert.NotSame(resource, loaded); resource = loaded;
             }
+            if(row.TryGetProperty("resource",out var loadedResource))Assert.Equal(loadedResource.GetString(),resource.GetType().Name);
             foreach (var setting in row.GetProperty("properties").EnumerateObject())
             {
                 var member = type.GetProperty(setting.Name)!;
@@ -146,8 +148,8 @@ public sealed class ExtendedOperationOracleTests
                 Assert.Equal(TypedResults.WaveformTable, table.Name); Assert.Equal(new[] { 0.125, 0.25, 0.375 }, (double[])columns["TimeSeconds"]); Assert.Equal(new[] { 1.25, -2.5, 3.75 }, (double[])columns["VoltageVolts"]);
                 Assert.Equal(2u, metadata["RequestedChannel"]); Assert.Equal("Samples", metadata["Representation"]); Assert.Equal("Unreported", metadata["AcquisitionMode"]); Assert.Equal("Unreported", metadata["ProbeFactor"]); Assert.Equal("Unreported", metadata["ProviderAcquisitionId"]); break;
             case "spectrum_time_trace":
-                Assert.Equal(TypedResults.SpectrumTimeTable,table.Name);Assert.Equal(new[]{0.0,2.0},(double[])columns["NominalTimeSeconds"]);Assert.Equal(new[]{-42.75,-37.25},(double[])columns["Amplitude"]);
-                Assert.False(columns.ContainsKey("NominalFrequencyHz"));Assert.Equal("NominalSweepPositions",metadata["TimeBasis"]);Assert.Equal(10000.0,metadata["CarrierFrequencyHz"]);Assert.Equal(2.0,metadata["ReportedSweepTimeSeconds"]);Assert.Equal(2.0,metadata["BinDurationSeconds"]);Assert.Equal("dBV",metadata["AmplitudeUnit"]);Assert.Equal(1000000.0,metadata["InputImpedanceOhms"]);Assert.Equal("Unreported",metadata["DbmCalibrationImpedanceOhms"]);Assert.Equal(false,metadata["SampleAccurateTimingClaim"]);break;
+                Assert.Equal(TypedResults.SpectrumTimeTable,table.Name);Assert.Equal(Numbers(expected,"times"),(double[])columns["NominalTimeSeconds"]);Assert.Equal(Numbers(expected,"amplitudes"),(double[])columns["Amplitude"]);
+                Assert.False(columns.ContainsKey("NominalFrequencyHz"));Assert.Equal(expected.GetProperty("timeBasis").GetString(),metadata["TimeBasis"]);Assert.Equal(expected.GetProperty("carrier").GetDouble(),metadata["CarrierFrequencyHz"]);Assert.Equal(expected.GetProperty("reportedSweepTime").GetDouble(),metadata["ReportedSweepTimeSeconds"]);Assert.Equal(expected.GetProperty("binDuration").GetDouble(),metadata["BinDurationSeconds"]);Assert.Equal(expected.GetProperty("amplitudeUnit").GetString()=="Dbm"?"dBm":"dBV",metadata["AmplitudeUnit"]);Assert.Equal(OptionalMetadata(expected,"inputImpedance"),metadata["InputImpedanceOhms"]);Assert.Equal(OptionalMetadata(expected,"calibrationImpedance"),metadata["DbmCalibrationImpedanceOhms"]);Assert.Equal(expected.GetProperty("rbw").GetDouble(),metadata["ResolutionBandwidthHz"]);Assert.Equal(OptionalMetadata(expected,"vbw"),metadata["VideoBandwidthHz"]);Assert.Equal(expected.GetProperty("filterEnabled").ValueKind==JsonValueKind.Null?"Unreported":(object)expected.GetProperty("filterEnabled").GetBoolean(),metadata["VideoFilterEnabled"]);Assert.Equal(expected.GetProperty("reference").GetDouble(),metadata["ReferenceLevel"]);Assert.Equal(expected.GetProperty("dbPerDivision").GetDouble(),metadata["DbPerDivision"]);Assert.Equal(false,metadata["SampleAccurateTimingClaim"]);break;
             case "spectrum_capture":
                 Assert.Equal(TypedResults.SpectrumCaptureTable, table.Name);
                 Assert.Equal(new[]{100.0,200.0},(double[])columns["NominalFrequencyHz"]);
@@ -161,6 +163,10 @@ public sealed class ExtendedOperationOracleTests
             default: throw new InvalidOperationException("Unhandled expected result");
         }
     }
+    private static double[] Numbers(JsonElement value,string name)=>value.GetProperty(name).EnumerateArray().Select(v=>v.GetDouble()).ToArray();
+    private static double? OptionalNumber(JsonElement value,string name)=>value.GetProperty(name).ValueKind==JsonValueKind.Null?null:value.GetProperty(name).GetDouble();
+    private static object OptionalMetadata(JsonElement value,string name)=>OptionalNumber(value,name)is {} n?n:"Unreported";
+    private static SpectrumTimeTrace TimeTrace(JsonElement value)=>new(Numbers(value,"times"),Numbers(value,"amplitudes"),value.GetProperty("carrier").GetDouble(),Enum.Parse<SpectrumTimeBasis>(value.GetProperty("timeBasis").GetString()!),value.GetProperty("rbw").GetDouble(),OptionalNumber(value,"vbw"),value.GetProperty("filterEnabled").ValueKind==JsonValueKind.Null?null:value.GetProperty("filterEnabled").GetBoolean(),value.GetProperty("reference").GetDouble(),value.GetProperty("dbPerDivision").GetDouble(),Enum.Parse<SpectrumAmplitudeUnit>(value.GetProperty("amplitudeUnit").GetString()!),SpectrumRepresentation.PeakBins,value.GetProperty("binDuration").GetDouble(),OptionalNumber(value,"inputImpedance"),OptionalNumber(value,"calibrationImpedance"),value.GetProperty("reportedSweepTime").GetDouble());
     internal sealed class Tables : ResultListener
     {
         internal readonly List<ResultTable> Values = [];
@@ -185,7 +191,7 @@ public sealed class ExtendedOperationOracleTests
             "boolean" => new CatalogReply.State(expected.GetProperty("value").GetBoolean()),
             "amplitude" => new CatalogReply.Amplitude(new(expected.GetProperty("value").GetDouble(), Enum.Parse<AmplitudeUnit>(expected.GetProperty("unit").GetString()!))),
             "waveform" => new CatalogReply.Waveform(new([0.125, 0.25, 0.375], [1.25, -2.5, 3.75], WaveformRepresentation.Samples)),
-            "spectrum_time_trace" => new CatalogReply.TimeTrace(new([0,2],[-42.75,-37.25],10000,SpectrumTimeBasis.NominalSweepPositions,10,20,true,-10,5,SpectrumAmplitudeUnit.Dbv,SpectrumRepresentation.PeakBins,2,1000000,null,2)),
+            "spectrum_time_trace" => new CatalogReply.TimeTrace(TimeTrace(expected)),
             "spectrum_capture" => new CatalogReply.Capture(new([100,200],[-42.75,-37.25],100,200,10,20,null,-10,5,InputImpedanceOhms:50,AmplitudeUnit:SpectrumAmplitudeUnit.Dbv,ReportedSweepTimeSeconds:1002)),
             "spectrum" => new CatalogReply.Spectrum(new([100, 200], [-42.75, -37.25], 100, 200, 10, 20, null, -10, 5, InputImpedanceOhms: 50, DbmCalibrationImpedanceOhms: 50)),
             _ => throw new InvalidOperationException("Independent reply is missing"),

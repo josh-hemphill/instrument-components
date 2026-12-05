@@ -67,6 +67,8 @@ impl Gate {
 struct Host {
     gate: Arc<Gate>,
     events: Arc<Mutex<Vec<String>>>,
+    hold_query: bool,
+    malformed: bool,
 }
 impl Host {
     fn record(&self, m: &str) {
@@ -88,13 +90,15 @@ impl MessageIo for Host {
     }
     fn query(&mut self, m: &str) -> Result<String> {
         self.record(m);
-        self.gate.wait();
+        if self.hold_query {
+            self.gate.wait();
+        }
         Ok("1".into())
     }
     fn query_bytes(&mut self, m: &str, _: usize) -> Result<Vec<u8>> {
         self.record(m);
         self.gate.wait();
-        Ok(vec![1])
+        Ok(vec![if self.malformed { 255 } else { 1 }])
     }
     fn close(&mut self) -> Result<()> {
         Ok(())
@@ -114,7 +118,9 @@ impl AsyncMessageIo for Host {
     fn query<'a>(&'a mut self, m: &'a str) -> DriverFuture<'a, String> {
         Box::pin(async move {
             self.record(m);
-            self.gate.wait_async().await;
+            if self.hold_query {
+                self.gate.wait_async().await;
+            }
             Ok("1".into())
         })
     }
@@ -122,7 +128,7 @@ impl AsyncMessageIo for Host {
         Box::pin(async move {
             self.record(m);
             self.gate.wait_async().await;
-            Ok(vec![1])
+            Ok(vec![if self.malformed { 255 } else { 1 }])
         })
     }
     fn close(&mut self) -> Result<()> {
@@ -135,11 +141,16 @@ enum Plan {
     Raw,
     Commit,
     Settle,
+    SlowGuard,
+    Predicate,
+    Mutation,
+    LateEoi,
 }
 struct Subject {
     plan: Plan,
     budget: Option<Duration>,
     invalidated: Arc<Mutex<bool>>,
+    callback: Arc<Gate>,
 }
 impl Engine for Subject {
     type Check = ();
@@ -151,7 +162,22 @@ impl Engine for Subject {
     }
     fn prepare(&self, _: &CatalogRequest) -> Result<Vec<Step<()>>> {
         Ok(match self.plan {
-            Plan::Guard => vec![
+            Plan::Predicate => vec![Step::When {
+                condition: (),
+                step: Box::new(Step::Write("forbidden".into())),
+            }],
+            Plan::Mutation => vec![Step::Write("forbidden".into())],
+            Plan::LateEoi => vec![
+                Step::Text {
+                    message: "data?".into(),
+                    check: (),
+                    max_bytes: 8,
+                    multiline: false,
+                    end_of_message: true,
+                },
+                Step::Write("forbidden".into()),
+            ],
+            Plan::Guard | Plan::SlowGuard => vec![
                 Step::Query("guard?".into(), ()),
                 Step::Write("forbidden".into()),
             ],
@@ -170,7 +196,21 @@ impl Engine for Subject {
             ],
         })
     }
+    fn should_run(&self, _: &()) -> Result<bool> {
+        if matches!(self.plan, Plan::Predicate) {
+            self.callback.wait();
+        }
+        Ok(true)
+    }
+    fn first_mutation(&mut self, _: &CatalogRequest) {
+        if matches!(self.plan, Plan::Mutation) {
+            self.callback.wait();
+        }
+    }
     fn decode(&self, _: (), _: &str) -> Result<Option<CatalogReply>> {
+        if matches!(self.plan, Plan::SlowGuard) {
+            self.callback.wait();
+        }
         Err(DriverError::new(
             ErrorKind::InvalidArgument,
             "known guard refusal",
@@ -189,15 +229,19 @@ impl Engine for Subject {
     }
 }
 fn fixture(plan: Plan, budget: Option<Duration>) -> (Subject, Host) {
+    let gate = Arc::new(Gate::default());
     (
         Subject {
             plan,
             budget,
             invalidated: Arc::default(),
+            callback: gate.clone(),
         },
         Host {
-            gate: Arc::default(),
+            gate,
             events: Arc::default(),
+            hold_query: !matches!(plan, Plan::SlowGuard),
+            malformed: matches!(plan, Plan::LateEoi),
         },
     )
 }
@@ -307,6 +351,7 @@ mod admission {
             plan: Plan::Guard,
             budget: None,
             invalidated: Arc::default(),
+            callback: Arc::default(),
         }
     }
     impl DriverFactory for Factory {
@@ -521,5 +566,96 @@ mod admission {
         );
         assert!(!b.recovery_required());
         b.close(false).await.unwrap();
+    }
+}
+
+#[test]
+fn cancellation_during_decoder_cannot_become_healthy_refusal() {
+    let (engine, host) = fixture(Plan::SlowGuard, None);
+    let flag = CancellationFlag::default();
+    let task = std::thread::spawn({
+        let (host, flag) = (host.clone(), flag.clone());
+        move || {
+            let _scope = flag.enter();
+            let mut device = Device::new(engine, Box::new(host), ConnectionOwnership::Borrowed);
+            let e = device.invoke(CatalogRequest::SwitchOpenAll).unwrap_err();
+            assert_eq!(
+                device
+                    .invoke(CatalogRequest::SwitchOpenAll)
+                    .unwrap_err()
+                    .kind,
+                ErrorKind::SessionNeedsRecovery
+            );
+            e
+        }
+    });
+    host.gate.entered();
+    flag.cancel();
+    assert!(!task.is_finished());
+    host.gate.release();
+    assert_eq!(task.join().unwrap().kind, ErrorKind::Cancelled);
+    assert_eq!(*host.events.lock().unwrap(), ["guard?"]);
+}
+#[cfg(feature = "async")]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn callback_and_malformed_eoi_boundaries_respect_deadline_before_outcome_or_io() {
+    use instrument_scpi::procedural::AsyncDevice;
+    for native in [false, true] {
+        for plan in [
+            Plan::SlowGuard,
+            Plan::Predicate,
+            Plan::Mutation,
+            Plan::LateEoi,
+        ] {
+            let (engine, host) = fixture(plan, Some(Duration::from_millis(10)));
+            let task = tokio::spawn({
+                let host = host.clone();
+                async move {
+                    if native {
+                        let mut device =
+                            AsyncDevice::new(engine, Box::new(host), ConnectionOwnership::Borrowed);
+                        let e = device
+                            .invoke_async(CatalogRequest::SwitchOpenAll)
+                            .await
+                            .unwrap_err();
+                        if !matches!(plan, Plan::Predicate) {
+                            assert_eq!(
+                                device
+                                    .invoke_async(CatalogRequest::SwitchOpenAll)
+                                    .await
+                                    .unwrap_err()
+                                    .kind,
+                                ErrorKind::SessionNeedsRecovery
+                            );
+                        }
+                        e
+                    } else {
+                        tokio::task::spawn_blocking(move || {
+                            let mut device =
+                                Device::new(engine, Box::new(host), ConnectionOwnership::Borrowed);
+                            let e = device.invoke(CatalogRequest::SwitchOpenAll).unwrap_err();
+                            if !matches!(plan, Plan::Predicate) {
+                                assert_eq!(
+                                    device
+                                        .invoke(CatalogRequest::SwitchOpenAll)
+                                        .unwrap_err()
+                                        .kind,
+                                    ErrorKind::SessionNeedsRecovery
+                                );
+                            }
+                            e
+                        })
+                        .await
+                        .unwrap()
+                    }
+                }
+            });
+            host.gate.entered();
+            std::thread::sleep(Duration::from_millis(30));
+            assert!(!task.is_finished());
+            host.gate.release();
+            assert_eq!(task.await.unwrap().kind, ErrorKind::Timeout);
+            assert!(!host.events.lock().unwrap().iter().any(|m| m == "forbidden"));
+        }
     }
 }

@@ -3552,11 +3552,11 @@
   "oracle": "validation/neutral/extended-opentap-oracle.json",
   "oracleSha256": "649500c39d93017f52a36de23d10a743192d43fc8c350ebda0881537f4c65a8b",
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:procedure-feedback-v3"
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v5"
   ],
   "hardwareValidated": false,
   "applicationModified": false,
   "currentSdkOperationCount": 186,
   "procedureOracle": "validation/neutral/procedure-opentap-oracle.json",
-  "procedureOracleSha256": "2f3c8394a5fc8c096de36ee606f36a77938910926ad6d19e0471b70df38ee98c"
+  "procedureOracleSha256": "4aee43dee91766f7bb5b74b93a11ab57a639f46bae6afc46568f4febd85c3263"
 }
