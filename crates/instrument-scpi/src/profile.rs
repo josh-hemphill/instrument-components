@@ -361,6 +361,7 @@ impl Profile {
                 metadata.result,
                 ReplyKind::CalibratedWaveform
                     | ReplyKind::SpectrumTrace
+                    | ReplyKind::SpectrumTimeTrace
                     | ReplyKind::SpectrumCapture
                     | ReplyKind::Amplitude
             ) {
@@ -819,6 +820,7 @@ impl Engine {
         let reply = match prepared.kind {
             ReplyKind::CalibratedWaveform
             | ReplyKind::SpectrumTrace
+            | ReplyKind::SpectrumTimeTrace
             | ReplyKind::SpectrumCapture
             | ReplyKind::Amplitude => {
                 return Err(fail(

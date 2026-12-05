@@ -743,7 +743,7 @@ ScriptStep::Close(Ok(())),
 ],
 expected: Some(CatalogReply::Unit), expected_error: None },
 CatalogCase { id: "SCPI-INVALID-SpectrumAnalyzerSetSpan-hz", calls: vec![
-CatalogRequest::SpectrumAnalyzerSetSpan { hz: 0.0 },
+CatalogRequest::SpectrumAnalyzerSetSpan { hz: -1.0 },
 ], script: vec![
 ScriptStep::Close(Ok(())),
 ],
@@ -987,5 +987,12 @@ ScriptStep::Query(":TEST:CLOSED? (@1,2)".into(), Ok("1,1".into())),
 ScriptStep::Close(Ok(())),
 ],
 expected: None, expected_error: Some(ErrorKind::Parse) },
+CatalogCase { id: "SCPI-SpectrumAnalyzerSetSpan-zero", calls: vec![
+CatalogRequest::SpectrumAnalyzerSetSpan { hz: 0.0 },
+], script: vec![
+ScriptStep::Write(":TEST:SpectrumAnalyzerSetSpan 0".into()),
+ScriptStep::Close(Ok(())),
+],
+expected: Some(CatalogReply::Unit), expected_error: None },
 ] }
 }

@@ -1,0 +1,8 @@
+[package]
+name="driver-validation-dependencies"
+version="0.0.0"
+edition="2021"
+publish=false
+[workspace]
+[dependencies]
+num-bigint="=0.4.8"

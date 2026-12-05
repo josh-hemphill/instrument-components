@@ -86,4 +86,21 @@ public sealed class CallerCancellationCommitTests
         } finally {await handle.CloseAsync();}
         Assert.Equal(1,backend.Closes);
     }
+    private sealed class OpaqueSync:IDeviceBackend,ICatalogBackend {
+        internal readonly ManualResetEventSlim Entered=new(),Release=new();internal int Calls;
+        public IReadOnlySet<Operation> Operations=>new HashSet<Operation>{Operation.CatalogSwitchOpenAll};public ICatalogBackend Catalog=>this;
+        public CatalogReply Invoke(CatalogRequest request){Interlocked.Increment(ref Calls);Entered.Set();if(!Release.Wait(TimeSpan.FromSeconds(5)))throw new TimeoutException("Bounded opaque test provider");return new CatalogReply.Empty();}
+        public void Dispose(){}
+    }
+    private sealed class OpaqueFactory(OpaqueSync backend):IDriverFactory {
+        public DriverDescriptor Descriptor=>new("test.opaque",DriverContract.Major,[new ExactIdentityRule("opaque","Example","Block")],backend.Operations);
+        public IReadOnlySet<ExecutionMode> ExecutionModes=>new HashSet<ExecutionMode>{ExecutionMode.Sync};public IDeviceBackend Open(DriverOpenContext context)=>backend;
+    }
+    [Fact]public async Task CancelledOpaqueSyncBackendDrainsThenQuarantinesQueuedWork(){
+        var backend=new OpaqueSync();var registry=new DriverRegistry([new OpaqueFactory(backend)]);var h=registry.Open(new(new("opaque","fixture"),new()),new(DriverId:"test.opaque"));using var caller=new CancellationTokenSource();
+        var first=Task.Run(()=>Assert.Throws<DriverException>(()=>h.Invoke(new SwitchOpenAllRequest(),caller.Token)));Task<DriverException>? second=null;
+        try{Assert.True(backend.Entered.Wait(TimeSpan.FromSeconds(5)));caller.Cancel();Assert.False(first.IsCompleted);second=Task.Run(()=>Assert.Throws<DriverException>(()=>h.Invoke(new SwitchOpenAllRequest())));Assert.True(SpinWait.SpinUntil(()=>h.PendingOperations>0,TimeSpan.FromSeconds(5)));Assert.Equal(1,backend.Calls);backend.Release.Set();Assert.Equal(DriverErrorKind.Cancelled,(await first.WaitAsync(TimeSpan.FromSeconds(5))).Kind);Assert.Equal(DriverErrorKind.SessionNeedsRecovery,(await second.WaitAsync(TimeSpan.FromSeconds(5))).Kind);Assert.Equal(1,backend.Calls);}
+        finally{backend.Release.Set();await first;if(second is not null)await second;h.Close();}
+    }
+
 }

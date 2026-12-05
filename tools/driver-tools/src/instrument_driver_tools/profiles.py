@@ -116,7 +116,7 @@ def validate(data, schema_path=None):
                     import math
                     number=float(value);constraint=next(p['constraint'] for p in op['parameters'] if p['name']==key)
                     if not math.isfinite(number) or constraint=='positive' and number<=0 or constraint=='nonnegative' and number<0 or constraint=='percent' and not 0<=number<=100: raise ValueError('Invalid numeric default')
-            if op['result'] in ('calibrated_waveform','spectrum_trace','spectrum_capture','amplitude'):raise ValueError('Calibrated acquisition requires a procedural backend')
+            if op['result'] in ('calibrated_waveform','spectrum_trace','spectrum_capture','spectrum_time_trace','amplitude'):raise ValueError('Calibrated acquisition requires a procedural backend')
             local = name == 'DcPowerSupplyChannelCount'; shutdown = name == 'Shutdown'
             if local and outputs is None:
                 raise ValueError('Channel count requires inventory')

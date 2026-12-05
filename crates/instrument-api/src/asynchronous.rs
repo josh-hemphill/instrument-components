@@ -26,6 +26,13 @@ pub trait AsyncSafeShutdown: Send {
 /// Resource-only close is synchronous/nonblocking and must preserve borrowed I/O.
 /// An abandoned open future must release everything it acquired (normally via RAII).
 pub trait AsyncDeviceBackend: Send {
+    /// Opt into SDK admission progress only when the entire top-level operation
+    /// performs no hidden I/O or owned-state mutation. Every transfer, mutation
+    /// attempt and commit must mark dispatch first. Wrappers default to opaque.
+    fn provides_dispatch_progress(&self) -> bool {
+        false
+    }
+
     fn catalog(&mut self) -> Option<&mut dyn crate::catalog::AsyncCatalogBackend> {
         None
     }

@@ -32,18 +32,10 @@ public sealed class NativeBoardQueueTests
             thread.Abort(); await done.Task.WaitAsync(Limit);
             Assert.DoesNotContain(host.Events, e => e.StartsWith("beta:")); Assert.Empty(tables.Values);
             Assert.True(coordinator.Snapshot(bus).Active); Assert.Equal(0, coordinator.Snapshot(bus).Pending);
-            // The SDK already entered beta's backend before it queued on the board.
-            // Preserve its conservative in-memory recovery requirement even though
-            // this coordinated transport proves that no beta payload was sent.
-            Assert.True(second.RecoveryRequired); Assert.False(coordinator.NeedsRecovery(bus, new(4)));
-            Assert.Equal(DriverErrorKind.SessionNeedsRecovery, (await Assert.ThrowsAsync<DriverException>(() => second.InvokeAsync(new DmmMeasureResistanceRequest(null)))).Kind);
-            Assert.DoesNotContain(host.Events, e => e.StartsWith("beta:"));
+            // SDK admission proves no beta I/O; cancellation preserves a usable handle.
+            Assert.False(second.RecoveryRequired);Assert.False(coordinator.NeedsRecovery(bus,new(4)));
             host.Release.TrySetResult(); Assert.Equal(1.25, (await held.WaitAsync(Limit)).IntoQuantity().Value);
-            await second.CloseAsync();
-            // The physical coordinator was never poisoned. Explicit host close/reopen
-            // obtains a new driver instance; partial-I/O poison would survive reopen.
-            await using var reopened = await Registry().OpenNativeAsync(new(beta, new("Example", "Device")));
-            Assert.Equal(1.25, (await reopened.InvokeAsync(new DmmMeasureResistanceRequest(null))).IntoQuantity().Value);
+            Assert.Equal(1.25,(await second.InvokeAsync(new DmmMeasureResistanceRequest(null))).IntoQuantity().Value);
             Assert.Equal(new[] { "alpha:CONFIG", "alpha:READ?", "alpha:COMPLETE", "beta:CONFIG", "beta:READ?", "beta:COMPLETE" }, host.Events);
         }
         finally { host.Release.TrySetResult(); await held; await first.CloseAsync(); await second.CloseAsync(); }

@@ -75,6 +75,62 @@ public sealed class OscilloscopeReadChannelPositionStep : InstrumentBoundStep<Os
     }
 }
 
+[Display("Oscilloscope Read Delayed Timebase Scale", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Publish the observed scale of the delayed timebase in seconds per division.")]
+public sealed class OscilloscopeReadDelayedTimebaseScaleStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadDelayedTimebaseScaleRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "OscilloscopeReadDelayedTimebaseScale", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Oscilloscope Read Horizontal Position", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Publish the observed trigger-relative position in seconds on the current editing timebase. Main reads the main position. Window and Zone read the delayed position.")]
+public sealed class OscilloscopeReadHorizontalPositionStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadHorizontalPositionRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "OscilloscopeReadHorizontalPosition", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Oscilloscope Read Probe Factor", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Publish the instrument’s displayed probe multiplier for the selected channel. Compare it with the commissioned physical probe, particularly after a reset.")]
+public sealed class OscilloscopeReadProbeFactorStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    [Display("Channel", Order: 2)]
+    public uint Channel { get; set; } = 1;
+
+    public OscilloscopeReadProbeFactorStep()
+    {
+        Rules.Add(() => Channel >= 1, "Channel must be at least 1.", nameof(Channel));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadProbeFactorRequest(Channel);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoCount();
+        TypedResults.PublishCount(Results, "OscilloscopeReadProbeFactor", value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Oscilloscope Read Timebase Scale", Groups: ["Instrument Components", "Scope", "Typed Operations"], Description: "Execute the selected driver operation OscilloscopeReadTimebaseScale. Availability and device limits depend on the commissioned factory and transport.")]
 public sealed class OscilloscopeReadTimebaseScaleStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
@@ -219,6 +275,101 @@ public sealed class OscilloscopeSetChannelPositionStep : InstrumentBoundStep<Osc
             return;
 
         instrument.Scope.SetChannelPosition(Channel, Divisions);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Oscilloscope Set Delayed Timebase Scale", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Set the delayed timebase in seconds per division and publish the observed scale. Choose a setting no slower than the current main timebase and compatible with the acquisition mode.")]
+public sealed class OscilloscopeSetDelayedTimebaseScaleStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    [Display("Delayed scale (s/div)", Order: 2)]
+    public double SecondsPerDiv { get; set; } = 1;
+
+    public OscilloscopeSetDelayedTimebaseScaleStep()
+    {
+        Rules.Add(() => double.IsFinite(SecondsPerDiv), "Delayed scale (s/div) must be a finite number.", nameof(SecondsPerDiv));
+        Rules.Add(() => (SecondsPerDiv > 0), "Delayed scale (s/div) violates the operation's positive constraint.", nameof(SecondsPerDiv));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeSetDelayedTimebaseScaleRequest(SecondsPerDiv);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "OscilloscopeSetDelayedTimebaseScale", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Oscilloscope Set Horizontal Position", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Set the signed trigger-relative position on the current editing timebase and publish the observed position in seconds. Main edits the main timebase. Window and Zone edit the delayed timebase. The realized position may be quantized.")]
+public sealed class OscilloscopeSetHorizontalPositionStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    [Display("Horizontal position (s)", Order: 2)]
+    public double Seconds { get; set; } = 1;
+
+    public OscilloscopeSetHorizontalPositionStep()
+    {
+        Rules.Add(() => double.IsFinite(Seconds), "Horizontal position (s) must be a finite number.", nameof(Seconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeSetHorizontalPositionRequest(Seconds);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoQuantity();
+        TypedResults.PublishQuantity(Results, "OscilloscopeSetHorizontalPosition", value, instrument, request, execution.Context);
+        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Oscilloscope Set Horizontal View", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Select how the scope edits and acquires its timebase. Main uses the main timebase, Window uses the delayed timebase, and Zone edits the delayed window while acquiring on the main timebase.")]
+public sealed class OscilloscopeSetHorizontalViewStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    [Display("Horizontal view", Order: 2)]
+    public HorizontalView View { get; set; } = global::InstrumentComponents.Drivers.Catalog.HorizontalView.Main;
+
+    public OscilloscopeSetHorizontalViewStep()
+    {
+        Rules.Add(() => Enum.IsDefined(View), "Select a defined Horizontal view.", nameof(View));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Scope.SetHorizontalView(View);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Oscilloscope Set Probe Factor", Groups: ["Instrument Components", "Oscilloscope", "Typed Operations"], Description: "Set the displayed probe factor to match the physically commissioned probe on the selected channel.")]
+public sealed class OscilloscopeSetProbeFactorStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    [Display("Channel", Order: 2)]
+    public uint Channel { get; set; } = 1;
+
+    [Display("Probe factor (×)", Order: 3)]
+    public uint Factor { get; set; } = 1;
+
+    public OscilloscopeSetProbeFactorStep()
+    {
+        Rules.Add(() => Channel >= 1, "Channel must be at least 1.", nameof(Channel));
+        Rules.Add(() => Factor >= 1, "Probe factor (×) must be at least 1.", nameof(Factor));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Scope.SetProbeFactor(Channel, Factor);
         UpgradeVerdict(Verdict.Pass);
     }
 }

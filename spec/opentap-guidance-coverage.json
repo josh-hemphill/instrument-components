@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "scope": "Current OpenTAP support, including counter stop holdoff and unit-aware spectra; source candidate, hardware unvalidated.",
+  "scope": "Current OpenTAP support including the procedure feedback additions. Source candidate, hardware unvalidated.",
   "baselineSdkOperationCount": 161,
   "baselineLegacyStepCount": 85,
-  "currentStepCount": 174,
+  "currentStepCount": 196,
   "operations": [
     {
       "operation": "DmmMeasureVoltageDc",
@@ -2440,6 +2440,314 @@
           "oracle": "validation/neutral/extended-opentap-oracle.json"
         }
       ]
+    },
+    {
+      "operation": "CounterSetRelativeTriggerLevel",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_counter_set_relative_trigger_level",
+          "stepTypeName": "CounterSetRelativeTriggerLevelStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/CounterSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "SwitchOpenAllAnalogBuses",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_switch_open_all_analog_buses",
+          "stepTypeName": "SwitchOpenAllAnalogBusesStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SwitchSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmSetAutoZero",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_set_auto_zero",
+          "stepTypeName": "DmmSetAutoZeroStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmReadAutoZero",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_read_auto_zero",
+          "stepTypeName": "DmmReadAutoZeroStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "typedBoolean",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmSetDisplayEnabled",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_set_display_enabled",
+          "stepTypeName": "DmmSetDisplayEnabledStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmReadDisplayEnabled",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_read_display_enabled",
+          "stepTypeName": "DmmReadDisplayEnabledStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "typedBoolean",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmSetMathEnabled",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_set_math_enabled",
+          "stepTypeName": "DmmSetMathEnabledStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmReadMathEnabled",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_read_math_enabled",
+          "stepTypeName": "DmmReadMathEnabledStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "typedBoolean",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmBeginVoltageDcPolling",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_begin_voltage_dc_polling",
+          "stepTypeName": "DmmBeginVoltageDcPollingStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmPollVoltageDc",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_poll_voltage_dc",
+          "stepTypeName": "DmmPollVoltageDcStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "typedQuantity",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "DmmEndVoltageDcPolling",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_dmm_end_voltage_dc_polling",
+          "stepTypeName": "DmmEndVoltageDcPollingStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeSetHorizontalView",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_set_horizontal_view",
+          "stepTypeName": "OscilloscopeSetHorizontalViewStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeSetDelayedTimebaseScale",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_set_delayed_timebase_scale",
+          "stepTypeName": "OscilloscopeSetDelayedTimebaseScaleStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "typedQuantity",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeReadDelayedTimebaseScale",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_read_delayed_timebase_scale",
+          "stepTypeName": "OscilloscopeReadDelayedTimebaseScaleStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "typedQuantity",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeSetHorizontalPosition",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_set_horizontal_position",
+          "stepTypeName": "OscilloscopeSetHorizontalPositionStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "typedQuantity",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeReadHorizontalPosition",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_read_horizontal_position",
+          "stepTypeName": "OscilloscopeReadHorizontalPositionStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "typedQuantity",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeSetProbeFactor",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_set_probe_factor",
+          "stepTypeName": "OscilloscopeSetProbeFactorStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeReadProbeFactor",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_read_probe_factor",
+          "stepTypeName": "OscilloscopeReadProbeFactorStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "typedCount",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "SpectrumAnalyzerWaitOpcWithTimeout",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_spectrum_analyzer_wait_opc_with_timeout",
+          "stepTypeName": "SpectrumAnalyzerWaitOpcWithTimeoutStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SpectrumAnalyzerSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "SpectrumAnalyzerReadSweepComplete",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_spectrum_analyzer_read_sweep_complete",
+          "stepTypeName": "SpectrumAnalyzerReadSweepCompleteStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SpectrumAnalyzerSteps.g.cs",
+          "resultMode": "typedBoolean",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "SpectrumAnalyzerCaptureTimeTrace",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_spectrum_analyzer_capture_time_trace",
+          "stepTypeName": "SpectrumAnalyzerCaptureTimeTraceStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SpectrumAnalyzerSteps.g.cs",
+          "resultMode": "typedSpectrumTimeTrace",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "SpectrumAnalyzerFetchCompletedTimeTrace",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_spectrum_analyzer_fetch_completed_time_trace",
+          "stepTypeName": "SpectrumAnalyzerFetchCompletedTimeTraceStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SpectrumAnalyzerSteps.g.cs",
+          "resultMode": "typedSpectrumTimeTrace",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
     }
   ],
   "guidanceClauses": [
@@ -2642,6 +2950,46 @@
       "source": "dotnet/src/InstrumentComponents.OpenTap/DeviceInstrument.cs",
       "test": "dotnet/tests/InstrumentComponents.OpenTap.Tests/ExtendedSafetyTests.cs",
       "disposition": "Separate explicit device steps, existing legacy Shutdown-then-Reset order and default-denied board administration. Close/normal abort never infer clear/IFC."
+    },
+    {
+      "id": "G26",
+      "requirement": "Counter event-relative trigger level",
+      "supportLevel": "plugin-and-driver-qualified",
+      "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/CounterSteps.g.cs",
+      "test": "dotnet/tests/InstrumentComponents.OpenTap.Tests/ExtendedOperationOracleTests.cs",
+      "disposition": "Typed event selector and percent on the common neutral handle. The selected driver qualifies physical routes and event support."
+    },
+    {
+      "id": "G27",
+      "requirement": "Independent chassis analog-bus scope",
+      "supportLevel": "plugin-and-driver-qualified",
+      "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/SwitchSteps.g.cs",
+      "test": "dotnet/tests/InstrumentComponents.OpenTap.Tests/ExtendedOperationOracleTests.cs",
+      "disposition": "A distinct capability-qualified Open All Analog Buses action reaches the selected driver. The endpoint defines authorization and installed-module inventory."
+    },
+    {
+      "id": "G28",
+      "requirement": "Owned fixed-DC DMM polling and controls",
+      "supportLevel": "plugin-and-driver-qualified",
+      "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/DmmSteps.g.cs",
+      "test": "dotnet/tests/InstrumentComponents.OpenTap.Tests/ExtendedOperationOracleTests.cs",
+      "disposition": "Explicit exclusive control and zero-delay settings survive reload. Begin, Poll and End forward their separate operations. Boolean settings and Volt readings retain their types."
+    },
+    {
+      "id": "G29",
+      "requirement": "Scope delayed view, observed position and probe factor",
+      "supportLevel": "plugin-and-driver-qualified",
+      "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+      "test": "dotnet/tests/InstrumentComponents.OpenTap.Tests/ExtendedOperationOracleTests.cs",
+      "disposition": "Saved view, delay, position and channel values forward to the selected driver. Published quantities report observed position and delayed scale. Probe factor is a count."
+    },
+    {
+      "id": "G30",
+      "requirement": "Owned sweep completion and nominal time trace",
+      "supportLevel": "plugin-and-driver-qualified",
+      "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/TypedResults.cs",
+      "test": "dotnet/tests/InstrumentComponents.OpenTap.Tests/ExtendedOperationOracleTests.cs",
+      "disposition": "Saved explicit timeout settings and retained completion results forward through the neutral handle. SpectrumTime.v1 publishes nominal seconds and unit-explicit amplitudes with carrier, sweep time and impedance metadata."
     }
   ],
   "openTapSteps": [
@@ -3089,14 +3437,126 @@
       "id": "extended_spectrum_analyzer_capture_spectrum",
       "stepTypeName": "SpectrumAnalyzerCaptureSpectrumStep",
       "targetOperation": "SpectrumAnalyzerFetchSpectrum"
+    },
+    {
+      "id": "procedure_counter_set_relative_trigger_level",
+      "stepTypeName": "CounterSetRelativeTriggerLevelStep",
+      "targetOperation": "CounterSetRelativeTriggerLevel"
+    },
+    {
+      "id": "procedure_switch_open_all_analog_buses",
+      "stepTypeName": "SwitchOpenAllAnalogBusesStep",
+      "targetOperation": "SwitchOpenAllAnalogBuses"
+    },
+    {
+      "id": "procedure_dmm_set_auto_zero",
+      "stepTypeName": "DmmSetAutoZeroStep",
+      "targetOperation": "DmmSetAutoZero"
+    },
+    {
+      "id": "procedure_dmm_read_auto_zero",
+      "stepTypeName": "DmmReadAutoZeroStep",
+      "targetOperation": "DmmReadAutoZero"
+    },
+    {
+      "id": "procedure_dmm_set_display_enabled",
+      "stepTypeName": "DmmSetDisplayEnabledStep",
+      "targetOperation": "DmmSetDisplayEnabled"
+    },
+    {
+      "id": "procedure_dmm_read_display_enabled",
+      "stepTypeName": "DmmReadDisplayEnabledStep",
+      "targetOperation": "DmmReadDisplayEnabled"
+    },
+    {
+      "id": "procedure_dmm_set_math_enabled",
+      "stepTypeName": "DmmSetMathEnabledStep",
+      "targetOperation": "DmmSetMathEnabled"
+    },
+    {
+      "id": "procedure_dmm_read_math_enabled",
+      "stepTypeName": "DmmReadMathEnabledStep",
+      "targetOperation": "DmmReadMathEnabled"
+    },
+    {
+      "id": "procedure_dmm_begin_voltage_dc_polling",
+      "stepTypeName": "DmmBeginVoltageDcPollingStep",
+      "targetOperation": "DmmBeginVoltageDcPolling"
+    },
+    {
+      "id": "procedure_dmm_poll_voltage_dc",
+      "stepTypeName": "DmmPollVoltageDcStep",
+      "targetOperation": "DmmPollVoltageDc"
+    },
+    {
+      "id": "procedure_dmm_end_voltage_dc_polling",
+      "stepTypeName": "DmmEndVoltageDcPollingStep",
+      "targetOperation": "DmmEndVoltageDcPolling"
+    },
+    {
+      "id": "procedure_oscilloscope_set_horizontal_view",
+      "stepTypeName": "OscilloscopeSetHorizontalViewStep",
+      "targetOperation": "OscilloscopeSetHorizontalView"
+    },
+    {
+      "id": "procedure_oscilloscope_set_delayed_timebase_scale",
+      "stepTypeName": "OscilloscopeSetDelayedTimebaseScaleStep",
+      "targetOperation": "OscilloscopeSetDelayedTimebaseScale"
+    },
+    {
+      "id": "procedure_oscilloscope_read_delayed_timebase_scale",
+      "stepTypeName": "OscilloscopeReadDelayedTimebaseScaleStep",
+      "targetOperation": "OscilloscopeReadDelayedTimebaseScale"
+    },
+    {
+      "id": "procedure_oscilloscope_set_horizontal_position",
+      "stepTypeName": "OscilloscopeSetHorizontalPositionStep",
+      "targetOperation": "OscilloscopeSetHorizontalPosition"
+    },
+    {
+      "id": "procedure_oscilloscope_read_horizontal_position",
+      "stepTypeName": "OscilloscopeReadHorizontalPositionStep",
+      "targetOperation": "OscilloscopeReadHorizontalPosition"
+    },
+    {
+      "id": "procedure_oscilloscope_set_probe_factor",
+      "stepTypeName": "OscilloscopeSetProbeFactorStep",
+      "targetOperation": "OscilloscopeSetProbeFactor"
+    },
+    {
+      "id": "procedure_oscilloscope_read_probe_factor",
+      "stepTypeName": "OscilloscopeReadProbeFactorStep",
+      "targetOperation": "OscilloscopeReadProbeFactor"
+    },
+    {
+      "id": "procedure_spectrum_analyzer_wait_opc_with_timeout",
+      "stepTypeName": "SpectrumAnalyzerWaitOpcWithTimeoutStep",
+      "targetOperation": "SpectrumAnalyzerWaitOpcWithTimeout"
+    },
+    {
+      "id": "procedure_spectrum_analyzer_read_sweep_complete",
+      "stepTypeName": "SpectrumAnalyzerReadSweepCompleteStep",
+      "targetOperation": "SpectrumAnalyzerReadSweepComplete"
+    },
+    {
+      "id": "procedure_spectrum_analyzer_capture_time_trace",
+      "stepTypeName": "SpectrumAnalyzerCaptureTimeTraceStep",
+      "targetOperation": "SpectrumAnalyzerCaptureTimeTrace"
+    },
+    {
+      "id": "procedure_spectrum_analyzer_fetch_completed_time_trace",
+      "stepTypeName": "SpectrumAnalyzerFetchCompletedTimeTraceStep",
+      "targetOperation": "SpectrumAnalyzerFetchCompletedTimeTrace"
     }
   ],
   "oracle": "validation/neutral/extended-opentap-oracle.json",
   "oracleSha256": "649500c39d93017f52a36de23d10a743192d43fc8c350ebda0881537f4c65a8b",
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:alpha2-release"
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
   ],
   "hardwareValidated": false,
   "applicationModified": false,
-  "currentSdkOperationCount": 164
+  "currentSdkOperationCount": 186,
+  "procedureOracle": "validation/neutral/procedure-opentap-oracle.json",
+  "procedureOracleSha256": "4aee43dee91766f7bb5b74b93a11ab57a639f46bae6afc46568f4febd85c3263"
 }

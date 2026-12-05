@@ -1,6 +1,6 @@
 {
   "executionCellIds": [
-    "core-opentap:linux-x64:net8.0:alpha2-release"
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
   ],
   "openTapSteps": [
     {
@@ -75,7 +75,7 @@
   "oracle": "validation/neutral/additional-opentap-oracle.json",
   "oracleSha256": "72868e6cde4e87a30c1456cf797efe360af950b65c93bac758efb31901fe9b37",
   "schemaVersion": 2,
-  "scope": "Neutral capability additions after the historical extraction baseline; source-only counter/spectrum follow-up is distinguished from published0.4 contracts. No external implementation dependency.",
+  "scope": "Neutral capability additions after historical extraction including unreleased procedure feedback. External factories remain independently registered.",
   "extendedSdkOperations": [
     "ClearStatus",
     "DeviceClear",
@@ -146,12 +146,35 @@
     "OscilloscopeReadTriggerHoldoff",
     "CounterSetTimeIntervalStopDelay",
     "SpectrumAnalyzerSetReferenceLevel",
-    "SpectrumAnalyzerFetchSpectrum"
+    "SpectrumAnalyzerFetchSpectrum",
+    "CounterSetRelativeTriggerLevel",
+    "SwitchOpenAllAnalogBuses",
+    "DmmSetAutoZero",
+    "DmmReadAutoZero",
+    "DmmSetDisplayEnabled",
+    "DmmReadDisplayEnabled",
+    "DmmSetMathEnabled",
+    "DmmReadMathEnabled",
+    "DmmBeginVoltageDcPolling",
+    "DmmPollVoltageDc",
+    "DmmEndVoltageDcPolling",
+    "OscilloscopeSetHorizontalView",
+    "OscilloscopeSetDelayedTimebaseScale",
+    "OscilloscopeReadDelayedTimebaseScale",
+    "OscilloscopeSetHorizontalPosition",
+    "OscilloscopeReadHorizontalPosition",
+    "OscilloscopeSetProbeFactor",
+    "OscilloscopeReadProbeFactor",
+    "SpectrumAnalyzerWaitOpcWithTimeout",
+    "SpectrumAnalyzerReadSweepComplete",
+    "SpectrumAnalyzerCaptureTimeTrace",
+    "SpectrumAnalyzerFetchCompletedTimeTrace"
   ],
-  "extendedSdkDisposition": "SDK-only neutral contracts implemented by explicitly selected external factories. Published0.4 contracts and the unreleased counter/spectrum follow-up are qualified by source-specific software evidence, not hardware validation. Current OpenTAP mappings and actual executions are indexed separately.",
+  "extendedSdkDisposition": "Neutral contracts implemented by explicitly selected external factories. The current OpenTAP guidance ledger joins the evidence for the unreleased procedure feedback additions.",
   "pluginStepAdditions": "spec/opentap-guidance-coverage.json",
   "extendedSdkContractFiles": [
     "spec/extended-capabilities.md",
-    "spec/counter-spectrum-gaps.md"
+    "spec/counter-spectrum-gaps.md",
+    "spec/procedure-feedback.md"
   ]
 }

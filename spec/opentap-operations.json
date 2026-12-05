@@ -7944,6 +7944,874 @@
       "requiredOperations": [
         "SpectrumAnalyzerFetchSpectrum"
       ]
+    },
+    {
+      "id": "procedure_counter_set_relative_trigger_level",
+      "stepTypeName": "CounterSetRelativeTriggerLevelStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Counter",
+      "instrumentType": "CounterInstrument",
+      "accessor": "Counter",
+      "displayName": "Counter Set Relative Trigger Level",
+      "displayGroups": [
+        "Instrument Components",
+        "Counter",
+        "Typed Operations"
+      ],
+      "description": "Stage a relative threshold for a logical trigger event. Start and stop remain separate events when they share one physical input. Enter a percentage from 0 to 100 on a step size supported by the selected driver.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Event",
+          "displayName": "Trigger event",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Percent",
+          "displayName": "Trigger level (%)",
+          "type": "double",
+          "order": 3,
+          "default": 50
+        }
+      ],
+      "invoke": {
+        "operationId": "CounterSetRelativeTriggerLevel",
+        "method": "SetRelativeTriggerLevel",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Event"
+          },
+          {
+            "parameter": "Percent"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "CounterSetRelativeTriggerLevel"
+      ]
+    },
+    {
+      "id": "procedure_switch_open_all_analog_buses",
+      "stepTypeName": "SwitchOpenAllAnalogBusesStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Switch",
+      "instrumentType": "SwitchInstrument",
+      "accessor": "Matrix",
+      "displayName": "Switch Open All Analog Buses",
+      "displayGroups": [
+        "Instrument Components",
+        "Switch",
+        "Typed Operations"
+      ],
+      "description": "Open the eligible analog-bus relays across the chassis, including routes outside the bound channel list. Requires separate chassis-wide analog-bus authority. The selected driver checks for autonomous operation before acting and reports command acceptance. Command acceptance does not prove electrical isolation.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SwitchOpenAllAnalogBuses",
+        "method": "OpenAllAnalogBuses",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SwitchOpenAllAnalogBuses"
+      ]
+    },
+    {
+      "id": "procedure_dmm_set_auto_zero",
+      "stepTypeName": "DmmSetAutoZeroStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Set Auto Zero",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Choose Off, On, or Once for a measurement function that supports autozero control. Once performs a zero operation and leaves autozero off. Apply changes deliberately before beginning owned DC polling.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Mode",
+          "displayName": "Autozero mode",
+          "type": "enum",
+          "order": 2,
+          "enumType": "AutoZeroMode",
+          "default": "Off"
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmSetAutoZero",
+        "method": "SetAutoZero",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Mode"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmSetAutoZero"
+      ]
+    },
+    {
+      "id": "procedure_dmm_read_auto_zero",
+      "stepTypeName": "DmmReadAutoZeroStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Auto Zero",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Report whether autozero is enabled. After a successful Once operation, Off is the expected steady state.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadAutoZero",
+        "method": "ReadAutoZero",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "DmmReadAutoZero"
+      ]
+    },
+    {
+      "id": "procedure_dmm_set_display_enabled",
+      "stepTypeName": "DmmSetDisplayEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Set Display Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Enable or disable the instrument display. Choose the display state separately from autozero, math and DC polling settings.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "SettingEnabled",
+          "displayName": "Display enabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmSetDisplayEnabled",
+        "method": "SetDisplayEnabled",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "SettingEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmSetDisplayEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_read_display_enabled",
+      "stepTypeName": "DmmReadDisplayEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Display Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Report whether the instrument display is enabled.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadDisplayEnabled",
+        "method": "ReadDisplayEnabled",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "DmmReadDisplayEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_set_math_enabled",
+      "stepTypeName": "DmmSetMathEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Set Math Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Enable or disable the instrument math function. Set math Off before acquiring readings as volts in an owned DC polling sequence.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "SettingEnabled",
+          "displayName": "Math enabled",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmSetMathEnabled",
+        "method": "SetMathEnabled",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "SettingEnabled"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmSetMathEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_read_math_enabled",
+      "stepTypeName": "DmmReadMathEnabledStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Read Math Enabled",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Report whether the configured instrument math function is enabled.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmReadMathEnabled",
+        "method": "ReadMathEnabled",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "DmmReadMathEnabled"
+      ]
+    },
+    {
+      "id": "procedure_dmm_begin_voltage_dc_polling",
+      "stepTypeName": "DmmBeginVoltageDcPollingStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Begin Voltage Dc Polling",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Begin owned one-reading DC polling after configuring a fixed range and turning math and autozero off. Select both Exclusive control and Use zero trigger delay. Keep instrument settings unchanged until End. Requires an actually exclusive transport and already qualified NPLC; caller opt-ins alone do not establish exclusivity.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "ExclusiveControl",
+          "displayName": "Exclusive control",
+          "type": "bool",
+          "order": 2,
+          "default": false
+        },
+        {
+          "name": "ZeroTriggerDelay",
+          "displayName": "Use zero trigger delay",
+          "type": "bool",
+          "order": 3,
+          "default": false
+        }
+      ],
+      "invoke": {
+        "operationId": "DmmBeginVoltageDcPolling",
+        "method": "BeginVoltageDcPolling",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "ExclusiveControl"
+          },
+          {
+            "parameter": "ZeroTriggerDelay"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmBeginVoltageDcPolling"
+      ]
+    },
+    {
+      "id": "procedure_dmm_poll_voltage_dc",
+      "stepTypeName": "DmmPollVoltageDcStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm Poll Voltage Dc",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "Get one fresh voltage reading from the active fixed-DC polling setup. Finish the setup with Begin first. Any timing measured around the call describes host observation. A failed or canceled sample is not replayed; recover and explicitly reconfigure before a new Begin.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmPollVoltageDc",
+        "method": "PollVoltageDc",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "DmmPollVoltageDc"
+      ]
+    },
+    {
+      "id": "procedure_dmm_end_voltage_dc_polling",
+      "stepTypeName": "DmmEndVoltageDcPollingStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Dmm",
+      "instrumentType": "DmmInstrument",
+      "accessor": "Dmm",
+      "displayName": "Dmm End Voltage Dc Polling",
+      "displayGroups": [
+        "Instrument Components",
+        "Dmm",
+        "Typed Operations"
+      ],
+      "description": "End ownership of a healthy fixed-DC polling sequence. Trigger delay, autozero, display, and math keep their current settings. After uncertain I/O, use the selected driver\u2019s explicit recovery path and reconfigure before polling again. End performs no instrument I/O.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "DmmEndVoltageDcPolling",
+        "method": "EndVoltageDcPolling",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "DmmEndVoltageDcPolling"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_horizontal_view",
+      "stepTypeName": "OscilloscopeSetHorizontalViewStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Horizontal View",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Select how the scope edits and acquires its timebase. Main uses the main timebase, Window uses the delayed timebase, and Zone edits the delayed window while acquiring on the main timebase.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "View",
+          "displayName": "Horizontal view",
+          "type": "enum",
+          "order": 2,
+          "enumType": "HorizontalView",
+          "default": "Main"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetHorizontalView",
+        "method": "SetHorizontalView",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "View"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetHorizontalView"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_delayed_timebase_scale",
+      "stepTypeName": "OscilloscopeSetDelayedTimebaseScaleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Delayed Timebase Scale",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Set the delayed timebase in seconds per division and publish the observed scale. Choose a setting no slower than the current main timebase and compatible with the acquisition mode.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "SecondsPerDiv",
+          "displayName": "Delayed scale (s/div)",
+          "type": "double",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetDelayedTimebaseScale",
+        "method": "SetDelayedTimebaseScale",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "SecondsPerDiv"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetDelayedTimebaseScale"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_read_delayed_timebase_scale",
+      "stepTypeName": "OscilloscopeReadDelayedTimebaseScaleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Delayed Timebase Scale",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Publish the observed scale of the delayed timebase in seconds per division.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeReadDelayedTimebaseScale",
+        "method": "ReadDelayedTimebaseScale",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadDelayedTimebaseScale"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_horizontal_position",
+      "stepTypeName": "OscilloscopeSetHorizontalPositionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Horizontal Position",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Set the signed trigger-relative position on the current editing timebase and publish the observed position in seconds. Main edits the main timebase. Window and Zone edit the delayed timebase. The realized position may be quantized.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Horizontal position (s)",
+          "type": "double",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetHorizontalPosition",
+        "method": "SetHorizontalPosition",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetHorizontalPosition"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_read_horizontal_position",
+      "stepTypeName": "OscilloscopeReadHorizontalPositionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Horizontal Position",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Publish the observed trigger-relative position in seconds on the current editing timebase. Main reads the main position. Window and Zone read the delayed position.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeReadHorizontalPosition",
+        "method": "ReadHorizontalPosition",
+        "returns": "quantity",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadHorizontalPosition"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_set_probe_factor",
+      "stepTypeName": "OscilloscopeSetProbeFactorStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Set Probe Factor",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Set the displayed probe factor to match the physically commissioned probe on the selected channel.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        },
+        {
+          "name": "Factor",
+          "displayName": "Probe factor (\u00d7)",
+          "type": "uint",
+          "order": 3,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeSetProbeFactor",
+        "method": "SetProbeFactor",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Channel"
+          },
+          {
+            "parameter": "Factor"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeSetProbeFactor"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_read_probe_factor",
+      "stepTypeName": "OscilloscopeReadProbeFactorStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Read Probe Factor",
+      "displayGroups": [
+        "Instrument Components",
+        "Oscilloscope",
+        "Typed Operations"
+      ],
+      "description": "Publish the instrument\u2019s displayed probe multiplier for the selected channel. Compare it with the commissioned physical probe, particularly after a reset.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Channel",
+          "displayName": "Channel",
+          "type": "uint",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeReadProbeFactor",
+        "method": "ReadProbeFactor",
+        "returns": "uint",
+        "args": [
+          {
+            "parameter": "Channel"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedCount"
+      },
+      "requiredOperations": [
+        "OscilloscopeReadProbeFactor"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_wait_opc_with_timeout",
+      "stepTypeName": "SpectrumAnalyzerWaitOpcWithTimeoutStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Wait Opc With Timeout",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Wait for a sweep started on this instrument handle. The explicit seconds override the endpoint and driver operation budgets. Native transfers retain their separately bounded I/O policy. Use a positive whole-millisecond budget within the driver limit; this preview qualifies up to 600 seconds.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Seconds",
+          "displayName": "Operation timeout (s)",
+          "type": "double",
+          "order": 2,
+          "default": 1
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerWaitOpcWithTimeout",
+        "method": "WaitOpcWithTimeout",
+        "returns": "void",
+        "args": [
+          {
+            "parameter": "Seconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerWaitOpcWithTimeout"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_read_sweep_complete",
+      "stepTypeName": "SpectrumAnalyzerReadSweepCompleteStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Read Sweep Complete",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Check completion of an owned sweep once. False means the sweep is pending. True retains the completed sweep for a later fetch. Leave the timeout blank to use the endpoint budget, then the driver default. With neither override, the qualified preview falls back to 60 seconds, with a maximum of 600 seconds. Individual transfer timeouts remain separate.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "TimeoutSeconds",
+          "displayName": "Operation timeout (s)",
+          "type": "nullableDouble",
+          "order": 2
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerReadSweepComplete",
+        "method": "ReadSweepComplete",
+        "returns": "bool",
+        "args": [
+          {
+            "parameter": "TimeoutSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerReadSweepComplete"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_capture_time_trace",
+      "stepTypeName": "SpectrumAnalyzerCaptureTimeTraceStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Capture Time Trace",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Start and acquire a fresh time trace on a qualified ungated zero-span endpoint. The result gives nominal sweep positions in seconds and unit-explicit amplitudes. Leave the timeout blank to use the endpoint budget, then the driver default. With neither override, the qualified preview falls back to 60 seconds, with a maximum of 600 seconds. These positions are not sample-accurate timestamps; transfer timeouts remain separate.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "TimeoutSeconds",
+          "displayName": "Operation timeout (s)",
+          "type": "nullableDouble",
+          "order": 2
+        }
+      ],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerCaptureTimeTrace",
+        "method": "CaptureTimeTrace",
+        "returns": "spectrumTimeTrace",
+        "args": [
+          {
+            "parameter": "TimeoutSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedSpectrumTimeTrace"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerCaptureTimeTrace"
+      ]
+    },
+    {
+      "id": "procedure_spectrum_analyzer_fetch_completed_time_trace",
+      "stepTypeName": "SpectrumAnalyzerFetchCompletedTimeTraceStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "SpectrumAnalyzer",
+      "instrumentType": "SpectrumAnalyzerInstrument",
+      "accessor": "Analyzer",
+      "displayName": "Spectrum Analyzer Fetch Completed Time Trace",
+      "displayGroups": [
+        "Instrument Components",
+        "SpectrumAnalyzer",
+        "Typed Operations"
+      ],
+      "description": "Fetch an owned completed zero-span sweep once. Complete the sweep with Read Sweep Complete or Wait first. This step consumes the completed trace without starting another sweep. The seconds axis represents nominal sweep positions.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "SpectrumAnalyzerFetchCompletedTimeTrace",
+        "method": "FetchCompletedTimeTrace",
+        "returns": "spectrumTimeTrace",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedSpectrumTimeTrace"
+      },
+      "requiredOperations": [
+        "SpectrumAnalyzerFetchCompletedTimeTrace"
+      ]
     }
   ]
 }

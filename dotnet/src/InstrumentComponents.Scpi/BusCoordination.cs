@@ -32,7 +32,7 @@ public sealed class BusCoordinator
     private readonly Dictionary<BusKey,BoardState> _boards=[];
     internal static DriverException Error(DriverErrorKind kind,string text)=>new(kind,text);
     internal static DriverException Poisoned()=>Error(DriverErrorKind.SessionNeedsRecovery,"Physical device or bus requires explicit recovery");
-    internal static DriverException Cancelled()=>Error(DriverErrorKind.Cancelled,"Message bus generation cancelled");
+    internal static DriverException Cancelled(bool dispatched=true)=>Error(dispatched?DriverErrorKind.Cancelled:DriverErrorKind.CancelledBeforeDispatch,"Message bus generation cancelled");
     public void RegisterBus(BusKey key,IInterfaceClear? clear=null)
     {
         if(key is null||string.IsNullOrEmpty(key.Provider)||key.Provider.Length>128||key.Provider.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c is not('_' or '-' or '.')))throw Error(DriverErrorKind.InvalidArgument,"Invalid provider namespace");
@@ -71,14 +71,14 @@ public sealed class BusCoordinator
         internal readonly object Gate=new();internal readonly BoardState Board=board;internal readonly BusDeviceAddress Device=device;
         internal readonly ulong Generation=generation,Id=id;internal readonly bool Recovery=recovery;
         internal bool Started,Recovered,Completed,Failed,ReleaseRequested,Released;internal int InFlight;internal SessionSlot? Slot;
-        private void CheckBoard(){if(Board.Generation!=Generation)throw Cancelled();if(Board.Failed||Board.ActiveOwner!=Id)throw Poisoned();}
+        private void CheckBoard(bool dispatched=true){if(Board.Generation!=Generation)throw Cancelled(dispatched);if(Board.Failed||Board.ActiveOwner!=Id)throw Poisoned();}
         internal Call Start(bool recoveryIo=false) {
             if(Current.Value?.Transaction!=this)throw Error(DriverErrorKind.DriverContractViolation,"Message I/O outside operation context");
             lock(Gate){if(ReleaseRequested||Released||Completed||InFlight!=0)throw Error(DriverErrorKind.DriverContractViolation,"Lease terminal or already transferring");if(Failed)throw Poisoned();if(Recovery&&!Recovered&&!recoveryIo)throw Error(DriverErrorKind.SessionNeedsRecovery,"Only clean-boundary recovery is allowed before confirmation");lock(Board.Gate)CheckBoard();Started=true;InFlight=1;}return new(this);
         }
         internal void Complete(){lock(Gate){if(Completed||ReleaseRequested||Released||InFlight!=0||Failed)throw Error(DriverErrorKind.DriverContractViolation,"Cannot complete terminal, failed or transferring lease");lock(Board.Gate){CheckBoard();if(Recovery){if(!Recovered)throw Error(DriverErrorKind.DriverContractViolation,"No clean-boundary recovery proof");Board.Poison[Device]=false;}Completed=true;}}}
         internal IDisposable Enter(){lock(Gate){if(ReleaseRequested||Released||Completed)throw Error(DriverErrorKind.DriverContractViolation,"Cannot activate terminal lease");}return new Scope(this);}
-        internal void WaitCheck(){lock(Gate){if(ReleaseRequested||Released||Completed||Failed)throw Error(DriverErrorKind.SessionClosing,"Lease no longer active");lock(Board.Gate)CheckBoard();}}
+        internal void WaitCheck(){lock(Gate){if(ReleaseRequested||Released||Completed||Failed)throw Error(DriverErrorKind.SessionClosing,"Lease no longer active");lock(Board.Gate)CheckBoard(Started);}}
         internal void RequestRelease(){SessionSlot? slot;bool poison;lock(Gate){ReleaseRequested=true;if(Released||InFlight!=0)return;Released=true;slot=Slot;Slot=null;poison=Started&&(!Completed||Failed);}FinalizeRelease(slot,poison);}
         private void FinalizeRelease(SessionSlot? slot,bool poison){if(slot is not null)lock(slot.Gate)if(ReferenceEquals(slot.Active,this))slot.Active=null;lock(Board.Gate){if(poison)Board.Poison[Device]=true;if(Board.ActiveOwner==Id){Board.Active=false;Board.ActiveOwner=null;}}Board.Notify();}
         internal sealed class Call(Transaction transaction):IDisposable {
@@ -94,8 +94,25 @@ public sealed class BusCoordinator
     internal sealed class Lease(Transaction transaction):ITransactionLease {
         internal readonly Transaction Transaction=transaction;private int _disposed;
         public IDisposable Enter(){if(Volatile.Read(ref _disposed)!=0)throw Error(DriverErrorKind.DriverContractViolation,"Lease disposed");return Transaction.Enter();}
-        public void Settle(TimeSpan duration){var start=Stopwatch.GetTimestamp();while(true){Transaction.WaitCheck();lock(Transaction.Board.Gate){if(Transaction.Board.Generation!=Transaction.Generation)throw Cancelled();if(Transaction.Board.Failed||Transaction.Board.ActiveOwner!=Transaction.Id)throw Poisoned();var remaining=duration-Stopwatch.GetElapsedTime(start);if(remaining<=TimeSpan.Zero)return;Monitor.Wait(Transaction.Board.Gate,remaining);}}}
+        public void Settle(TimeSpan duration){
+            var start=Stopwatch.GetTimestamp();
+            while(true){
+                lock(Transaction.Gate)InvocationCancellation.Check(Transaction.Started);
+                Transaction.WaitCheck();
+                lock(Transaction.Board.Gate){
+                    if(Transaction.Board.Generation==Transaction.Generation){
+                        if(Transaction.Board.Failed||Transaction.Board.ActiveOwner!=Transaction.Id)throw Poisoned();
+                        var remaining=duration-Stopwatch.GetElapsedTime(start);if(remaining<=TimeSpan.Zero)return;
+                        Monitor.Wait(Transaction.Board.Gate,remaining<TimeSpan.FromMilliseconds(2)?remaining:TimeSpan.FromMilliseconds(2));continue;
+                    }
+                }
+                // Re-read Started in transaction->board order if generation
+                // changed, including a direct transfer that raced this wait.
+                Transaction.WaitCheck();
+            }
+        }
         public async ValueTask SettleAsync(TimeSpan duration,CancellationToken cancellationToken=default){using var timerCts=CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);var delay=Task.Delay(duration,timerCts.Token);try{while(true){cancellationToken.ThrowIfCancellationRequested();Transaction.WaitCheck();Task changed;lock(Transaction.Board.Gate){changed=Transaction.Board.Changed.Task;}Transaction.WaitCheck();if(delay.IsCompleted){await delay.ConfigureAwait(false);return;}await Task.WhenAny(delay,changed).WaitAsync(cancellationToken).ConfigureAwait(false);}}finally{timerCts.Cancel();}}
+        public void Fail(){lock(Transaction.Gate){Transaction.Failed=true;Transaction.Completed=false;}}
         public void Complete(){if(Volatile.Read(ref _disposed)!=0)throw Error(DriverErrorKind.DriverContractViolation,"Lease disposed");Transaction.Complete();}
         public void Dispose(){if(Interlocked.Exchange(ref _disposed,1)==0)Transaction.RequestRelease();}
     }
@@ -116,7 +133,7 @@ public sealed class BusCoordinator
     internal static Lease Acquire(BoardState b,BusDeviceAddress device,bool recovery)
     {
         ulong ticket,generation;lock(b.Gate){ticket=b.NextTicket;b.NextTicket=checked(b.NextTicket+1);generation=b.Generation;b.Queue.AddLast(ticket);}
-        try{lock(b.Gate)while(true){if(Attempt(b,device,recovery,generation,ticket)is{} lease)return lease;Monitor.Wait(b.Gate);}}
+        try{lock(b.Gate)while(true){InvocationCancellation.Check(false);if(Attempt(b,device,recovery,generation,ticket)is{} lease)return lease;Monitor.Wait(b.Gate,2);}}
         finally{lock(b.Gate)b.Queue.Remove(ticket);b.Notify();}
     }
     internal static async ValueTask<Lease> AcquireAsync(BoardState b,BusDeviceAddress device,bool recovery,CancellationToken ct)

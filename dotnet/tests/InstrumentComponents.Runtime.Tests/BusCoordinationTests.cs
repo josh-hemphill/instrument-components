@@ -170,7 +170,11 @@ public sealed class BusCoordinationTests
     [Fact]
     public async Task BusCancellationWakesLocalSettlingWithoutAHostJob()
     {
-        var c=Coordinator();var h=new Host();var source=NativeSource(c,h);using var io=await Open(source,"beta");using var lease=await io.BeginTransactionAsync();var settle=lease!.SettleAsync(TimeSpan.FromSeconds(60)).AsTask();c.CancelBus(Key());Assert.Equal(DriverErrorKind.Cancelled,(await Assert.ThrowsAsync<DriverException>(()=>settle.WaitAsync(Limit))).Kind);
+        foreach(var started in new[]{false,true}){
+            var c=Coordinator();var h=new Host();var source=NativeSource(c,h);using var io=await Open(source,"beta");var lease=await io.BeginTransactionAsync();using var context=lease!.Enter();if(started)await io.WriteAsync("started");
+            var settle=lease.SettleAsync(TimeSpan.FromSeconds(60)).AsTask();c.CancelBus(Key());Assert.Equal(started?DriverErrorKind.Cancelled:DriverErrorKind.CancelledBeforeDispatch,(await Assert.ThrowsAsync<DriverException>(()=>settle.WaitAsync(Limit))).Kind);
+            lease.Dispose();Assert.Equal(started,c.NeedsRecovery(Key(),new(2)));Assert.False(c.Snapshot(Key()).Active);
+        }
     }
 
 

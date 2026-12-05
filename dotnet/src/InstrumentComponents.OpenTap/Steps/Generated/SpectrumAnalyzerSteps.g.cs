@@ -20,6 +20,31 @@ public sealed class SpectrumAnalyzerCaptureSpectrumStep : InstrumentBoundStep<Sp
     }
 }
 
+[Display("Spectrum Analyzer Capture Time Trace", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Start and acquire a fresh time trace on a qualified ungated zero-span endpoint. The result gives nominal sweep positions in seconds and unit-explicit amplitudes. Leave the timeout blank to use the endpoint budget, then the driver default. With neither override, the qualified preview falls back to 60 seconds, with a maximum of 600 seconds. These positions are not sample-accurate timestamps; transfer timeouts remain separate.")]
+public sealed class SpectrumAnalyzerCaptureTimeTraceStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Operation timeout (s)", Order: 2)]
+    public double? TimeoutSeconds { get; set; }
+
+    public SpectrumAnalyzerCaptureTimeTraceStep()
+    {
+        Rules.Add(() => TimeoutSeconds is null || double.IsFinite(TimeoutSeconds.Value), "Operation timeout (s) must be finite when set.", nameof(TimeoutSeconds));
+        Rules.Add(() => TimeoutSeconds is null || (TimeoutSeconds.Value > 0), "Operation timeout (s) violates the operation's positive constraint.", nameof(TimeoutSeconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerCaptureTimeTraceRequest(TimeoutSeconds);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoSpectrumTimeTrace();
+        TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Spectrum Analyzer Clear Display", Groups: ["Instrument Components", "SpecAn", "Typed Operations"], Description: "Execute the selected driver operation SpectrumAnalyzerClearDisplay. Availability and device limits depend on the commissioned factory and transport.")]
 public sealed class SpectrumAnalyzerClearDisplayStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
 {
@@ -42,6 +67,22 @@ public sealed class SpectrumAnalyzerClearTraceStep : InstrumentBoundStep<Spectru
             return;
 
         instrument.Analyzer.ClearTrace();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Fetch Completed Time Trace", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Fetch an owned completed zero-span sweep once. Complete the sweep with Read Sweep Complete or Wait first. This step consumes the completed trace without starting another sweep. The seconds axis represents nominal sweep positions.")]
+public sealed class SpectrumAnalyzerFetchCompletedTimeTraceStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerFetchCompletedTimeTraceRequest();
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoSpectrumTimeTrace();
+        TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -129,6 +170,31 @@ public sealed class SpectrumAnalyzerMarkerYStep : InstrumentBoundStep<SpectrumAn
         var value = execution.Reply.IntoQuantity();
         TypedResults.PublishQuantity(Results, "SpectrumAnalyzerMarkerY", value, instrument, request, execution.Context);
         UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
+[Display("Spectrum Analyzer Read Sweep Complete", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Check completion of an owned sweep once. False means the sweep is pending. True retains the completed sweep for a later fetch. Leave the timeout blank to use the endpoint budget, then the driver default. With neither override, the qualified preview falls back to 60 seconds, with a maximum of 600 seconds. Individual transfer timeouts remain separate.")]
+public sealed class SpectrumAnalyzerReadSweepCompleteStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Operation timeout (s)", Order: 2)]
+    public double? TimeoutSeconds { get; set; }
+
+    public SpectrumAnalyzerReadSweepCompleteStep()
+    {
+        Rules.Add(() => TimeoutSeconds is null || double.IsFinite(TimeoutSeconds.Value), "Operation timeout (s) must be finite when set.", nameof(TimeoutSeconds));
+        Rules.Add(() => TimeoutSeconds is null || (TimeoutSeconds.Value > 0), "Operation timeout (s) violates the operation's positive constraint.", nameof(TimeoutSeconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerReadSweepCompleteRequest(TimeoutSeconds);
+        var execution = instrument.ExecuteForResult(request);
+        var value = execution.Reply.IntoBoolean();
+        TypedResults.PublishBoolean(Results, "SpectrumAnalyzerReadSweepComplete", value, instrument, request, execution.Context);
+        UpgradeVerdict(Verdict.Pass);
     }
 }
 
@@ -321,7 +387,7 @@ public sealed class SpectrumAnalyzerSetSpanStep : InstrumentBoundStep<SpectrumAn
     public SpectrumAnalyzerSetSpanStep()
     {
         Rules.Add(() => double.IsFinite(Hertz), "Span must be a finite number.", nameof(Hertz));
-        Rules.Add(() => (Hertz > 0), "Span violates the operation's positive constraint.", nameof(Hertz));
+        Rules.Add(() => (Hertz >= 0), "Span violates the operation's nonnegative constraint.", nameof(Hertz));
     }
 
     public override void Run()
@@ -541,6 +607,28 @@ public sealed class SpectrumAnalyzerWaitOpcStep : InstrumentBoundStep<SpectrumAn
             return;
 
         instrument.Analyzer.WaitOpc();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Spectrum Analyzer Wait Opc With Timeout", Groups: ["Instrument Components", "SpectrumAnalyzer", "Typed Operations"], Description: "Wait for a sweep started on this instrument handle. The explicit seconds override the endpoint and driver operation budgets. Native transfers retain their separately bounded I/O policy. Use a positive whole-millisecond budget within the driver limit; this preview qualifies up to 600 seconds.")]
+public sealed class SpectrumAnalyzerWaitOpcWithTimeoutStep : InstrumentBoundStep<SpectrumAnalyzerInstrument>
+{
+    [Display("Operation timeout (s)", Order: 2)]
+    public double Seconds { get; set; } = 1;
+
+    public SpectrumAnalyzerWaitOpcWithTimeoutStep()
+    {
+        Rules.Add(() => double.IsFinite(Seconds), "Operation timeout (s) must be a finite number.", nameof(Seconds));
+        Rules.Add(() => (Seconds > 0), "Operation timeout (s) violates the operation's positive constraint.", nameof(Seconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Analyzer.WaitOpcWithTimeout(Seconds);
         UpgradeVerdict(Verdict.Pass);
     }
 }

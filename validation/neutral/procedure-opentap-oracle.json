@@ -1,0 +1,341 @@
+{
+  "schemaVersion": 1,
+  "source": "Hand-authored saved OpenTAP settings, catalog requests and synthetic typed replies for procedure steps.",
+  "cases": [
+    {
+      "stepTypeName": "CounterSetRelativeTriggerLevelStep",
+      "resource": "CounterInstrument",
+      "operation": "CounterSetRelativeTriggerLevel",
+      "properties": {
+        "Event": 2,
+        "Percent": 37.5
+      },
+      "arguments": {
+        "event": 2,
+        "percent": 37.5
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SwitchOpenAllAnalogBusesStep",
+      "resource": "SwitchInstrument",
+      "operation": "SwitchOpenAllAnalogBuses",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmSetAutoZeroStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmSetAutoZero",
+      "properties": {
+        "Mode": "Once"
+      },
+      "arguments": {
+        "mode": "Once"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmReadAutoZeroStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmReadAutoZero",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "stepTypeName": "DmmSetDisplayEnabledStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmSetDisplayEnabled",
+      "properties": {
+        "SettingEnabled": true
+      },
+      "arguments": {
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmReadDisplayEnabledStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmReadDisplayEnabled",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "stepTypeName": "DmmSetMathEnabledStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmSetMathEnabled",
+      "properties": {
+        "SettingEnabled": true
+      },
+      "arguments": {
+        "enabled": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmReadMathEnabledStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmReadMathEnabled",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "stepTypeName": "DmmBeginVoltageDcPollingStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmBeginVoltageDcPolling",
+      "properties": {
+        "ExclusiveControl": true,
+        "ZeroTriggerDelay": true
+      },
+      "arguments": {
+        "exclusive_control": true,
+        "zero_trigger_delay": true
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "DmmPollVoltageDcStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmPollVoltageDc",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": -0.0456,
+        "unit": "Volt"
+      }
+    },
+    {
+      "stepTypeName": "DmmEndVoltageDcPollingStep",
+      "resource": "DmmInstrument",
+      "operation": "DmmEndVoltageDcPolling",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetHorizontalViewStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeSetHorizontalView",
+      "properties": {
+        "View": "Zone"
+      },
+      "arguments": {
+        "view": "Zone"
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetDelayedTimebaseScaleStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeSetDelayedTimebaseScale",
+      "properties": {
+        "SecondsPerDiv": 5e-05
+      },
+      "arguments": {
+        "seconds_per_div": 5e-05
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 5e-05,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeReadDelayedTimebaseScaleStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeReadDelayedTimebaseScale",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": 5e-05,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetHorizontalPositionStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeSetHorizontalPosition",
+      "properties": {
+        "Seconds": -3.753e-05
+      },
+      "arguments": {
+        "seconds": -3.753e-05
+      },
+      "result": {
+        "kind": "quantity",
+        "value": -3.75e-05,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeReadHorizontalPositionStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeReadHorizontalPosition",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "quantity",
+        "value": -3.75e-05,
+        "unit": "Second"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeSetProbeFactorStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeSetProbeFactor",
+      "properties": {
+        "Channel": 2,
+        "Factor": 100
+      },
+      "arguments": {
+        "channel": 2,
+        "factor": 100
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "OscilloscopeReadProbeFactorStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeReadProbeFactor",
+      "properties": {
+        "Channel": 2
+      },
+      "arguments": {
+        "channel": 2
+      },
+      "result": {
+        "kind": "count",
+        "value": 100
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerWaitOpcWithTimeoutStep",
+      "resource": "SpectrumAnalyzerInstrument",
+      "operation": "SpectrumAnalyzerWaitOpcWithTimeout",
+      "properties": {
+        "Seconds": 180.125
+      },
+      "arguments": {
+        "seconds": 180.125
+      },
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerReadSweepCompleteStep",
+      "resource": "SpectrumAnalyzerInstrument",
+      "operation": "SpectrumAnalyzerReadSweepComplete",
+      "properties": {
+        "TimeoutSeconds": 0.25
+      },
+      "arguments": {
+        "timeout_seconds": 0.25
+      },
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerCaptureTimeTraceStep",
+      "resource": "SpectrumAnalyzerInstrument",
+      "operation": "SpectrumAnalyzerCaptureTimeTrace",
+      "properties": {
+        "TimeoutSeconds": 2.75
+      },
+      "arguments": {
+        "timeout_seconds": 2.75
+      },
+      "result": {
+        "kind": "spectrum_time_trace",
+        "times": [
+          0,
+          2
+        ],
+        "amplitudes": [
+          -42.75,
+          -37.25
+        ],
+        "carrier": 10000,
+        "timeBasis": "NominalSweepPositions",
+        "reportedSweepTime": 2,
+        "rbw": 10,
+        "vbw": 20,
+        "filterEnabled": true,
+        "reference": -10,
+        "dbPerDivision": 5,
+        "binDuration": 2,
+        "inputImpedance": 1000000,
+        "calibrationImpedance": null,
+        "amplitudeUnit": "Dbv"
+      }
+    },
+    {
+      "stepTypeName": "SpectrumAnalyzerFetchCompletedTimeTraceStep",
+      "resource": "SpectrumAnalyzerInstrument",
+      "operation": "SpectrumAnalyzerFetchCompletedTimeTrace",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "spectrum_time_trace",
+        "times": [
+          0,
+          0.5,
+          1
+        ],
+        "amplitudes": [
+          -34.54,
+          -27.68,
+          -32.02
+        ],
+        "carrier": 2450000,
+        "timeBasis": "NominalSweepPositions",
+        "reportedSweepTime": 1,
+        "rbw": 300,
+        "vbw": null,
+        "filterEnabled": null,
+        "reference": -15,
+        "dbPerDivision": 2,
+        "binDuration": 0.5,
+        "inputImpedance": 1000000,
+        "calibrationImpedance": 75,
+        "amplitudeUnit": "Dbm"
+      }
+    }
+  ]
+}

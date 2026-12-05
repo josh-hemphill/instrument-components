@@ -141,6 +141,7 @@ impl AsyncScpiDevice {
             let mut preamble = None;
             let mut failures = Vec::new();
             for step in &prepared.steps {
+                instrument_api::cancellation::dispatching();
                 let result = if step.response == ResponseRole::Write {
                     self.io.write(&step.command).await
                 } else {
@@ -172,6 +173,7 @@ impl AsyncScpiDevice {
             if !failures.is_empty() {
                 return Err(error(ErrorKind::Shutdown, &failures.join("; ")));
             }
+            instrument_api::cancellation::dispatching();
             let result = self.engine.finish(&request, &prepared, value, preamble);
             if result.is_err() {
                 self.engine.invalidate();
@@ -268,6 +270,10 @@ impl AsyncSafeShutdown for AsyncScpiDevice {
     }
 }
 impl AsyncDeviceBackend for AsyncScpiDevice {
+    fn provides_dispatch_progress(&self) -> bool {
+        true
+    }
+
     fn operations(&self) -> BTreeSet<Operation> {
         operations(&self.engine.profile)
     }

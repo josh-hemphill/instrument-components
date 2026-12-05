@@ -41,6 +41,7 @@ struct Lease<'a> {
     inner: &'a NativeInner,
     slot: Option<AsyncGuard<'a, Option<Resource>>>,
     dirty: bool,
+    progress: Option<instrument_api::cancellation::DispatchProgress>,
 }
 impl Deref for Lease<'_> {
     type Target = Option<Resource>;
@@ -55,7 +56,12 @@ impl DerefMut for Lease<'_> {
 }
 impl Drop for Lease<'_> {
     fn drop(&mut self) {
-        if self.dirty {
+        if self.dirty
+            && !self
+                .progress
+                .as_ref()
+                .is_some_and(|p| p.verified_admission_only())
+        {
             self.inner.control.recovery.store(true, Ordering::Release);
         }
         let _handoff = self.inner.handoff.lock().unwrap_or_else(|p| p.into_inner());
@@ -117,6 +123,7 @@ mod tests {
                 inner: &owned,
                 slot: Some(slot),
                 dirty: false,
+                progress: None,
             });
         });
         seen.recv().unwrap();
@@ -167,6 +174,7 @@ impl NativeInner {
             inner: self,
             slot: Some(slot),
             dirty: false,
+            progress: None,
         }
     }
     fn interrupt_close(&self) {
@@ -296,6 +304,16 @@ impl NativeDeviceHandle {
                 "operation unavailable",
             ));
         }
+        let verified_protocol = lease
+            .as_mut()
+            .unwrap()
+            .0
+            .as_deref()
+            .unwrap()
+            .provides_dispatch_progress();
+        let progress =
+            instrument_api::cancellation::DispatchProgress::for_backend(verified_protocol);
+        lease.progress = Some(progress.clone());
         lease.dirty = true;
         self.inner.control.active.store(true, Ordering::Release);
         let mut active = NATIVE_ACTIVE.try_with(Clone::clone).unwrap_or_default();
@@ -303,7 +321,10 @@ impl NativeDeviceHandle {
         let result = NATIVE_ACTIVE
             .scope(
                 active,
-                action(lease.as_mut().unwrap().0.as_deref_mut().unwrap()),
+                instrument_api::cancellation::with_progress(
+                    progress,
+                    action(lease.as_mut().unwrap().0.as_deref_mut().unwrap()),
+                ),
             )
             .await;
         lease.dirty = result.as_ref().err().map(uncertain).unwrap_or(false);

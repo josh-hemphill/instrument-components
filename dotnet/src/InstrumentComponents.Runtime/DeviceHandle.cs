@@ -40,7 +40,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     private void EnterGate()
     {
         Interlocked.Increment(ref _waiting);
-        try { Monitor.Enter(_gate); }
+        try { while(!Monitor.TryEnter(_gate,2)) InvocationCancellation.Check(false); }
         finally { Interlocked.Decrement(ref _waiting); }
     }
 
@@ -50,13 +50,16 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         EnterGate();
         try
         {
+            InvocationCancellation.Check(false);
             CheckLifecycle();
             if (_needsRecovery && !ExplicitRecovery(operation)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Provider recovery required.");
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, operation.ToString());
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
-            try { var result=action(_backend!);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
+            try { var result=action(_backend!);InvocationCancellation.Check(true);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
             catch (Exception ex)
             {
+                try { if(ex is not DriverException { Kind: DriverErrorKind.CancelledBeforeDispatch }) InvocationCancellation.Check(true); }
+                catch { _needsRecovery=true;throw; }
                 if (ex is not DriverException { Kind: DriverErrorKind.InvalidArgument or DriverErrorKind.UnsupportedOperation or DriverErrorKind.CancelledBeforeDispatch }) _needsRecovery = true;
                 throw;
             }
@@ -70,6 +73,9 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         request.Validate(); return Run(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), b => {
             var reply = Capability(b.Catalog).Invoke(request); reply = reply.OwnedCopy(); reply.Validate(request); return reply;
         });
+    }
+    public Drivers.Catalog.CatalogReply Invoke(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken) {
+        using var scope=InvocationCancellation.Enter(cancellationToken);InvocationCancellation.Check(false);return Invoke(request);
     }
     public DmmView Dmm => new(this);
     public PowerSupplyView Psu => new(this);

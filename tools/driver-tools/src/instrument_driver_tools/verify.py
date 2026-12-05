@@ -52,6 +52,10 @@ def verify(repository,feeds,output,framework):
     if extended.exists():
         for name,content in emit_cases(json.loads(extended.read_text(encoding='utf-8')),'extended_cases','ExtendedDrivers').items():
             if (repository/'generated/extended'/name).read_text(encoding='utf-8')!=content:raise ValueError('Extended generated drift: '+name)
+    procedure=repository/'validation/procedure-cases.json'
+    if procedure.exists():
+        for name,content in emit_cases(json.loads(procedure.read_text(encoding='utf-8')),'procedure_cases','ProcedureDrivers').items():
+            if (repository/'generated/procedure'/name).read_text(encoding='utf-8')!=content:raise ValueError('Procedure generated drift: '+name)
     gaps=repository/'validation/gap-cases.json'
     if gaps.exists():
         for name,content in emit_cases(json.loads(gaps.read_text(encoding='utf-8')),'gap_cases','GapDrivers').items():
@@ -60,7 +64,9 @@ def verify(repository,feeds,output,framework):
     manifest=tomllib.loads((stage/'Cargo.toml').read_text(encoding='utf-8'))
     if manifest['package']['name']!=settings['rustPackage'] or manifest['package']['version']!=VERSION:raise ValueError('Driver package identity mismatch')
     for name,value in manifest.get('dependencies',{}).items():
-        if name not in {'instrument-api','instrument-scpi'} or value!='='+VERSION:raise ValueError('Unexpected production driver dependency')
+        sdk=name in {'instrument-api','instrument-scpi'} and value=='='+VERSION
+        exact_math=settings['rustPackage']=='instrument-driver-tektronix' and name=='num-bigint' and value=='=0.4.8'
+        if not (sdk or exact_math):raise ValueError('Unexpected production driver dependency')
     # Development locks contain bootstrap archive hashes, and are regenerated only
     # in this proof copy against the verified pinned artifact, never public feeds.
     for lock in stage.rglob('Cargo.lock'):lock.unlink()

@@ -460,7 +460,19 @@ impl DeviceHandle {
     }
     fn lock(&self) -> Result<MutexGuard<'_, Session>> {
         self.inner.waiting.fetch_add(1, Ordering::AcqRel);
-        let acquired = self.inner.session.lock();
+        let acquired = loop {
+            if let Err(e) = instrument_api::cancellation::check(false) {
+                self.inner.waiting.fetch_sub(1, Ordering::AcqRel);
+                return Err(e);
+            }
+            match self.inner.session.try_lock() {
+                Ok(guard) => break Ok(guard),
+                Err(std::sync::TryLockError::Poisoned(e)) => break Err(e),
+                Err(std::sync::TryLockError::WouldBlock) => {
+                    std::thread::sleep(std::time::Duration::from_millis(2))
+                }
+            }
+        };
         self.inner.waiting.fetch_sub(1, Ordering::AcqRel);
         acquired.map_err(|_| {
             error(
@@ -496,6 +508,11 @@ impl DeviceHandle {
         }
         let _active = Active::enter(self.id());
         let result = f(session.backend.as_deref_mut().unwrap());
+        let result = if matches!(&result,Err(e)if e.kind==ErrorKind::CancelledBeforeDispatch) {
+            result
+        } else {
+            instrument_api::cancellation::check(true).and(result)
+        };
         if result.is_ok() && explicit_recovery(operation) {
             session.needs_recovery = false;
         }
@@ -750,4 +767,139 @@ pub(crate) fn explicit_recovery(operation: Operation) -> bool {
                 | instrument_api::catalog::CatalogOperation::AbortAndReset
         )
     )
+}
+
+impl DeviceHandle {
+    /// Cancellation is cooperative; a synchronous transfer retains ownership until it drains.
+    pub fn invoke_cancellable(
+        &self,
+        request: CatalogRequest,
+        cancellation: &instrument_api::cancellation::CancellationFlag,
+    ) -> Result<CatalogReply> {
+        let _scope = cancellation.enter();
+        instrument_api::cancellation::check(false)?;
+        CatalogExecutor::invoke(self, request)
+    }
+}
+
+#[cfg(test)]
+mod cancellation_boundaries {
+    use super::*;
+    use instrument_api::{cancellation::CancellationFlag, catalog::*};
+    use std::sync::{Arc, Condvar, Mutex};
+    use std::time::{Duration, Instant};
+    #[derive(Default)]
+    struct State {
+        gate: Mutex<(bool, bool, usize)>,
+        wake: Condvar,
+    }
+    fn ops() -> BTreeSet<Operation> {
+        [Operation::Catalog(CatalogOperation::SwitchOpenAll)].into()
+    }
+    struct Factory(Arc<State>);
+    struct Backend(Arc<State>);
+    impl DriverFactory for Factory {
+        fn descriptor(&self) -> DriverDescriptor {
+            DriverDescriptor {
+                id: "test.opaque".into(),
+                contract_major: CONTRACT_MAJOR,
+                rules: vec![MatchRule::ExactIdentity {
+                    scheme: "opaque".into(),
+                    manufacturer: "Example".into(),
+                    model: "Block".into(),
+                }],
+                operations: ops(),
+            }
+        }
+        fn open(&self, _: &OpenContext<'_>) -> Result<Box<dyn DeviceBackend>> {
+            Ok(Box::new(Backend(self.0.clone())))
+        }
+    }
+    impl DeviceBackend for Backend {
+        fn operations(&self) -> BTreeSet<Operation> {
+            ops()
+        }
+        fn catalog(&mut self) -> Option<&mut dyn CatalogBackend> {
+            Some(self)
+        }
+        fn close(&mut self) -> Result<()> {
+            Ok(())
+        }
+    }
+    impl CatalogBackend for Backend {
+        fn invoke(&mut self, _: CatalogRequest) -> Result<CatalogReply> {
+            let mut g = self.0.gate.lock().unwrap();
+            g.0 = true;
+            g.2 += 1;
+            self.0.wake.notify_all();
+            while !g.1 {
+                let (n, t) = self.0.wake.wait_timeout(g, Duration::from_secs(5)).unwrap();
+                g = n;
+                assert!(!t.timed_out(), "bounded opaque test provider");
+            }
+            Ok(CatalogReply::Unit)
+        }
+    }
+    #[test]
+    fn cancelled_opaque_sync_backend_drains_then_quarantines_queued_work() {
+        let state = Arc::new(State::default());
+        let registry =
+            DriverRegistry::new([Arc::new(Factory(state.clone())) as Arc<dyn DriverFactory>])
+                .unwrap();
+        let candidate = Candidate {
+            endpoint: Endpoint {
+                scheme: "opaque".into(),
+                address: "fixture".into(),
+            },
+            identity: Identity::default(),
+        };
+        let h = registry
+            .open(
+                &candidate,
+                &Selection {
+                    driver_id: Some("test.opaque".into()),
+                    ..Default::default()
+                },
+                &BTreeSet::new(),
+                ExecutionMode::Sync,
+                ConnectionOwnership::Owned,
+            )
+            .unwrap();
+        let flag = CancellationFlag::default();
+        let first = std::thread::spawn({
+            let (h, f) = (h.clone(), flag.clone());
+            move || h.invoke_cancellable(CatalogRequest::SwitchOpenAll, &f)
+        });
+        let start = Instant::now();
+        while !state.gate.lock().unwrap().0 {
+            assert!(start.elapsed() < Duration::from_secs(5));
+            std::thread::yield_now();
+        }
+        flag.cancel();
+        assert!(!first.is_finished());
+        let second = std::thread::spawn({
+            let h = h.clone();
+            move || h.invoke(CatalogRequest::SwitchOpenAll)
+        });
+        while h.pending_operations() == 0 {
+            assert!(start.elapsed() < Duration::from_secs(5));
+            std::thread::yield_now();
+        }
+        {
+            let mut g = state.gate.lock().unwrap();
+            assert_eq!(g.2, 1);
+            g.1 = true;
+            state.wake.notify_all();
+        }
+        assert_eq!(
+            first.join().unwrap().unwrap_err().kind,
+            ErrorKind::Cancelled
+        );
+        assert_eq!(
+            second.join().unwrap().unwrap_err().kind,
+            ErrorKind::SessionNeedsRecovery
+        );
+        assert_eq!(state.gate.lock().unwrap().2, 1);
+        h.close(false).unwrap();
+    }
 }
