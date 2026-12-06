@@ -12,6 +12,8 @@ import shutil
 import stat
 import subprocess
 import tempfile
+import time
+import unicodedata
 import zipfile
 
 
@@ -22,8 +24,67 @@ ROOT_NAMES={'instrument-core','instrument-visa','InstrumentComponents.Visa','Ins
 
 def sha(path): return hashlib.sha256(path.read_bytes()).hexdigest()
 
+def metadata_command(command, timeout):
+    """Bound command lifetime and parse memory without waiting for pipe EOF.
+
+    File-backed output avoids inherited descendant pipes holding a reader join.
+    The limit bounds the bytes read into memory, not a filesystem quota.
+    """
+    with tempfile.TemporaryFile() as stdout, tempfile.TemporaryFile() as stderr:
+        response = subprocess.run(command, stdout=stdout, stderr=stderr, timeout=timeout)
+        stdout.seek(0)
+        stderr.seek(0)
+        body = stdout.read(16 * 1024**2 + 1)
+        errors = stderr.read(1024**2 + 1)
+        if len(body) > 16 * 1024**2 or len(errors) > 1024**2:
+            raise ValueError('GitHub metadata command output exceeds its parse bound')
+        return subprocess.CompletedProcess(command, response.returncode, body, errors)
+
+
 def api(repository, route):
-    return json.loads(subprocess.check_output(['gh','api',f'repos/{repository}/{route}']))
+    """Read bounded metadata; retry only an explicit transient HTTP response."""
+    deadline = time.monotonic() + 45
+    command = ['gh', 'api', '--include', '--method', 'GET', f'repos/{repository}/{route}']
+    for attempt in range(4):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError('GitHub metadata GET exhausted its 45 second budget')
+        response = metadata_command(command, timeout=min(15, remaining))
+        raw = response.stdout
+        if len(raw) > 16 * 1024**2:
+            raise ValueError('GitHub metadata response exceeds its bound')
+        match = re.match(rb'HTTP/[0-9.]+ ([0-9]{3})(?: [^\r\n]*)?\r?\n', raw)
+        if match is None:
+            raise ValueError('GitHub metadata is missing an actual HTTP status')
+        separator = re.search(rb'\r?\n\r?\n', raw)
+        if separator is None:
+            raise ValueError('GitHub metadata headers are incomplete')
+        for header in raw[match.end():separator.start()].splitlines():
+            if not re.fullmatch(rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+:[\t\x20-\x7e\x80-\xff]*", header):
+                raise ValueError('GitHub metadata has a malformed header field')
+        status = int(match[1])
+        if status in {429, 502, 503, 504} and attempt < 3:
+            delay = min(2 ** attempt, max(0, deadline - time.monotonic()))
+            if delay <= 0:
+                raise TimeoutError('GitHub metadata GET exhausted its 45 second budget')
+            time.sleep(delay)
+            continue
+        if response.returncode or not 200 <= status < 300:
+            raise RuntimeError(f'GitHub metadata GET failed with HTTP {status}')
+        # A JSON parse failure never authorizes a retry.
+        return json.loads(raw[separator.end():])
+    raise RuntimeError('GitHub metadata retry limit exhausted')
+
+
+def observed_api():
+    """One invocation's observations, keyed by exact repository and GET route."""
+    observations = {}
+    def get(repository, route):
+        key = (repository, route)
+        if key not in observations:
+            observations[key] = api(repository, route)
+        return observations[key]
+    return get
 
 
 def validate(lock, get):
@@ -57,24 +118,77 @@ def validate(lock, get):
     return {'run':run,'job':job,'artifact':artifact}
 
 
+def portable_member(member):
+    raw = member.orig_filename
+    if raw != member.filename or not raw or raw.startswith('/') or '\\' in raw or member.flag_bits & 1:
+        raise ValueError('Unsafe or normalized ZIP member')
+    directory = member.is_dir()
+    parts = raw.removesuffix('/').split('/') if directory else raw.split('/')
+    if len(parts) > 64:
+        raise ValueError('ZIP path exceeds portable depth')
+    reserved = {'CON', 'PRN', 'AUX', 'NUL', 'CONIN$', 'CONOUT$'}
+    reserved |= {prefix + str(index) for prefix in ['COM', 'LPT'] for index in range(1, 10)}
+    reserved |= {prefix + index for prefix in ['COM', 'LPT'] for index in ['¹', '²', '³']}
+    for part in parts:
+        if not part or part in {'.', '..'} or part.endswith((' ', '.')) or len(part.encode('utf-16-le')) // 2 > 255:
+            raise ValueError('ZIP member has a nonportable path segment')
+        if any(ord(character) < 32 or ord(character) == 127 or character in '<>:"|?*~' for character in part):
+            raise ValueError('ZIP member has a nonportable path character')
+        if part.split('.')[0].rstrip(' ').upper() in reserved:
+            raise ValueError('ZIP member names a reserved device')
+    mode = member.external_attr >> 16
+    kind = stat.S_IFMT(mode)
+    if kind not in {0, stat.S_IFREG, stat.S_IFDIR} or (kind == stat.S_IFDIR and not directory or kind == stat.S_IFREG and directory):
+        raise ValueError('ZIP member is not a regular file or directory')
+    key = tuple(unicodedata.normalize('NFC', part).casefold() for part in parts)
+    return tuple(parts), key, directory
+
+
 def unpack(archive, output):
+    """Publish only a fully read, canonical, privately extracted ZIP directory."""
+    output = output.resolve()
+    if output.exists():
+        raise ValueError('ZIP intake requires a fresh output directory')
     with zipfile.ZipFile(archive) as packed:
-        members=packed.infolist()
-        if len(members)>4096 or sum(member.file_size for member in members)>1024**3:
+        members = packed.infolist()
+        if len(members) > 4096 or sum(member.file_size for member in members) > 1024**3:
             raise ValueError('SDK ZIP extraction bound exceeded')
-        seen=set()
+        targets = {}
+        spellings = {}
+        parsed = []
         for member in members:
-            path=PurePosixPath(member.filename);mode=member.external_attr>>16
-            if not path.parts or path.is_absolute() or '..' in path.parts or '\\' in member.filename or ':' in member.filename or stat.S_ISLNK(mode) or member.flag_bits&1 or member.filename.casefold() in seen:
-                raise ValueError('Unsafe or ambiguous SDK ZIP member')
-            seen.add(member.filename.casefold())
-        output.mkdir(parents=True,exist_ok=False)
-        for member in members:
-            path=output.joinpath(*PurePosixPath(member.filename).parts)
-            if member.is_dir():path.mkdir(parents=True,exist_ok=True)
-            else:
-                path.parent.mkdir(parents=True,exist_ok=True)
-                with packed.open(member) as source,path.open('xb') as destination:shutil.copyfileobj(source,destination)
+            parts, key, directory = portable_member(member)
+            if key in targets:
+                raise ValueError('ZIP members collide at one normalized target')
+            for size in range(1, len(parts) + 1):
+                prefix = key[:size]
+                spelling = parts[:size]
+                if prefix in spellings and spellings[prefix] != spelling:
+                    raise ValueError('ZIP members alias an existing path component')
+                spellings[prefix] = spelling
+            targets[key] = directory
+            parsed.append((member, parts, key, directory))
+        for _, _, key, _ in parsed:
+            if any(prefix in targets and not targets[prefix] for prefix in (key[:size] for size in range(1, len(key)))):
+                raise ValueError('ZIP file conflicts with a descendant member')
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix='.sdk-unpack-', dir=output.parent) as temporary:
+            stage = Path(temporary) / 'approved'
+            stage.mkdir()
+            for member, parts, _, directory in parsed:
+                target = stage.joinpath(*parts)
+                if directory:
+                    # Directory members also require local-header and CRC checks.
+                    with packed.open(member) as source:
+                        if source.read(1):
+                            raise ValueError('ZIP directory contains payload data')
+                    target.mkdir(parents=True, exist_ok=True)
+                else:
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    # ZipFile checks local-header agreement and data CRC here.
+                    with packed.open(member) as source, target.open('xb') as destination:
+                        shutil.copyfileobj(source, destination)
+            stage.rename(output)
 
 
 def verify_packages(output,lock):
@@ -136,19 +250,25 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--lock',type=Path,required=True);parser.add_argument('--output',type=Path,required=True)
     args=parser.parse_args();lock=json.loads(args.lock.read_text(encoding='utf-8'));output=args.output.resolve()
     if output.exists():raise ValueError('SDK intake requires a new output directory')
-    metadata=validate(lock,lambda route:api(lock['repository'],route))
-    with tempfile.TemporaryDirectory(prefix='sdk-cohort-') as directory:
-        archive=Path(directory)/'sdk.zip'
-        transfer(lock['repository'],f"actions/artifacts/{lock['artifactId']}/zip",archive,lock['artifactSizeBytes'])
-        uploader=Path(directory)/'producer-job.log'
-        transfer(lock['repository'],f"actions/jobs/{lock['jobId']}/logs",uploader,32*1024**2)
-        verify_uploader(uploader,lock)
-        if archive.stat().st_size!=lock['artifactSizeBytes'] or sha(archive)!=lock['artifactSha256']:raise ValueError('SDK ZIP transfer mismatch')
-        unpack(archive,output)
-        shutil.copy2(uploader,output/'producer-job.log')
-    verify_packages(output,lock)
-    shutil.copy2(args.lock,output/'sdk-cohort.json')
-    (output/'intake-receipt.json').write_text(json.dumps({'lockSha256':sha(args.lock),'producer':lock,'verifiedMetadata':metadata},indent=2)+'\n',encoding='utf-8')
+    get = observed_api()
+    metadata = validate(lock, lambda route: get(lock['repository'], route))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.sdk-intake-', dir=output.parent) as directory:
+        directory = Path(directory)
+        archive = directory / 'sdk.zip'
+        transfer(lock['repository'], f"actions/artifacts/{lock['artifactId']}/zip", archive, lock['artifactSizeBytes'])
+        uploader = directory / 'producer-job.log'
+        transfer(lock['repository'], f"actions/jobs/{lock['jobId']}/logs", uploader, 32 * 1024**2)
+        verify_uploader(uploader, lock)
+        if archive.stat().st_size != lock['artifactSizeBytes'] or sha(archive) != lock['artifactSha256']:
+            raise ValueError('SDK ZIP transfer mismatch')
+        stage = directory / 'approved'
+        unpack(archive, stage)
+        verify_packages(stage, lock)
+        shutil.copy2(uploader, stage / 'producer-job.log')
+        shutil.copy2(args.lock, stage / 'sdk-cohort.json')
+        (stage / 'intake-receipt.json').write_text(json.dumps({'lockSha256': sha(args.lock), 'producer': lock, 'verifiedMetadata': metadata}, indent=2) + '\n', encoding='utf-8')
+        stage.rename(output)
     print('PASS one locked SDK producer; exact run, job, tree, ZIP and package archives')
 
 if __name__=='__main__':main()

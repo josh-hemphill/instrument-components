@@ -232,7 +232,8 @@ def main():
     intake = read(sdk / 'intake-receipt.json')
     if intake['producer'] != lock['sdkCohort'] or intake['lockSha256'] != sha(sdk / 'sdk-cohort.json'):
         raise ValueError('SDK was not authenticated by intake')
-    SDK.validate(lock['sdkCohort'], lambda route: SDK.api(lock['sdkCohort']['repository'], route))
+    get = SDK.observed_api()
+    SDK.validate(lock['sdkCohort'], lambda route: get(lock['sdkCohort']['repository'], route))
     output = args.output.resolve()
     if output.exists():
         raise ValueError('Device intake requires a fresh output directory')
@@ -244,7 +245,7 @@ def main():
     for row in lock['drivers']:
         cell = row['canonical']
         vendor = row['vendor']
-        metadata = [verify_vendor_metadata(row, lambda route: SDK.api(row['repository'], route), cell=c, validator=lock['validator']['commit']) for c in row['cells']]
+        metadata = [verify_vendor_metadata(row, lambda route: get(row['repository'], route), cell=c, validator=lock['validator']['commit']) for c in row['cells']]
         destination = output / vendor
         destination.mkdir()
         with tempfile.TemporaryDirectory(prefix='device-cohort-') as temporary:

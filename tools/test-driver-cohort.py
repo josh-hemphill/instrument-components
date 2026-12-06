@@ -111,4 +111,81 @@ class RestoredInputs(unittest.TestCase):
             (directory/'src/lib.rs').write_bytes(b'changed');changed=dict(origin);changed['src/lib.rs']=consumer.sha(directory/'src/lib.rs');checksum.write_text(json.dumps({'package':digest,'files':changed}))
             with self.assertRaises(ValueError):consumer.cargo_sources(*args)
 
+class PortableArchive(unittest.TestCase):
+    def reject(self, names, mutate=None):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp); archive=root/'in.zip'
+            with zipfile.ZipFile(archive,'w') as packed:
+                for name in names: packed.writestr(name, b'' if name.endswith('/') else b'payload')
+            if mutate: archive.write_bytes(mutate(archive.read_bytes()))
+            with self.assertRaises((ValueError,zipfile.BadZipFile)):
+                intake.unpack(archive,root/'approved')
+            self.assertFalse((root/'approved').exists())
+            self.assertEqual([archive],list(root.iterdir()))
+    def test_portable_aliases_and_ancestor_conflicts(self):
+        for names in [['NUL .txt'],['CON.txt'],['COM¹'],['x.'],['x '],['a//b'],['a/./b'],['a', 'a/b'],['a/b','a'],['A/b','a/c'],['é','e\u0301'],['a/','a'],['x:y'],['a~1']]:
+            with self.subTest(names=names):self.reject(names)
+    def test_local_file_and_directory_header_disagreement(self):
+        for name in ['a/','a']:
+            self.reject([name],lambda data:data.replace(name.encode(),b'b/' if name.endswith('/') else b'b',1))
+    def test_crc_failure_after_an_earlier_valid_file_is_atomic(self):
+        self.reject(['first','second'],lambda data:data.replace(b'payload',b'payloae',1))
+    def test_original_name_normalization_and_nul_truncation(self):
+        for original,parsed in [('a\\b','a/b'),('valid\0suffix','valid')]:
+            info=zipfile.ZipInfo(parsed);info.orig_filename=original
+            with self.assertRaises(ValueError):intake.portable_member(info)
+    def test_valid_directory_and_file_extract_without_rewriting(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);archive=root/'in.zip'
+            with zipfile.ZipFile(archive,'w') as packed:packed.writestr('a/',b'');packed.writestr('a/file',b'raw bytes')
+            intake.unpack(archive,root/'approved');self.assertEqual(b'raw bytes',(root/'approved/a/file').read_bytes())
+
+class MetadataReads(unittest.TestCase):
+    def test_actual_command_pipe_limits_and_timeout(self):
+        import sys, subprocess
+        with self.assertRaisesRegex(ValueError,'exceeds its parse bound'):
+            intake.metadata_command([sys.executable,'-c','import sys; sys.stdout.buffer.write(b"x" * (17 * 1024**2))'], 5)
+        with self.assertRaises(subprocess.TimeoutExpired):
+            intake.metadata_command([sys.executable,'-c','import time; time.sleep(5)'], 0.05)
+        result=intake.metadata_command([sys.executable,'-c','print("ok")'],5)
+        self.assertEqual(b'ok\n',result.stdout.replace(b'\r\n',b'\n'))
+
+    def response(self,status=200,body=b'{"id":1}',code=0):
+        return __import__('subprocess').CompletedProcess([],code,b'HTTP/2.0 '+str(status).encode()+b' Status\r\nContent-Type: application/json\r\n\r\n'+body,b'')
+    def test_transient_statuses_have_four_attempt_limit_and_short_backoff(self):
+        from unittest.mock import patch
+        for status in [429,502,503,504]:
+            with self.subTest(status=status),patch.object(intake,'metadata_command',side_effect=[self.response(status,code=1)]*3+[self.response()]) as run,patch.object(intake.time,'sleep') as sleep:
+                self.assertEqual({'id':1},intake.api('owner/repo','actions/runs/1'));self.assertEqual(4,run.call_count)
+                self.assertEqual([1,2,4],[call.args[0] for call in sleep.call_args_list])
+                self.assertTrue(all(0<call.kwargs['timeout']<=15 for call in run.call_args_list))
+        with patch.object(intake,'metadata_command',return_value=self.response(503,code=1)) as run,patch.object(intake.time,'sleep'):
+            with self.assertRaises(RuntimeError):intake.api('owner/repo','x')
+            self.assertEqual(4,run.call_count)
+    def test_nontransient_malformed_and_timeout_never_retry(self):
+        from unittest.mock import patch
+        import subprocess
+        cases=[self.response(s,body=b'502 retry',code=1) for s in [401,403,404,500]]+[self.response(body=b'bad json'),subprocess.CompletedProcess([],1,b'HTTP/2.0 502garbage\n\n',b''),subprocess.CompletedProcess([],1,b'HTTP/2.0 502 Status\n',b''),subprocess.CompletedProcess([],1,b'HTTP/2.0 502 Status\nnot a header field\n\n',b'')]
+        for response in cases:
+            with self.subTest(response=response),patch.object(intake,'metadata_command',return_value=response) as run,patch.object(intake.time,'sleep') as sleep:
+                with self.assertRaises((ValueError,RuntimeError)):intake.api('owner/repo','x')
+                self.assertEqual(1,run.call_count);sleep.assert_not_called()
+        with patch.object(intake,'metadata_command',side_effect=subprocess.TimeoutExpired('gh',15)) as run:
+            with self.assertRaises(subprocess.TimeoutExpired):intake.api('owner/repo','x')
+            self.assertEqual(1,run.call_count)
+    def test_total_deadline_exhaustion_stops_before_another_command(self):
+        from unittest.mock import patch
+        with patch.object(intake.time,'monotonic',side_effect=[0,0,44,46]),patch.object(intake.time,'sleep') as sleep,patch.object(intake,'metadata_command',return_value=self.response(503,code=1)) as run:
+            with self.assertRaises(TimeoutError):intake.api('owner/repo','x')
+            self.assertEqual(1,run.call_count);sleep.assert_called_once_with(1)
+    def test_exact_invocation_cache_and_failure_not_cached(self):
+        from unittest.mock import patch
+        with patch.object(intake,'api',return_value={'id':1}) as api:
+            get=intake.observed_api();get('a','x');get('a','x');get('b','x');get('a','y');self.assertEqual(3,api.call_count)
+            intake.observed_api()('a','x');self.assertEqual(4,api.call_count)
+        with patch.object(intake,'api',side_effect=[ValueError('bad'),{'id':1}]) as api:
+            get=intake.observed_api()
+            with self.assertRaises(ValueError):get('a','x')
+            self.assertEqual({'id':1},get('a','x'));self.assertEqual(2,api.call_count)
+
 if __name__=='__main__':unittest.main()
