@@ -541,12 +541,15 @@ fn checked_shutdown_attempts_every_output_after_one_fails() {
 async fn dropped_native_catalog_query_quarantines_without_losing_cleanup_or_reply_buffers() {
     use std::{future::poll_fn, task::Poll};
     let profile = generated_profiles::profiles().unwrap().remove(0);
+    let checkpoint = ScriptCheckpoint::new(std::time::Duration::from_secs(5)).unwrap();
     let script = Script::new([
         ScriptStep::Query(":TEST:DmmMeasureVoltageDc? 2.5".into(), Ok("3.3".into())),
         ScriptStep::Recover(Ok(())),
         ScriptStep::Query(":TEST:DmmMeasureVoltageDc? 2.5".into(), Ok("4.2".into())),
         ScriptStep::Close(Ok(())),
-    ]);
+    ])
+    .with_checkpoint(0, checkpoint.clone())
+    .unwrap();
     let registry = DriverRegistry::new([Arc::new(AsyncScpiFactory::new(
         profile,
         "scpi",
@@ -565,7 +568,12 @@ async fn dropped_native_catalog_query_quarantines_without_losing_cleanup_or_repl
     let mut future = h.invoke_async(CatalogRequest::DmmMeasureVoltageDc { range: Some(2.5) });
     poll_fn(|cx| {
         assert!(matches!(future.as_mut().poll(cx), Poll::Pending));
-        Poll::Ready(())
+        if checkpoint.entered() {
+            Poll::Ready(())
+        } else {
+            cx.waker().wake_by_ref();
+            Poll::Pending
+        }
     })
     .await;
     drop(future);
@@ -588,7 +596,14 @@ async fn dropped_native_catalog_query_quarantines_without_losing_cleanup_or_repl
         4.2
     );
     h.close(false).await.unwrap();
-    script.assert_complete().unwrap();
+    assert_eq!(script.closes(), 1);
+    assert_eq!(script.events(), [
+        "query::TEST:DmmMeasureVoltageDc? 2.5", "recover:",
+        "query::TEST:DmmMeasureVoltageDc? 2.5", "close:",
+    ]);
+    // The strict fixture records deliberate abandonment even after the actual
+    // native future has been destroyed and the handle recovered successfully.
+    assert_eq!(script.assert_complete().unwrap_err().kind, ErrorKind::DriverContractViolation);
 }
 #[cfg(feature = "async")]
 #[tokio::test]
