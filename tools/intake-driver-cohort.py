@@ -104,7 +104,8 @@ def verify_packages(output,lock):
 
 def transfer(repository,route,path,maximum):
     with path.open('xb') as stream:
-        process=subprocess.Popen(['gh','api',f"repos/{repository}/{route}"],stdout=subprocess.PIPE)
+        # Raw logs are retained as bytes in a file and never rendered as terminal text.
+        process=subprocess.Popen(['gh','api','--allow-escape-sequences',f"repos/{repository}/{route}"],stdout=subprocess.PIPE)
         try:
             remaining=maximum
             while True:
