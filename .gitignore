@@ -12,3 +12,6 @@ docs-site/site/
 /tools/driver-tools/dist/
 
 **/TestResults/
+
+# Stable advisory lock for serialized managed-proof ledger commits.
+/.managed-opentap-evidence.lock
