@@ -50,6 +50,7 @@ impl WorkflowError {
         self.caller_stop_at_failure = Some(requested);
         self
     }
+    #[cfg(feature = "async")]
     pub(crate) fn record_observation_failure(&mut self, failure: DriverError) {
         match &mut self.observation_failure {
             Some(previous) => previous.message.push_str(&format!("; {failure}")),
