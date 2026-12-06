@@ -10,6 +10,21 @@ MODULE=runpy.run_path(str(ROOT/'tools/validate-root-packages.py'))
 CAPTURE=MODULE['execute_logged']
 
 class MetadataTests(unittest.TestCase):
+    def test_consumed_helper_archive_has_independent_version_and_strict_byte_identity(self):
+        validate = MODULE['validate_consumed_nuget']
+        with tempfile.TemporaryDirectory() as directory:
+            archive = Path(directory) / 'InstrumentComponents.Workflows.0.1.0-alpha.1.nupkg'
+            archive.write_bytes(b'actual private archive bytes')
+            expected = hashlib.sha256(archive.read_bytes()).hexdigest()
+            self.assertEqual(validate('InstrumentComponents.Workflows', '0.1.0-alpha.1', archive, expected, False), expected)
+            with self.assertRaisesRegex(ValueError, 'InstrumentComponents.Workflows'):
+                validate('InstrumentComponents.Workflows', MODULE['VERSION'], archive, expected, False)
+            archive.write_bytes(b'replaced bytes at the same package path')
+            with self.assertRaisesRegex(ValueError, 'SHA256'):
+                validate('InstrumentComponents.Workflows', '0.1.0-alpha.1', archive, expected, False)
+            with self.assertRaises(ValueError):
+                validate('InstrumentComponents.Unknown', MODULE['VERSION'], archive, None, True)
+
     def test_readme_policy_resolves_current_and_historical_payload_declarations(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)

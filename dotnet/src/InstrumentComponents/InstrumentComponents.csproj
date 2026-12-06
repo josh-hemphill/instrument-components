@@ -23,7 +23,10 @@
 
 
 
-  <ItemGroup><ProjectReference Include="../InstrumentComponents.Runtime/InstrumentComponents.Runtime.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../InstrumentComponents.Runtime/InstrumentComponents.Runtime.csproj" Condition="'$(UsePackagedDriverSdk)' != 'true'" />
+    <PackageReference Include="InstrumentComponents.Runtime" Version="[0.4.0-alpha.3]" Condition="'$(UsePackagedDriverSdk)' == 'true'" />
+  </ItemGroup>
   <Import Project="../../DriverSdk.Package.targets" />
 
   <ItemGroup>

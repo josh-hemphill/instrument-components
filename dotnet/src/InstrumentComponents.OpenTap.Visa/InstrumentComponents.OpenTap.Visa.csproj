@@ -20,7 +20,10 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>
 
-  <ItemGroup><ProjectReference Include="../InstrumentComponents.Scpi/InstrumentComponents.Scpi.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../InstrumentComponents.Scpi/InstrumentComponents.Scpi.csproj" Condition="'$(UsePackagedDriverSdk)' != 'true'" />
+    <PackageReference Include="InstrumentComponents.Scpi" Version="[0.4.0-alpha.3]" Condition="'$(UsePackagedDriverSdk)' == 'true'" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\InstrumentComponents.OpenTap\InstrumentComponents.OpenTap.csproj" />
     <ProjectReference Include="..\InstrumentComponents.Visa\InstrumentComponents.Visa.csproj" />

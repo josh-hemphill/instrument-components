@@ -132,21 +132,13 @@ def main():
     workspace = tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']; inventory = [dict(package='cargo-dependencies', archive=str(work/'cargo-dependencies.tar.gz'), sha256=hashlib.sha256((work/'cargo-dependencies.tar.gz').read_bytes()).hexdigest())]
     crate_sources = [ROOT/'crates'/n for n in ['instrument-api', 'instrument-runtime', 'instrument-scpi', 'instrument-testkit', 'instrument', *HELPERS_RELEASE['rustPackages']]]+[ROOT/'validation/driver-sdk/rust-provider']
     for source in crate_sources:
-        manifest = (source/'Cargo.toml').read_text()
-        for key, value in workspace.items():
-            manifest = re.sub(rf'(?m)^{re.escape(key)}\.workspace\s*=\s*true\s*$', f'{key} = {json.dumps(value)}', manifest)
-        # Preserve the real requirement verbatim; do not strengthen proof metadata.
-        manifest = re.sub(r'(?m)^(instrument-[\w-]+)\s*=\s*\{\s*path\s*=\s*"[^"]+",\s*version\s*=\s*"([^"]+)"\s*\}', r'\1 = "\2"', manifest)
-        manifest=re.sub(r'(?m)^(instrument-[\w-]+)\s*=\s*\{\s*path\s*=\s*"[^"]+",\s*version\s*=\s*"([^"]+)"\s*\}',r'\1 = "\2"',manifest)
-        if source.name=='instrument':manifest=manifest.replace('readme = "../../README.md"','readme = "README.md"')
-        if '[workspace]' not in manifest: manifest += '\n[workspace]\n'
-        meta = tomllib.loads(manifest); name = meta['package']['name']; version = meta['package']['version']
-        check_rust_pins(meta)
-        stage = work/'rust-packages'/name; shutil.copytree(source/'src', stage/'src', ignore=IGNORE); (stage/'Cargo.toml').write_text(manifest)
-        if source.name=='instrument':shutil.copy2(ROOT/'README.md',stage/'README.md')
-        elif (source/'README.md').is_file(): shutil.copy2(source/'README.md',stage/'README.md')
-        if 'path =' in manifest: raise RuntimeError('Source path dependency in staged crate')
-        run('pack-'+name, ['cargo', 'package', '--offline', '--allow-dirty', '--no-verify'], stage, cargo_env)
+        # Use the actual release producer rather than rewriting a staged manifest.
+        # cargo includes tests/data, Cargo.toml.orig and VCS provenance itself.
+        source_manifest = tomllib.loads((source/'Cargo.toml').read_text())
+        name = source_manifest['package']['name']
+        declared_version = source_manifest['package']['version']
+        version = declared_version if isinstance(declared_version, str) else workspace['version']
+        run('pack-'+name, ['cargo', 'package', '--offline', '--locked', '--allow-dirty', '--no-verify', '--manifest-path', source/'Cargo.toml'], source, cargo_env)
         archive = work/'cargo-target/package'/f'{name}-{version}.crate'
         with tarfile.open(archive) as packed:
             check_rust_pins(tomllib.loads(packed.extractfile(f'{name}-{version}/Cargo.toml').read().decode('utf-8')))

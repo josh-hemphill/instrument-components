@@ -9,9 +9,9 @@
     <PackageDependency Package="OpenTAP" Version="^9.32.0" />
   </Dependencies>
   <Files>
-    <File Path="InstrumentComponents.OpenTap.dll">
-      <SetAssemblyInfo Attributes="Version" />
-    </File>
+    <!-- The compiler already stamps the package version. Preserve the exact
+         NuGet assembly, source revision and portable-PDB identity. -->
+    <File Path="InstrumentComponents.OpenTap.dll" />
     <File Path="InstrumentComponents.dll" />
     <File Path="InstrumentComponents.Abstractions.dll" />
     <File Path="InstrumentComponents.Runtime.dll" />

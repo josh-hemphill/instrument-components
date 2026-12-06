@@ -18,7 +18,7 @@ import struct
 import tomllib
 import xml.etree.ElementTree as ET
 import zipfile
-from instrument_driver_tools.feeds import prepare, extract, VERSION
+from instrument_driver_tools.feeds import prepare, extract, package_version, VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
 IGNORE = shutil.ignore_patterns('.git', 'target', 'bin', 'obj', '__pycache__')
@@ -28,6 +28,14 @@ DOTNET = ['InstrumentComponents.Visa', 'InstrumentComponents.OpenTap', 'Instrume
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def validate_consumed_nuget(name, version, archive, expected_hash, public_registry):
+    expected_version = package_version(name)
+    actual_hash = sha(archive)
+    if expected_hash is None or version != expected_version or not public_registry and actual_hash != expected_hash:
+        raise ValueError(f'Consumed root NuGet archive identity mismatch: {name}/{version}, expected version {expected_version}, actual SHA256 {actual_hash}, expected SHA256 {expected_hash}')
+    return actual_hash
 
 
 def execute_logged(name, command, *, cwd, env, output, structured_output=False):
@@ -297,9 +305,8 @@ def main():
             continue
         archive = Path(env['NUGET_PACKAGES']) / name.lower() / version / (name.lower() + '.' + version + '.nupkg')
         expected = next((r['sha256'] for r in records if r['package'] == name), feed['packages'].get(name))
-        if version != VERSION or not args.public_registry and sha(archive) != expected:
-            raise ValueError('Consumed root NuGet archive identity mismatch')
-        consumed.append(dict(package=name, version=version, sha256=sha(archive)))
+        actual_hash = validate_consumed_nuget(name, version, archive, expected, args.public_registry)
+        consumed.append(dict(package=name, version=version, sha256=actual_hash))
     (out / 'packages.json').write_text(json.dumps(dict(mode='reference-candidate-packages' if args.public_registry else mode, qualificationMode=mode, version=VERSION, sourceCommit=subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(), packages=records, sdkPackages=feed['packages']), indent=2) + '\n', encoding='utf-8')
     source_files = sorted({package_readme_source(root, name) for name in DOTNET}) + [ root / 'validation/root-packages/core.rs', root / 'validation/opentap-release/Program.cs', root / 'validation/neutral/OpaqueDevice.cs']
     source_files += [p for p in (root / 'dotnet/src').rglob('*') if p.is_file() and p.suffix in ['.cs', '.csproj'] and not {'bin', 'obj'} & set(p.parts)]

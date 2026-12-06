@@ -30,7 +30,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\InstrumentComponents\InstrumentComponents.csproj" />
-    <ProjectReference Include="../InstrumentComponents.Scpi/InstrumentComponents.Scpi.csproj" />
+    <ProjectReference Include="../InstrumentComponents.Scpi/InstrumentComponents.Scpi.csproj" Condition="'$(UsePackagedDriverSdk)' != 'true'" />
+    <PackageReference Include="InstrumentComponents.Scpi" Version="[0.4.0-alpha.3]" Condition="'$(UsePackagedDriverSdk)' == 'true'" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 

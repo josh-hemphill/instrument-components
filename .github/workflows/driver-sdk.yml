@@ -72,6 +72,7 @@ jobs:
           python tools/test-release-assets.py
           python tools/test-recover-sdk-assets.py
           python tools/test-root-package-metadata.py
+          python tools/test-dotnet-cohort.py
           python tools/test-qualification-logs.py
           python tools/test-recover-root-release.py
           python tools/test-packaging-metadata.py
@@ -168,3 +169,63 @@ jobs:
             ${{ runner.temp }}/source-visa-${{ matrix.framework }}/native/VisaDriverProof*
             ${{ runner.temp }}/source-visa-${{ matrix.framework }}/cargo-target/release/visa-driver-sdk-proof
             ${{ runner.temp }}/source-visa-${{ matrix.framework }}/cargo-target/release/visa-driver-sdk-proof.exe
+
+  canonical:
+    name: Canonical SDK ${{ matrix.os }} / ${{ matrix.framework }}
+    needs: [msrv, native]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net8.0, net10.0]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source_repository }}
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev bubblewrap
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Select the canonical Rust consumer linker
+        if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import os, pathlib, shutil
+          compiler=shutil.which('cl.exe')
+          if not compiler: raise RuntimeError('MSVC compiler missing')
+          linker=pathlib.Path(compiler).with_name('link.exe')
+          if not linker.is_file(): raise RuntimeError('MSVC linker missing')
+          with open(os.environ['GITHUB_ENV'],'a') as output: output.write('CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER='+str(linker)+'\n')
+      # All cells consume this same producing cell, never independently rebuilt SDK DLLs.
+      - uses: actions/download-artifact@v4
+        with:
+          name: driver-sdk-ubuntu-latest-net8.0
+          path: ${{ runner.temp }}/canonical-sdk
+      - name: Execute the exact canonical package feed
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then
+            python tools/validate-canonical-sdk.py --artifacts "${{ runner.temp }}/canonical-sdk" --output "${{ runner.temp }}/canonical-proof" --framework "${{ matrix.framework }}" --isolate-runtime --isolation-sudo
+          else
+            python tools/validate-canonical-sdk.py --artifacts "${{ runner.temp }}/canonical-sdk" --output "${{ runner.temp }}/canonical-proof" --framework "${{ matrix.framework }}"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: canonical-sdk-${{ matrix.os }}-${{ matrix.framework }}
+          path: |
+            ${{ runner.temp }}/canonical-proof/*.json
+            ${{ runner.temp }}/canonical-proof/*.log
+            ${{ runner.temp }}/canonical-proof/native/*
+          if-no-files-found: error

@@ -566,7 +566,7 @@ async fn dropped_native_catalog_query_quarantines_without_losing_cleanup_or_repl
         .await
         .unwrap();
     let mut future = h.invoke_async(CatalogRequest::DmmMeasureVoltageDc { range: Some(2.5) });
-    poll_fn(|cx| {
+    tokio::time::timeout(std::time::Duration::from_secs(5), poll_fn(|cx| {
         assert!(matches!(future.as_mut().poll(cx), Poll::Pending));
         if checkpoint.entered() {
             Poll::Ready(())
@@ -574,8 +574,7 @@ async fn dropped_native_catalog_query_quarantines_without_losing_cleanup_or_repl
             cx.waker().wake_by_ref();
             Poll::Pending
         }
-    })
-    .await;
+    })).await.unwrap();
     drop(future);
     assert!(h.recovery_required());
     assert_eq!(
