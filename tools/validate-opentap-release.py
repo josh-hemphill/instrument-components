@@ -24,7 +24,7 @@ def main():
     if out==ROOT or ROOT in out.parents or out in ROOT.parents or out.exists() and any(out.iterdir()):raise ValueError('Separate empty output directory required')
     version=json.loads((ROOT/'spec/driver-sdk-release.json').read_text())['version']
     with zipfile.ZipFile(package) as archive:
-        names=archive.namelist();required=['InstrumentComponents.OpenTap.dll','InstrumentComponents.dll','InstrumentComponents.Abstractions.dll','InstrumentComponents.Runtime.dll']
+        names=archive.namelist();required=['InstrumentComponents.OpenTap.dll','InstrumentComponents.dll','InstrumentComponents.Abstractions.dll','InstrumentComponents.Runtime.dll','InstrumentComponents.Workflows.dll']
         if not set(required)<=set(names) or any('visa' in name.lower() or 'drivers.' in name.lower() for name in names):raise ValueError('Unexpected TapPackage closure')
         meta=ET.fromstring(archive.read('Packages/InstrumentComponents.OpenTap/package.xml'))
         if meta.attrib['Version']!=version:raise ValueError('TapPackage version mismatch')

@@ -45,8 +45,7 @@ public sealed class OscilloscopeCaptureWaveformStep : InstrumentBoundStep<Oscill
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeCaptureWaveformRequest(Channel);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoCalibratedWaveform();
-        TypedResults.PublishWaveform(Results, value, request.Channel, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -69,9 +68,8 @@ public sealed class OscilloscopeReadChannelPositionStep : InstrumentBoundStep<Os
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadChannelPositionRequest(Channel);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "OscilloscopeReadChannelPosition", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -85,9 +83,8 @@ public sealed class OscilloscopeReadDelayedTimebaseScaleStep : InstrumentBoundSt
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadDelayedTimebaseScaleRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "OscilloscopeReadDelayedTimebaseScale", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -101,9 +98,8 @@ public sealed class OscilloscopeReadHorizontalPositionStep : InstrumentBoundStep
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadHorizontalPositionRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "OscilloscopeReadHorizontalPosition", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -125,8 +121,7 @@ public sealed class OscilloscopeReadProbeFactorStep : InstrumentBoundStep<Oscill
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadProbeFactorRequest(Channel);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoCount();
-        TypedResults.PublishCount(Results, "OscilloscopeReadProbeFactor", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -141,9 +136,8 @@ public sealed class OscilloscopeReadTimebaseScaleStep : InstrumentBoundStep<Osci
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadTimebaseScaleRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "OscilloscopeReadTimebaseScale", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -157,9 +151,8 @@ public sealed class OscilloscopeReadTriggerHoldoffStep : InstrumentBoundStep<Osc
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeReadTriggerHoldoffRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "OscilloscopeReadTriggerHoldoff", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -298,9 +291,8 @@ public sealed class OscilloscopeSetDelayedTimebaseScaleStep : InstrumentBoundSte
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeSetDelayedTimebaseScaleRequest(SecondsPerDiv);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "OscilloscopeSetDelayedTimebaseScale", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -322,9 +314,8 @@ public sealed class OscilloscopeSetHorizontalPositionStep : InstrumentBoundStep<
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeSetHorizontalPositionRequest(Seconds);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "OscilloscopeSetHorizontalPosition", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 

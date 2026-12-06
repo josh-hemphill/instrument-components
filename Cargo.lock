@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "autocfg"
+version = "1.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+
+[[package]]
 name = "bitflags"
 version = "2.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -75,12 +81,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "instrument-analysis"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "instrument-api",
+ "num-bigint",
+ "num-traits",
+ "serde_json",
+]
+
+[[package]]
 name = "instrument-api"
-version = "0.4.0-alpha.2"
+version = "0.4.0-alpha.3"
 
 [[package]]
 name = "instrument-components"
-version = "0.4.0-alpha.2"
+version = "0.4.0-alpha.3"
 dependencies = [
  "instrument-api",
  "instrument-runtime",
@@ -90,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-core"
-version = "0.4.0-alpha.2"
+version = "0.4.0-alpha.3"
 dependencies = [
  "indexmap",
  "serde",
@@ -102,8 +118,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "instrument-io"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "instrument-api",
+]
+
+[[package]]
 name = "instrument-runtime"
-version = "0.4.0-alpha.2"
+version = "0.4.0-alpha.3"
 dependencies = [
  "instrument-api",
  "tokio",
@@ -111,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-scpi"
-version = "0.4.0-alpha.2"
+version = "0.4.0-alpha.3"
 dependencies = [
  "futures-timer",
  "instrument-api",
@@ -121,15 +144,16 @@ dependencies = [
 
 [[package]]
 name = "instrument-testkit"
-version = "0.4.0-alpha.2"
+version = "0.4.0-alpha.3"
 dependencies = [
  "instrument-api",
  "instrument-scpi",
+ "tokio",
 ]
 
 [[package]]
 name = "instrument-visa"
-version = "0.4.0-alpha.2"
+version = "0.4.0-alpha.3"
 dependencies = [
  "instrument-api",
  "instrument-core",
@@ -138,6 +162,15 @@ dependencies = [
  "tokio",
  "tracing",
  "visa-rs",
+]
+
+[[package]]
+name = "instrument-workflows"
+version = "0.1.0-alpha.1"
+dependencies = [
+ "instrument-api",
+ "instrument-runtime",
+ "tokio",
 ]
 
 [[package]]
@@ -172,6 +205,34 @@ name = "memchr"
 version = "2.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6b947ae49db0d222b1dbc6b113ce7248a3fc3a6ca21b696717bfc000ba4484d8"
+
+[[package]]
+name = "num-bigint"
+version = "0.4.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+dependencies = [
+ "num-integer",
+ "num-traits",
+]
+
+[[package]]
+name = "num-integer"
+version = "0.1.47"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
+name = "num-traits"
+version = "0.2.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+dependencies = [
+ "autocfg",
+]
 
 [[package]]
 name = "num_enum"

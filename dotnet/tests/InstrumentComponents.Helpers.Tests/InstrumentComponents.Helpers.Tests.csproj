@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable><IsTestProject>true</IsTestProject>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.8.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <ProjectReference Include="../../src/InstrumentComponents.Analysis/InstrumentComponents.Analysis.csproj" />
+    <ProjectReference Include="../../src/InstrumentComponents.Runtime/InstrumentComponents.Runtime.csproj" />
+    <ProjectReference Include="../../src/InstrumentComponents.IO/InstrumentComponents.IO.csproj" />
+    <ProjectReference Include="../../src/InstrumentComponents.Workflows/InstrumentComponents.Workflows.csproj" />
+    <Using Include="Xunit" />
+    <Content Include="../../../crates/instrument-analysis/tests/data/helper-numeric-cases.json" Link="helper-numeric-cases.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
+

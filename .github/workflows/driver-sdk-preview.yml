@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      helper_version: ${{ steps.version.outputs.helper_version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +21,8 @@ jobs:
         run: |
           version=$(python tools/validate-sdk-release.py --tag "$SDK_TAG")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          helper_version=$(python tools/validate-helpers-release.py)
+          echo "helper_version=$helper_version" >> "$GITHUB_OUTPUT"
   conformance:
     needs: validate
     uses: ./.github/workflows/driver-sdk.yml
@@ -39,7 +42,7 @@ jobs:
       - uses: rust-lang/crates-io-auth-action@v1
         if: env.CARGO_BOOTSTRAP_TOKEN == ''
         id: auth
-      - name: Publish contracts, runtime, SCPI and development TestKit
+      - name: Publish SDK packages and independently versioned optional helpers
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_BOOTSTRAP_TOKEN || steps.auth.outputs.token }}
         run: |
@@ -47,6 +50,9 @@ jobs:
           python tools/release-package.py --crate instrument-runtime
           python tools/release-package.py --crate instrument-scpi
           python tools/release-package.py --crate instrument-testkit
+          python tools/release-package.py --crate instrument-io
+          python tools/release-package.py --crate instrument-analysis
+          python tools/release-package.py --crate instrument-workflows
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -64,10 +70,10 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Pack only the new SDK packages
+      - name: Pack SDK packages and optional helpers
         shell: pwsh
         run: |
-          foreach ($name in @('InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit')) {
+          foreach ($name in @('InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit','InstrumentComponents.IO','InstrumentComponents.Analysis','InstrumentComponents.Workflows')) {
             dotnet pack "dotnet/src/$name/$name.csproj" -c Release -o packages
             if ($LASTEXITCODE -ne 0) { throw "Pack failed: $name" }
           }
@@ -81,7 +87,8 @@ jobs:
           NUGET_API_KEY: ${{ steps.auth.outputs.NUGET_API_KEY }}
         run: |
           $packages = @('InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit') | ForEach-Object { Get-Item "packages/$($_).${{ needs.validate.outputs.version }}.nupkg" }
-          if ($packages.Count -ne 4) { throw 'Expected exactly four SDK packages' }
+          $packages += @('InstrumentComponents.IO','InstrumentComponents.Analysis','InstrumentComponents.Workflows') | ForEach-Object { Get-Item "packages/$($_).${{ needs.validate.outputs.helper_version }}.nupkg" }
+          if ($packages.Count -ne 7) { throw 'Expected exactly four SDK and three optional helper packages' }
           foreach ($package in $packages) {
             python tools/release-package.py --nuget $package.FullName
             if ($LASTEXITCODE -ne 0) { throw "Publish failed: $($package.Name)" }

@@ -8,6 +8,13 @@ namespace InstrumentComponents.OpenTap;
 /// <summary>Additive versioned result contracts. PhaseIResults remains unchanged.</summary>
 public static class TypedResults
 {
+    /// <summary>Publish one finite typed contract with context captured by its actual dispatch. Legacy identity/sample projection remains the host responsibility.</summary>
+    public static CatalogPublicationResult Publish(CatalogRequest request, CatalogReply reply, OpenTapResultContext context, ResultSource results, CatalogPublicationPolicy policy = CatalogPublicationPolicy.TypedV1)
+    {
+        ArgumentNullException.ThrowIfNull(request); ArgumentNullException.ThrowIfNull(reply); ArgumentNullException.ThrowIfNull(context);
+        if (context.Request is null || !context.Request.Equals(request)) throw Invalid();
+        return CatalogResultPublisher.Publish(results, new(reply, context), policy);
+    }
     public const int SchemaVersion = 1;
     public const string WaveformTable = "InstrumentComponents.Waveform.v1";
     public const string EnvelopeTable = "InstrumentComponents.Envelope.v1";
@@ -42,12 +49,20 @@ public static class TypedResults
     private static List<IParameter> Metadata(DeviceInstrument? instrument, string operation, CatalogRequest? request = null, OpenTapResultContext? context = null)
     {
         if(request is not null) { request.Validate(); if(request.Operation.ToString()!=operation)throw Invalid(); }
+        if(context?.Request is { } dispatched && (request is null || !dispatched.Equals(request))) throw Invalid();
         return
     [
         new ResultParameter("SchemaVersion", SchemaVersion),
         new ResultParameter("PublicationId", Guid.NewGuid().ToString("D")),
         new ResultParameter("Operation", operation),
         new ResultParameter("RequestedArguments", RequestedArguments(request)),
+        new ResultParameter("PublicationOrigin", context?.WorkflowRecipeId is null ? "CatalogInvocation" : "CompletedWorkflow"),
+        new ResultParameter("WorkflowRecipeId", context?.WorkflowRecipeId?.ToString("D") ?? "Unreported"),
+        new ResultParameter("DispatchId", context?.DispatchId.ToString("D") ?? "Unreported"),
+        new ResultParameter("ExecutionMode", context?.ExecutionMode ?? "Unreported"),
+        new ResultParameter("ClientGeneration", context?.Binding?.ClientId.ToString("D") ?? "Unreported"),
+        new ResultParameter("EndpointScheme", context?.Binding?.Endpoint.Scheme ?? "Unreported"),
+        new ResultParameter("EndpointAddress", context?.Binding?.Endpoint.Address ?? "Unreported"),
         new ResultParameter("SelectedDriverId", context?.DriverId ?? instrument?.SelectedDriverId ?? ""),
         new ResultParameter("HostDeclaredCommissioning", JsonSerializer.Serialize((context is not null ? context.Presentation : instrument?.Presentation)?.HostClaims)),
     ];
@@ -112,7 +127,7 @@ public static class TypedResults
     public static void PublishSpectrumTimeTrace(ResultSource results,SpectrumTimeTrace trace,DeviceInstrument? instrument=null,CatalogRequest? request=null,OpenTapResultContext? context=null) {
         var owned=trace.OwnedCopy();var operation=request?.Operation.ToString()??"SpectrumAnalyzerCaptureTimeTrace";
         ValidateReply(operation,new CatalogReply.TimeTrace(owned),request);var metadata=Metadata(instrument,operation,request,context);
-        metadata.AddRange(new IParameter[]{new ResultParameter("TimeBasis",owned.TimeBasis.ToString()),new ResultParameter("CarrierFrequencyHz",owned.CarrierHz),new ResultParameter("ReportedSweepTimeSeconds",owned.ReportedSweepTimeSeconds),new ResultParameter("BinDurationSeconds",owned.BinDurationS),new ResultParameter("AmplitudeUnit",owned.AmplitudeUnit==SpectrumAmplitudeUnit.Dbm?"dBm":"dBV"),new ResultParameter("ReferenceLevel",owned.ReferenceLevel),new ResultParameter("DbPerDivision",owned.DbPerDivision),new ResultParameter("ResolutionBandwidthHz",owned.ResolutionBandwidthHz),new ResultParameter("VideoBandwidthHz",Value(owned.VideoBandwidthHz)),new ResultParameter("VideoFilterEnabled",owned.VideoFilterEnabled is {} f?f:"Unreported"),new ResultParameter("InputImpedanceOhms",Value(owned.InputImpedanceOhms)),new ResultParameter("DbmCalibrationImpedanceOhms",Value(owned.DbmCalibrationImpedanceOhms)),new ResultParameter("SampleAccurateTimingClaim",false)});
+        metadata.AddRange(new IParameter[]{new ResultParameter("Representation",owned.Representation.ToString()),new ResultParameter("TimeBasis",owned.TimeBasis.ToString()),new ResultParameter("CarrierFrequencyHz",owned.CarrierHz),new ResultParameter("ReportedSweepTimeSeconds",owned.ReportedSweepTimeSeconds),new ResultParameter("BinDurationSeconds",owned.BinDurationS),new ResultParameter("AmplitudeUnit",owned.AmplitudeUnit==SpectrumAmplitudeUnit.Dbm?"dBm":"dBV"),new ResultParameter("ReferenceLevel",owned.ReferenceLevel),new ResultParameter("DbPerDivision",owned.DbPerDivision),new ResultParameter("ResolutionBandwidthHz",owned.ResolutionBandwidthHz),new ResultParameter("VideoBandwidthHz",Value(owned.VideoBandwidthHz)),new ResultParameter("VideoFilterEnabled",owned.VideoFilterEnabled is {} f?f:"Unreported"),new ResultParameter("InputImpedanceOhms",Value(owned.InputImpedanceOhms)),new ResultParameter("DbmCalibrationImpedanceOhms",Value(owned.DbmCalibrationImpedanceOhms)),new ResultParameter("SampleAccurateTimingClaim",false)});
         Publish(results,SpectrumTimeTable,[new("NominalTimeSeconds",owned.NominalTimeS.ToArray()),new("Amplitude",owned.Amplitudes.ToArray())],metadata);
     }
     public static void PublishSpectrumCapture(ResultSource results, SpectrumCapture trace, DeviceInstrument? instrument = null, CatalogRequest? request = null, OpenTapResultContext? context = null)

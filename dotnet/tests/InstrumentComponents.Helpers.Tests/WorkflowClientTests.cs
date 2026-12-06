@@ -1,0 +1,1021 @@
+using System.Collections.Frozen;
+using InstrumentComponents.Drivers;
+using InstrumentComponents.Drivers.Catalog;
+using InstrumentComponents.Runtime;
+using InstrumentComponents.Workflows;
+namespace InstrumentComponents.Helpers.Tests;
+
+public sealed class WorkflowClientTests
+{
+    private static readonly DeviceCandidate Candidate = new(new Endpoint("test", "workflows"), new());
+    private static readonly DriverSelection Selection = new(DriverId: "test.workflows");
+    private static WorkflowOptions Options(IWorkflowClock? clock = null) => new(TimeSpan.FromSeconds(30), clock: clock);
+    private sealed class Clock : IWorkflowClock, IInvocationClock
+    {
+        internal TimeSpan Current;
+        internal Action? OnRead, OnDelay;
+        public TimeSpan Now { get { OnRead?.Invoke(); return Current; } }
+        public void Delay(TimeSpan delay, CancellationToken token) { token.ThrowIfCancellationRequested(); Current += delay; OnDelay?.Invoke(); }
+        public ValueTask DelayAsync(TimeSpan delay, CancellationToken token) { Delay(delay, token); return ValueTask.CompletedTask; }
+    }
+    private sealed class Backend : IDeviceBackend, IAsyncDeviceBackend, ICatalogBackend, IAsyncCatalogBackend
+    {
+        internal readonly List<CatalogOperation> Calls = [];
+        internal Action<CatalogRequest>? Hook;
+        internal int Closes;
+        internal Action? CloseHook { get; set; }
+        internal bool FailClose { get; set; }
+        internal int NotReadyCount;
+        internal bool WrongWaveform;
+        internal Func<CatalogRequest, CatalogReply?>? Result;
+        internal double Carrier = 1000, Input = 50, Reference = -20, Sweep = 1;
+        internal SpectrumAmplitudeUnit AmplitudeUnit = SpectrumAmplitudeUnit.Dbm;
+        internal IReadOnlySet<Operation> EffectiveOperations { get; init; } = Enum.GetValues<CatalogOperation>().Select(CatalogOperations.Runtime).ToFrozenSet();
+        public IReadOnlySet<Operation> Operations => EffectiveOperations;
+        ICatalogBackend IDeviceBackend.Catalog => this;
+        IAsyncCatalogBackend IAsyncDeviceBackend.Catalog => this;
+        public CatalogReply Invoke(CatalogRequest request)
+        {
+            lock (Calls) Calls.Add(request.Operation);
+            Hook?.Invoke(request);
+            if (Result?.Invoke(request) is { } custom) return custom;
+            switch (request)
+            {
+                case SpectrumAnalyzerSetReferenceLevelRequest r: Reference = r.Level; AmplitudeUnit = r.AmplitudeUnit; break;
+                case SpectrumAnalyzerSetInputImpedanceRequest r: Input = r.Ohms; break;
+                case SpectrumAnalyzerSetCenterFrequencyRequest r: Carrier = r.Hz; break;
+                case SpectrumAnalyzerSetSweepTimeRequest r: Sweep = r.Seconds; break;
+                case OscilloscopeCaptureWaveformRequest r:
+                    return new CatalogReply.Waveform(new([0, 1], WrongWaveform ? [0, 1, 2, 3] : [r.Channel, r.Channel + 1], WrongWaveform ? WaveformRepresentation.MinMaxEnvelope : WaveformRepresentation.Samples,
+                        WrongWaveform ? 1 : null));
+                case SpectrumAnalyzerReadSweepCompleteRequest:
+                    return new CatalogReply.State(NotReadyCount-- <= 0);
+                case SpectrumAnalyzerFetchCompletedTimeTraceRequest:
+                    return new CatalogReply.TimeTrace(new([0, Sweep], [-20, -30], Carrier, SpectrumTimeBasis.NominalSweepPositions,
+                        100, 100, true, Reference, 10, AmplitudeUnit, BinDurationS: Sweep, InputImpedanceOhms: Input,
+                        DbmCalibrationImpedanceOhms: AmplitudeUnit == SpectrumAmplitudeUnit.Dbm ? Input : null, ReportedSweepTimeSeconds: Sweep));
+            }
+            return request.Result.Kind switch
+            {
+                ReplyKind.Unit => new CatalogReply.Empty(), ReplyKind.Quantity => new CatalogReply.Numeric(new(2, request.Result.Unit is Unit.ConfiguredDmm ? Unit.Volt : request.Result.Unit)),
+                ReplyKind.Boolean => new CatalogReply.State(false), ReplyKind.Count => new CatalogReply.Count(0),
+                _ => throw new InvalidOperationException("Fixture has no reply for " + request.Operation),
+            };
+        }
+        public ValueTask<CatalogReply> InvokeAsync(CatalogRequest request, CancellationToken cancellationToken = default)
+            => new(Invoke(request));
+        public void Dispose() { CloseHook?.Invoke(); Interlocked.Increment(ref Closes); if (FailClose) throw new IOException("actual resource release failed"); }
+    }
+    private sealed class Factory(Backend backend, bool broadEnvelope = false) : IDriverFactory
+    {
+        internal int Opens;
+        public DriverDescriptor Descriptor => new("test.workflows", DriverContract.Major, [new StandardScpiRule("test")], broadEnvelope ? Enum.GetValues<CatalogOperation>().Select(CatalogOperations.Runtime) : backend.Operations);
+        public IReadOnlySet<ExecutionMode> ExecutionModes => Enum.GetValues<ExecutionMode>().ToFrozenSet();
+        public IDeviceBackend Open(DriverOpenContext context) { Interlocked.Increment(ref Opens); return backend; }
+        public IDeviceBackend OpenWorker(DriverOpenContext context) => Open(context);
+        public ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context, CancellationToken cancellationToken = default)
+        { Interlocked.Increment(ref Opens); return ValueTask.FromResult<IAsyncDeviceBackend>(backend); }
+    }
+    private static SyncDeviceClient Open(Backend backend) => SyncDeviceClient.Open(new([new Factory(backend)]), Candidate, Selection);
+    private static Task<AsyncDeviceClient> OpenAsync(Backend backend, bool worker)
+        => worker ? AsyncDeviceClient.OpenWorkerAsync(new([new Factory(backend)]), Candidate, Selection)
+            : AsyncDeviceClient.OpenNativeAsync(new([new Factory(backend)]), Candidate, Selection);
+    [Fact]
+    public void OwningRolePolicyCoversEveryOperationAndUnknownRefuses()
+    {
+        Assert.Equal(Enum.GetValues<CatalogOperation>().Order(), CatalogLifecycles.KnownOperations.Order());
+        Assert.All(CatalogLifecycles.KnownOperations, operation => Assert.True(Enum.IsDefined(CatalogLifecycles.Role(operation))));
+        Assert.Throws<DriverException>(() => CatalogLifecycles.Role((CatalogOperation)int.MaxValue));
+    }
+    [Fact]
+    public void ViewsShareReservationAndAcquiredDisposeCannotUnlock()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        using (var owner = client.Reserve([CatalogOperation.OscilloscopeSingle], Options()))
+        {
+            Assert.Equal(WorkflowErrorCode.Reserved, Assert.Throws<WorkflowException>(() => client.AsSwitch().OpenAll()).Code);
+            owner.AsOscilloscope().Single();
+            Assert.Equal(WorkflowErrorCode.Incomplete, Assert.Throws<WorkflowException>(owner.Complete).Code);
+        }
+        Assert.Equal(ClientHealth.Quarantined, client.Snapshot.Health);
+        Assert.Equal(BackendOwnership.ScopePending, client.Snapshot.Backend);
+        Assert.Throws<WorkflowException>(() => client.Invoke(new ClearStatusRequest()));
+        Assert.Throws<WorkflowException>(() => client.RetireOwnedState(false));
+        Assert.Equal([CatalogOperation.OscilloscopeSingle], backend.Calls);
+        client.RetireOwnedState(true);
+        Assert.Equal(ClientHealth.Idle, client.Snapshot.Health);
+        client.AsSwitch().OpenAll();
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task ScopeRecipeHasOneArmWaitAndManyPrivateFetches(bool worker)
+    {
+        var backend = new Backend(); await using var client = await OpenAsync(backend, worker);
+        var plan = new ScopeCapturePlan([1, 2], [1, 2], Options(), requiredRepresentation: WaveformRepresentation.Samples,
+            hostDeclaredRepresentation: WaveformRepresentation.Samples);
+        var report = await client.CaptureChannelsAsync(plan);
+        Assert.Equal(2, report.RequireComplete().Channels.Count);
+        Assert.Equal(CaptureRelationship.ExclusiveRecipeOnly, report.RequireComplete().Relationship);
+        Assert.Equal(AcquisitionEpochEvidence.Unknown, report.RequireComplete().BackendEpoch);
+        Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+        Assert.Equal([CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopeWaitSingle,
+            CatalogOperation.OscilloscopeCaptureWaveform, CatalogOperation.OscilloscopeCaptureWaveform], backend.Calls);
+    }
+    [Fact]
+    public void PartialScopeCaptureStaysFencedAndNeverRearms()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        backend.Hook = request => { if (request is OscilloscopeCaptureWaveformRequest { Channel: 2 }) throw new DriverException(DriverErrorKind.Transport, "truncated waveform"); };
+        var report = client.CaptureChannels(new([1, 2], [1, 2], Options()));
+        Assert.Equal(WorkflowTermination.Failed, report.Termination);
+        Assert.Null(report.CompletedValue); Assert.Single(report.PartialPrefix!.Channels);
+        Assert.Throws<WorkflowException>(() => report.RequireComplete());
+        Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
+        Assert.Equal(BackendOwnership.Unknown, report.FinalState.Backend);
+        Assert.Equal(1, backend.Calls.Count(o => o == CatalogOperation.OscilloscopeSingle));
+    }
+    [Fact]
+    public void UnsupportedSplitStateAndAbsentInventoryRefuseBeforeTraffic()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        CatalogRequest[] unsupported = [new DmmInitiateRequest(), new DmmArmImmediateRequest(true), new DmmFetchRequest(), new DmmSoftwareTriggerRequest(),
+            new PowerMeterInitiateRequest(), new PowerMeterFetchRequest(), new OscilloscopeRunRequest(), new SpectrumAnalyzerSweepContinuousRequest(true),
+            new SpectrumAnalyzerSweepContinuousRequest(false), new AbortRequest(), new OscilloscopeSingleRequest()];
+        foreach (var request in unsupported) Assert.Throws<WorkflowException>(() => client.Invoke(request));
+        Assert.Throws<WorkflowException>(() => new ScopeCapturePlan([3], [1, 2], Options()));
+        Assert.Throws<WorkflowException>(() => client.Reserve([CatalogOperation.OscilloscopeRun], Options()));
+        Assert.Empty(backend.Calls);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task PollingCountsOnlyAcceptedReadsAndEndsOnce(bool worker)
+    {
+        var backend = new Backend(); var clock = new Clock(); await using var client = await OpenAsync(backend, worker);
+        var report = await client.PollVoltageDcAsync(new(3, TimeSpan.FromMilliseconds(10), true, true, Options(clock)));
+        var result = report.RequireComplete();
+        Assert.Equal(3, result.Observations.Count);
+        Assert.Equal(TimeSpan.FromMilliseconds(20), result.Observations[2].HostStart);
+        Assert.All(result.Observations, observation => Assert.Equal(Unit.Volt, observation.Value.Unit));
+        Assert.Equal(1, backend.Calls.Count(o => o == CatalogOperation.DmmBeginVoltageDcPolling));
+        Assert.Equal(3, backend.Calls.Count(o => o == CatalogOperation.DmmPollVoltageDc));
+        Assert.Equal(CatalogOperation.DmmEndVoltageDcPolling, backend.Calls[^1]);
+        Assert.Single(report.Cleanup); Assert.True(report.Cleanup[0].Succeeded);
+        Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+    [Fact]
+    public async Task WorkerLateKnownBeginCancellationDrainsThenEndsWithFreshToken()
+    {
+        var backend = new Backend(); using var stop = new CancellationTokenSource();
+        backend.Hook = request => { if (request is DmmBeginVoltageDcPollingRequest) stop.Cancel(); };
+        await using var client = await OpenAsync(backend, true);
+        var report = await client.PollVoltageDcAsync(new(2, TimeSpan.Zero, true, true, Options()), stop.Token);
+        Assert.Equal(WorkflowTermination.Cancelled, report.Termination);
+        Assert.Equal([CatalogOperation.DmmBeginVoltageDcPolling, CatalogOperation.DmmEndVoltageDcPolling], backend.Calls);
+        Assert.Empty(report.PartialPrefix!.Observations); Assert.Null(report.CompletedValue);
+        Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task HiddenNativeOrSyncBeginCommitCannotJustifyEnd(bool native)
+    {
+        var backend = new Backend(); using var stop = new CancellationTokenSource();
+        backend.Hook = request => { if (request is DmmBeginVoltageDcPollingRequest) stop.Cancel(); };
+        WorkflowReport<ObservationSeries> report;
+        if (native)
+        { await using var client = await OpenAsync(backend, false); report = await client.PollVoltageDcAsync(new(2, TimeSpan.Zero, true, true, Options()), stop.Token); }
+        else
+        { using var client = Open(backend); report = client.PollVoltageDc(new(2, TimeSpan.Zero, true, true, Options()), stop.Token); }
+        Assert.Equal(WorkflowTermination.Cancelled, report.Termination);
+        Assert.Equal([CatalogOperation.DmmBeginVoltageDcPolling], backend.Calls);
+        Assert.Equal(BackendOwnership.Unknown, report.FinalState.Backend);
+        Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
+        Assert.False(report.Cleanup[0].Attempted);
+    }
+    [Fact]
+    public void EndFailurePreservesPrimaryAndNeverReplays()
+    {
+        var backend = new Backend(); var original = new DriverException(DriverErrorKind.CancelledBeforeDispatch, "poll untouched");
+        backend.Hook = request => { if (request is DmmPollVoltageDcRequest) throw original; if (request is DmmEndVoltageDcPollingRequest) throw new DriverException(DriverErrorKind.Transport, "End admission failed"); };
+        using var client = Open(backend); var report = client.PollVoltageDc(new(2, TimeSpan.Zero, true, true, Options()));
+        Assert.Same(original, report.PrimaryFailure);
+        Assert.Equal(1, backend.Calls.Count(o => o == CatalogOperation.DmmEndVoltageDcPolling));
+        Assert.False(report.Cleanup[0].Succeeded);
+        Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task ZeroSpanProgramsUnitFirstAndFetchesCompletedOnce(bool worker)
+    {
+        var backend = new Backend { NotReadyCount = 2 }; var clock = new Clock(); await using var client = await OpenAsync(backend, worker);
+        var plan = new ZeroSpanPlan(1000, 1000000, SpectrumAmplitudeUnit.Dbv, -20, 2, TimeSpan.FromMilliseconds(10), true, Options(clock));
+        var report = await client.CaptureZeroSpanAsync(plan);
+        var capture = report.RequireComplete();
+        Assert.Equal(MetadataProvenance.BackendReported, capture.InputImpedanceProvenance);
+        Assert.Equal(SpectrumAmplitudeUnit.Dbv, capture.BackendReported.AmplitudeUnit);
+        Assert.Equal(CatalogOperation.SpectrumAnalyzerSetReferenceLevel, backend.Calls[0]);
+        Assert.Equal(CatalogOperation.SpectrumAnalyzerSetInputImpedance, backend.Calls[1]);
+        Assert.Equal(3, backend.Calls.Count(o => o == CatalogOperation.SpectrumAnalyzerReadSweepComplete));
+        Assert.Equal(1, backend.Calls.Count(o => o == CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace));
+        Assert.DoesNotContain(CatalogOperation.SpectrumAnalyzerCaptureTimeTrace, backend.Calls);
+        Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+    [Fact]
+    public void UnsafeZeroSpanAndStrictUnobservedImpedanceRefuseLocally()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        Assert.Throws<WorkflowException>(() => new ZeroSpanPlan(1000, 1000000, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(10), true, Options(), 50));
+        Assert.Throws<WorkflowException>(() => new ZeroSpanPlan(1000, 1000000, SpectrumAmplitudeUnit.Dbv, -20, 1, TimeSpan.FromMilliseconds(10), true, Options(), requireActualImpedanceReadback: true));
+        Assert.Empty(backend.Calls);
+    }
+    [Fact]
+    public async Task AdmissionBusyAndCloseDoNotExposePrivateHandleOrAllowAnotherCall()
+    {
+        var backend = new Backend(); using var entered = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
+        backend.Hook = _ => { entered.Set(); Assert.True(release.Wait(TimeSpan.FromSeconds(5))); };
+        await using var client = await OpenAsync(backend, true);
+        var invocation = client.InvokeAsync(new SwitchOpenAllRequest());
+        Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
+        try
+        {
+            var failure = await Assert.ThrowsAsync<WorkflowException>(() => client.AsSwitch().OpenAllAsync());
+            Assert.Equal(WorkflowErrorCode.Busy, failure.Code);
+            Assert.Throws<WorkflowException>(() => client.Reserve([], Options()));
+            client.RequestClose();
+            Assert.Equal(ClientHealth.Closing, client.Snapshot.Health);
+            Assert.Equal(0, backend.Closes);
+        }
+        finally { release.Set(); }
+        await invocation;
+        await client.JoinCloseAsync();
+        Assert.Equal(ClientHealth.Closed, client.Snapshot.Health);
+        Assert.Equal(BackendOwnership.Closed, client.Snapshot.Backend);
+        Assert.Equal(1, backend.Closes);
+    }
+    [Fact]
+    public void HostRepresentationMismatchAfterArmFencesCopiedCapture()
+    {
+        var backend = new Backend { WrongWaveform = true }; using var client = Open(backend);
+        var report = client.CaptureChannels(new([1], [1], Options(), requiredRepresentation: WaveformRepresentation.Samples, hostDeclaredRepresentation: WaveformRepresentation.Samples));
+        Assert.Equal(WorkflowTermination.Failed, report.Termination);
+        Assert.Equal(WorkflowErrorCode.MetadataMismatch, Assert.IsType<WorkflowException>(report.PrimaryFailure).Code);
+        Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
+        Assert.Equal(BackendOwnership.ScopeComplete, report.FinalState.Backend);
+        Assert.Empty(report.PartialPrefix!.Channels);
+    }
+    [Fact]
+    public void ScalarSeriesUsesFixedDelayAndRejectsLateSample()
+    {
+        var backend = new Backend(); var clock = new Clock(); using var client = Open(backend);
+        clock.OnDelay = () => Assert.Throws<WorkflowException>(() => client.AsSwitch().OpenAll());
+        var count = 0;
+        backend.Result = request => {
+            if (request is DmmMeasureVoltageDcRequest && ++count == 2) clock.Current += TimeSpan.FromSeconds(40);
+            return null;
+        };
+        var report = client.Sample(new(new DmmMeasureVoltageDcRequest(null), Unit.Volt, 3, TimeSpan.FromMilliseconds(10), Options(clock)));
+        Assert.Equal(WorkflowTermination.Deadline, report.Termination);
+        Assert.Single(report.PartialPrefix!.Observations);
+        Assert.Equal(2, backend.Calls.Count);
+        Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task KnownBeginBeforeFacadeStopGetsFreshEndInEveryMode(int mode)
+    {
+        var backend = new Backend(); var clock = new Clock(); using var stop = new CancellationTokenSource();
+        clock.OnRead = () => { if (backend.Calls.LastOrDefault() == CatalogOperation.DmmBeginVoltageDcPolling) stop.Cancel(); };
+        WorkflowReport<ObservationSeries> report;
+        var plan = new DcPollingPlan(2, TimeSpan.Zero, true, true, Options(clock));
+        if (mode == 0) { using var client = Open(backend); report = client.PollVoltageDc(plan, stop.Token); }
+        else { await using var client = await OpenAsync(backend, mode == 2); report = await client.PollVoltageDcAsync(plan, stop.Token); }
+        Assert.Equal(WorkflowTermination.Cancelled, report.Termination);
+        Assert.Equal([CatalogOperation.DmmBeginVoltageDcPolling, CatalogOperation.DmmEndVoltageDcPolling], backend.Calls);
+        Assert.True(report.Cleanup[0].Succeeded); Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+
+    [Fact]
+    public void PassivePreflightNeverOpensAndEffectiveAbsenceOverridesHostDeclaration()
+    {
+        var backend = new Backend(); var factory = new Factory(backend); var registry = new DriverRegistry([factory]);
+        var requirements = new WorkflowRequirements(ExecutionMode.WorkerAsync, [CatalogOperation.DmmPollVoltageDc],
+            channels: [2], modules: ["moduleA"], authorities: [HostAuthority.ExclusiveEndpoint], messageFeatures: [MessageFeature.RawBinary], minimumBodyBytes: 12013);
+        var passive = requirements.Inspect(registry, Candidate, Selection);
+        Assert.Equal(0, factory.Opens); Assert.True(passive.HasUnknown); Assert.False(passive.HasKnownFailure);
+        var facts = new EndpointFacts(operations: [KeyValuePair.Create(CatalogOperation.DmmPollVoltageDc, true)],
+            availableChannels: [1], presentModules: [], authorities: [KeyValuePair.Create(HostAuthority.ExclusiveEndpoint, false)]);
+        var emptyBackend = new Backend { EffectiveOperations = new HashSet<Operation>() };
+        var openedFactory = new Factory(emptyBackend, broadEnvelope: true);
+        using var opened = SyncDeviceClient.Open(new([openedFactory]), Candidate, Selection);
+        var report = requirements.EvaluateOpened(opened, facts);
+        Assert.Equal(0, factory.Opens); Assert.Equal(1, openedFactory.Opens); Assert.True(report.HasKnownFailure);
+        var operation = Assert.Single(report.Findings, f => f.Requirement == "Operation:DmmPollVoltageDc");
+        Assert.Equal(RequirementAvailability.Unavailable, operation.Availability);
+        Assert.Equal(RequirementEvidenceSource.EffectiveOpened, operation.Source);
+        Assert.Contains(report.Findings, f => f.Requirement == "Module:moduleA" && f.Availability == RequirementAvailability.Unavailable);
+        Assert.Contains(report.Findings, f => f.Requirement == "MessageFeature:RawBinary" && f.Availability == RequirementAvailability.Unknown);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void CleanupGatesContactMovesOnActualOutputOffReadback(bool acknowledgeOff)
+    {
+        var sourceBackend = new Backend(); var switchBackend = new Backend();
+        sourceBackend.Result = request => request is DcPowerSupplyOutputStateQueryRequest ? new CatalogReply.State(!acknowledgeOff) : null;
+        using var source = Open(sourceBackend); using var routes = Open(switchBackend);
+        using var sourceOwner = source.Reserve([CatalogOperation.DcPowerSupplyOutputEnable, CatalogOperation.DcPowerSupplyOutputStateQuery], Options());
+        using var switchOwner = routes.Reserve([CatalogOperation.SwitchOpenChannels, CatalogOperation.SwitchChannelIsClosed], Options());
+        var plan = new CleanupPlan([
+            new("off", source.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("offReadback", source.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true, ["off"]),
+            new("open", routes.Binding.ClientId, new CleanupAction.OpenChannels(new([1001])), true, ["offReadback"]),
+            new("openReadback", routes.Binding.ClientId, new CleanupAction.VerifyChannelOpen(1001), true, ["open"]),
+        ]);
+        var outcomes = CleanupRunner.Run(plan, [CleanupParticipant.From(sourceOwner), CleanupParticipant.From(switchOwner)], Options());
+        Assert.True(outcomes[0].Succeeded);
+        Assert.Equal(acknowledgeOff, outcomes[1].Succeeded);
+        Assert.Equal(acknowledgeOff, outcomes[2].Attempted);
+        Assert.Equal(acknowledgeOff, outcomes[3].Succeeded);
+        if (!acknowledgeOff)
+        { Assert.Equal(CleanupDisposition.SkippedUnsafe, outcomes[2].Disposition); Assert.Empty(switchBackend.Calls); }
+        else Assert.Equal([CatalogOperation.SwitchOpenChannels, CatalogOperation.SwitchChannelIsClosed], switchBackend.Calls);
+        sourceOwner.Complete(); switchOwner.Complete();
+    }
+    [Fact]
+    public void CleanupPreflightsAllDeclaredActionsBeforeAnyTraffic()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        using var owner = client.Reserve([CatalogOperation.DcPowerSupplyOutputEnable], Options());
+        var plan = new CleanupPlan([new("off", client.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("verify", client.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true, ["off"])]);
+        Assert.Throws<WorkflowException>(() => CleanupRunner.Run(plan, [CleanupParticipant.From(owner)], Options()));
+        Assert.Empty(backend.Calls);
+    }
+    [Fact]
+    public void AuthorizedOwnerRetirementInvalidatesReservationWithoutRequarantiningClient()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        using var owner = client.Reserve([CatalogOperation.OscilloscopeSingle], Options());
+        owner.AsOscilloscope().Single(); owner.RetireOwnedState(true);
+        Assert.Equal(ClientHealth.Idle, client.Snapshot.Health);
+        Assert.Equal(BackendOwnership.None, client.Snapshot.Backend);
+        Assert.Throws<WorkflowException>(() => owner.Invoke(new OscilloscopeSingleRequest()));
+        client.AsSwitch().OpenAll();
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task RejectedProviderJoinDoesNotFenceOrRevokeOwningClient(int mode)
+    {
+        var backend = new Backend();
+        if (mode == 0)
+        {
+            using var client = Open(backend);
+            backend.Hook = _ => {
+                Assert.Equal(DriverErrorKind.DriverContractViolation, Assert.Throws<DriverException>(() => client.JoinClose()).Kind);
+                Assert.Equal(ClientHealth.Active, client.Snapshot.Health);
+                Assert.False(client.CloseReceipt.Requested);
+            };
+            client.AsSwitch().OpenAll(); backend.Hook = null; client.AsSwitch().OpenAll();
+        }
+        else
+        {
+            await using var client = await OpenAsync(backend, mode == 2);
+            backend.Hook = _ => {
+                Assert.Equal(DriverErrorKind.DriverContractViolation, Assert.Throws<DriverException>(() => client.JoinCloseAsync().GetAwaiter().GetResult()).Kind);
+                Assert.Equal(ClientHealth.Active, client.Snapshot.Health);
+                Assert.False(client.CloseReceipt.Requested);
+            };
+            await client.AsSwitch().OpenAllAsync(); backend.Hook = null; await client.AsSwitch().OpenAllAsync();
+        }
+        Assert.Equal(2, backend.Calls.Count); Assert.Equal(1, backend.Closes);
+    }
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task CallerStopDuringHealthyFreshEndSuppressesCompleteWithoutLosingEndEvidence(int mode)
+    {
+        var backend = new Backend(); using var stop = new CancellationTokenSource();
+        backend.Hook = request => { if (request is DmmEndVoltageDcPollingRequest) stop.Cancel(); };
+        var plan = new DcPollingPlan(1, TimeSpan.Zero, true, true, Options());
+        WorkflowReport<ObservationSeries> report;
+        if (mode == 0) { using var client = Open(backend); report = client.PollVoltageDc(plan, stop.Token); }
+        else { await using var client = await OpenAsync(backend, mode == 2); report = await client.PollVoltageDcAsync(plan, stop.Token); }
+        Assert.Equal(WorkflowTermination.Cancelled, report.Termination);
+        Assert.Null(report.CompletedValue); Assert.Single(report.PartialPrefix!.Observations);
+        Assert.True(report.Cleanup[0].Succeeded); Assert.NotNull(report.Cleanup[0].Dispatch);
+        Assert.Equal(DispatchDisposition.Completed, report.Cleanup[0].Dispatch!.Disposition);
+        Assert.Equal(BackendOwnership.None, report.FinalState.Backend); Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task WholeDeadlineDuringHealthyEndIsSeparateFromCleanupBound(bool worker)
+    {
+        var backend = new Backend(); var clock = new Clock();
+        var options = new WorkflowOptions(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), clock);
+        backend.Hook = request => { if (request is DmmEndVoltageDcPollingRequest) clock.Current += TimeSpan.FromSeconds(2); };
+        await using var client = await OpenAsync(backend, worker);
+        var report = await client.PollVoltageDcAsync(new(1, TimeSpan.Zero, true, true, options));
+        Assert.Equal(WorkflowTermination.Deadline, report.Termination);
+        Assert.True(report.Cleanup[0].Succeeded); Assert.Null(report.CompletedValue);
+        Assert.Equal(BackendOwnership.None, report.FinalState.Backend); Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task CloseDuringLastPollCannotTurnSkippedEndIntoComplete(bool worker)
+    {
+        var backend = new Backend(); var client = await OpenAsync(backend, worker);
+        backend.Hook = request => { if (request is DmmPollVoltageDcRequest) client.RequestClose(); };
+        var report = await client.PollVoltageDcAsync(new(1, TimeSpan.Zero, true, true, Options()));
+        Assert.NotEqual(WorkflowTermination.Complete, report.Termination); Assert.Null(report.CompletedValue);
+        Assert.DoesNotContain(CatalogOperation.DmmEndVoltageDcPolling, backend.Calls);
+        Assert.False(report.Cleanup[0].Attempted); Assert.Null(report.Cleanup[0].Dispatch);
+        await client.JoinCloseAsync(); Assert.True(client.CloseReceipt.Resource.ResourceReleased);
+    }
+    [Fact]
+    public void ManualCompleteCannotAcceptScopeDataThatMissedItsDeadline()
+    {
+        var backend = new Backend(); var clock = new Clock(); using var client = Open(backend);
+        using var owner = client.Reserve([CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopeWaitSingle, CatalogOperation.OscilloscopeCaptureWaveform], Options(clock));
+        owner.AsOscilloscope().Single(); owner.AsOscilloscope().WaitSingle();
+        backend.Hook = request => { if (request is OscilloscopeCaptureWaveformRequest) clock.Current += TimeSpan.FromSeconds(40); };
+        Assert.Equal(WorkflowErrorCode.Deadline, Assert.Throws<WorkflowException>(() => owner.AsOscilloscope().CaptureWaveform(1)).Code);
+        Assert.Equal(WorkflowErrorCode.Incomplete, Assert.Throws<WorkflowException>(owner.Complete).Code);
+        owner.Dispose(); Assert.Equal(ClientHealth.Quarantined, client.Snapshot.Health);
+    }
+    [Fact]
+    public void CancellationFromLastClockCheckCannotPublishCompleteScalarSeries()
+    {
+        var backend = new Backend(); var clock = new Clock(); using var stop = new CancellationTokenSource(); using var client = Open(backend);
+        clock.OnRead = () => { if (backend.Calls.Count > 0) stop.Cancel(); };
+        var report = client.Sample(new(new DmmMeasureVoltageDcRequest(null), Unit.Volt, 1, TimeSpan.Zero, Options(clock)), stop.Token);
+        Assert.Equal(WorkflowTermination.Cancelled, report.Termination); Assert.Null(report.CompletedValue); Assert.Empty(report.PartialPrefix!.Observations);
+        Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+    }
+    [Fact]
+    public void InvalidZeroSpanStaticPlanCannotTransmitPartialSetup()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        foreach (var carrier in new[] { 0d, 0.5, double.NaN })
+            Assert.Throws<WorkflowException>(() => new ZeroSpanPlan(carrier, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(10), true, Options(), 50));
+        Assert.Throws<WorkflowException>(() => new ZeroSpanPlan(1000, 60, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(10), true, Options(), 60));
+        Assert.Throws<WorkflowException>(() => new ZeroSpanPlan(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(10), true, Options(), 75));
+        Assert.Empty(backend.Calls);
+    }
+    [Fact]
+    public void MismatchedZeroSpanRetainsRequestedAndReportedEvidenceAsPartialOnly()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        backend.Result = request => request is SpectrumAnalyzerFetchCompletedTimeTraceRequest
+            ? new CatalogReply.TimeTrace(new([0, 1], [-20, -30], 1001, SpectrumTimeBasis.NominalSweepPositions, 100, null, null, -20, 10,
+                SpectrumAmplitudeUnit.Dbm, BinDurationS: 1, InputImpedanceOhms: 50, DbmCalibrationImpedanceOhms: 50)) : null;
+        var plan = new ZeroSpanPlan(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(10), true, Options(), 50);
+        var report = client.CaptureZeroSpan(plan);
+        Assert.Equal(WorkflowTermination.Failed, report.Termination); Assert.Null(report.CompletedValue);
+        Assert.Null(report.PartialPrefix); Assert.Same(plan, report.RejectedData!.Requested); Assert.Equal(1001, report.RejectedData.BackendReported.CarrierHz);
+        Assert.Equal(BackendOwnership.SweepConsumed, report.FinalState.Backend); Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
+    }
+    [Fact]
+    public void SuccessfulZeroSpanRetainsConsumedEvidenceAfterReleasingOwner()
+    {
+        var backend = new Backend(); using var client = Open(backend);
+        var report = client.CaptureZeroSpan(new(1000, 75, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(10), true, Options(), 75));
+        Assert.NotNull(report.RequireComplete()); Assert.Equal(BackendOwnership.SweepConsumed, report.FinalState.Backend);
+        Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+        client.AsSwitch().OpenAll();
+        Assert.Equal(CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace, report.FinalState.LastDispatch!.Operation);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task ProtocolFailureAndActualResourceReleaseHaveSeparateCloseReceipts(bool worker)
+    {
+        var backend = new Backend(); var client = await OpenAsync(backend, worker);
+        backend.Hook = request => { if (request is ShutdownRequest) throw new DriverException(DriverErrorKind.Device, "shutdown was refused"); };
+        await Assert.ThrowsAsync<DriverException>(() => client.JoinCloseAsync(true));
+        Assert.True(client.CloseReceipt.CloseCompleted); Assert.True(client.CloseReceipt.Resource.ResourceTerminal);
+        Assert.True(client.CloseReceipt.Resource.ResourceReleased); Assert.NotNull(client.CloseReceipt.CloseFailure);
+        Assert.Equal(ClientHealth.Closed, client.Snapshot.Health); Assert.Equal(BackendOwnership.Closed, client.Snapshot.Backend);
+        Assert.Equal(1, backend.Closes);
+    }
+    [Fact]
+    public void FailedResourceReleaseIsTerminalWithReleaseUnknownAndCannotReopen()
+    {
+        var backend = new Backend { FailClose = true }; var client = Open(backend);
+        Assert.Throws<DriverException>(() => client.JoinClose());
+        Assert.True(client.CloseReceipt.CloseCompleted); Assert.True(client.CloseReceipt.Resource.ResourceTerminal);
+        Assert.False(client.CloseReceipt.Resource.ResourceReleased); Assert.IsType<IOException>(client.CloseReceipt.Resource.ReleaseFailure);
+        Assert.Equal(ClientHealth.Closed, client.Snapshot.Health); Assert.Equal(BackendOwnership.Unknown, client.Snapshot.Backend);
+        Assert.Throws<WorkflowException>(() => client.AsSwitch().OpenAll()); Assert.Equal(1, backend.Closes);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task CancelingCloseWaitLeavesActualDrainJoinable(bool worker)
+    {
+        var backend = new Backend(); using var entered = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
+        backend.CloseHook = () => { entered.Set(); Assert.True(release.Wait(TimeSpan.FromSeconds(5))); };
+        var client = await OpenAsync(backend, worker); using var stop = new CancellationTokenSource();
+        var join = client.JoinCloseAsync(cancellationToken: stop.Token);
+        try {
+            Assert.True(entered.Wait(TimeSpan.FromSeconds(5))); stop.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => join);
+            Assert.True(client.CloseReceipt.Requested); Assert.False(client.CloseReceipt.Resource.ResourceTerminal);
+        }
+        finally { release.Set(); }
+        await client.JoinCloseAsync(); Assert.True(client.CloseReceipt.Resource.ResourceReleased); Assert.True(client.CloseReceipt.CloseCompleted);
+        Assert.Equal(1, backend.Closes);
+    }
+    [Fact]
+    public void FirstResourceOnlyFenceCannotBeStrengthenedIntoProtocolShutdown()
+    {
+        var backend = new Backend(); var client = Open(backend);
+        client.RequestClose(false); client.RequestClose(true);
+        Assert.Throws<DriverException>(() => client.JoinClose(true));
+        Assert.False(client.CloseReceipt.RequireShutdown); Assert.True(client.CloseReceipt.Resource.ResourceReleased);
+        Assert.DoesNotContain(CatalogOperation.Shutdown, backend.Calls); Assert.Equal(1, backend.Closes);
+    }
+    [Fact]
+    public void CleanupClaimsAllParticipantsBeforeAnyActionAndRejectsStaleOwner()
+    {
+        var sourceBackend = new Backend(); var switchBackend = new Backend(); using var source = Open(sourceBackend); using var routes = Open(switchBackend);
+        using var stale = source.Reserve([CatalogOperation.DcPowerSupplyOutputEnable], Options()); stale.Complete();
+        using var replacement = source.Reserve([CatalogOperation.DcPowerSupplyOutputEnable], Options());
+        using var contacts = routes.Reserve([CatalogOperation.SwitchOpenChannels], Options());
+        var plan = new CleanupPlan([new("sourceOff", source.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("open", routes.Binding.ClientId, new CleanupAction.OpenChannels(new([1])), true, ["sourceOff"])]);
+        Assert.Throws<WorkflowException>(() => CleanupRunner.Run(plan, [CleanupParticipant.From(stale), CleanupParticipant.From(contacts)], Options()));
+        Assert.Empty(sourceBackend.Calls); Assert.Empty(switchBackend.Calls);
+        Assert.Equal(ClientHealth.Reserved, source.Snapshot.Health);
+        replacement.Complete(); contacts.Complete();
+    }
+    [Fact]
+    public void CleanupSubOwnerBlocksSameReservationReenableBetweenReadbackAndContactAction()
+    {
+        var sourceBackend = new Backend(); var switchBackend = new Backend(); var clock = new Clock(); bool outputOn = true; int blocked = 0;
+        using var source = Open(sourceBackend); using var routes = Open(switchBackend);
+        using var sourceOwner = source.Reserve([CatalogOperation.DcPowerSupplyOutputEnable, CatalogOperation.DcPowerSupplyOutputStateQuery], Options());
+        using var routeOwner = routes.Reserve([CatalogOperation.SwitchOpenChannels], Options());
+        sourceBackend.Hook = request => { if (request is DcPowerSupplyOutputEnableRequest output) outputOn = output.Enabled; };
+        sourceBackend.Result = request => request is DcPowerSupplyOutputStateQueryRequest ? new CatalogReply.State(outputOn) : null;
+        clock.OnRead = () => { if (sourceBackend.Calls.Contains(CatalogOperation.DcPowerSupplyOutputStateQuery)) {
+            Assert.Equal(WorkflowErrorCode.Busy, Assert.Throws<WorkflowException>(() => sourceOwner.AsDcPowerSupply().OutputEnable(1, true)).Code); blocked++;
+        } };
+        switchBackend.Hook = request => { if (request is SwitchOpenChannelsRequest) Assert.False(outputOn); };
+        var plan = new CleanupPlan([new("off", source.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("offReadback", source.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true, ["off"]),
+            new("open", routes.Binding.ClientId, new CleanupAction.OpenChannels(new([1])), true, ["offReadback"])]);
+        var result = CleanupRunner.Run(plan, [CleanupParticipant.From(sourceOwner), CleanupParticipant.From(routeOwner)], Options(clock));
+        Assert.All(result, outcome => Assert.True(outcome.Succeeded)); Assert.True(blocked > 0); Assert.False(outputOn);
+        Assert.Equal(1, sourceBackend.Calls.Count(o => o == CatalogOperation.DcPowerSupplyOutputEnable));
+        sourceOwner.Complete(); routeOwner.Complete();
+    }
+    [Fact]
+    public void SyncAmbientCancellationAppliesToGeneratedViewsAndCleanReservation()
+    {
+        var backend = new Backend(); using var client = Open(backend); using var stop = new CancellationTokenSource();
+        using var owner = client.Reserve([CatalogOperation.SwitchOpenAll], Options(), stop.Token);
+        stop.Cancel();
+        Assert.ThrowsAny<OperationCanceledException>(() => owner.AsSwitch().OpenAll()); owner.Dispose();
+        using (InvocationCancellation.Enter(stop.Token)) Assert.ThrowsAny<OperationCanceledException>(() => client.AsSwitch().OpenAll());
+        Assert.Empty(backend.Calls); Assert.Equal(ClientHealth.Idle, client.Snapshot.Health);
+    }
+
+    [Fact]
+    public void ReadinessRecomputesBoundAtAdmissionAndRefusesSubMillisecondRemainder()
+    {
+        var backend = new Backend(); var clock = new Clock(); int readsAfterSingle = 0; using var client = Open(backend);
+        clock.OnRead = () => {
+            if (backend.Calls.LastOrDefault() == CatalogOperation.SpectrumAnalyzerSingleSweep && ++readsAfterSingle >= 3)
+                clock.Current = TimeSpan.FromTicks(95000); //0.5ms remains in the10ms workflow
+        };
+        var options = new WorkflowOptions(TimeSpan.FromMilliseconds(10), clock: clock);
+        var report = client.CaptureZeroSpan(new(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(1), true, options, 50));
+        Assert.Equal(WorkflowTermination.Deadline, report.Termination);
+        Assert.DoesNotContain(CatalogOperation.SpectrumAnalyzerReadSweepComplete, backend.Calls);
+        Assert.DoesNotContain(CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace, backend.Calls);
+        Assert.Equal(BackendOwnership.SweepPending, report.FinalState.Backend);
+        Assert.Equal(DispatchDisposition.NeverDispatched, report.FinalState.LastDispatch!.Disposition);
+    }
+    [Fact]
+    public void LateKnownEndKeepsRetirementEvidenceAndConservativeDeadlineFence()
+    {
+        var backend = new Backend(); var clock = new Clock(); using var client = Open(backend);
+        backend.Hook = request => { if (request is DmmEndVoltageDcPollingRequest) clock.Current += TimeSpan.FromSeconds(6); };
+        var report = client.PollVoltageDc(new(1, TimeSpan.Zero, true, true, Options(clock)));
+        Assert.Equal(WorkflowTermination.Deadline, report.Termination); Assert.Null(report.CompletedValue);
+        Assert.Equal(BackendOwnership.None, report.FinalState.Backend); Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
+        Assert.Equal(DispatchDisposition.Completed, report.Cleanup[0].Dispatch!.Disposition); Assert.False(report.Cleanup[0].Succeeded);
+        Assert.Equal(1, backend.Calls.Count(operation => operation == CatalogOperation.DmmEndVoltageDcPolling));
+    }
+    [Fact]
+    public void LogicalDelayBlocksSameOwnerButAllowsIndependentClientProgressAndActualClose()
+    {
+        var backend = new Backend(); var otherBackend = new Backend(); var clock = new Clock();
+        using var client = Open(backend); using var other = Open(otherBackend);
+        using var owner = client.Reserve([CatalogOperation.SwitchOpenAll], Options(clock));
+        clock.OnDelay = () => {
+            Assert.Equal(WorkflowErrorCode.Busy, Assert.Throws<WorkflowException>(() => owner.AsSwitch().OpenAll()).Code);
+            Assert.Equal(WorkflowErrorCode.Busy, Assert.Throws<WorkflowException>(owner.Complete).Code);
+            other.AsSwitch().OpenAll();
+            client.JoinClose(); // no provider/runtime/board gate is held during delay
+        };
+        Assert.Equal(WorkflowErrorCode.Closing, Assert.Throws<WorkflowException>(() => owner.Delay(TimeSpan.FromMilliseconds(1))).Code);
+        Assert.Empty(backend.Calls); Assert.Single(otherBackend.Calls);
+        Assert.Equal(ClientHealth.Closed, client.Snapshot.Health); Assert.True(client.CloseReceipt.Resource.ResourceReleased);
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task EveryLaterFacadeCloseJoinKeepsItsOwnDependencyEdge(bool worker)
+    {
+        var aBackend = new Backend(); var bBackend = new Backend();
+        var a = await OpenAsync(aBackend, worker); var b = await OpenAsync(bBackend, worker);
+        using var bEntered = new ManualResetEventSlim(); using var aJoined = new ManualResetEventSlim(); bool reverseRefused = false;
+        bBackend.CloseHook = () => {
+            bEntered.Set(); Assert.True(aJoined.Wait(TimeSpan.FromSeconds(5)));
+            using var bounded = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+            try { a.JoinCloseAsync(cancellationToken: bounded.Token).GetAwaiter().GetResult(); }
+            catch (DriverException error) when (error.Kind == DriverErrorKind.DriverContractViolation) { reverseRefused = true; }
+            catch (OperationCanceledException) { /* bounded failure oracle; never strand actors */ }
+        };
+        var original = b.JoinCloseAsync(); Assert.True(bEntered.Wait(TimeSpan.FromSeconds(5)));
+        aBackend.Hook = _ => { var later = b.JoinCloseAsync(); aJoined.Set(); later.GetAwaiter().GetResult(); };
+        await a.AsSwitch().OpenAllAsync(); await original;
+        Assert.True(reverseRefused); Assert.False(a.CloseReceipt.Requested);
+        aBackend.Hook = null; await a.JoinCloseAsync();
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task RequestOnlyCloseObservesActualTerminalWithoutAnExternalJoin(bool worker)
+    {
+        var backend = new Backend(); var client = await OpenAsync(backend, worker); client.RequestClose();
+        for (var attempt = 0; attempt < 500 && !client.CloseReceipt.CloseCompleted; attempt++) await Task.Delay(10);
+        var receipt = client.CloseReceipt;
+        Assert.True(receipt.Requested); Assert.True(receipt.CloseCompleted); Assert.True(receipt.Resource.ResourceReleased);
+        Assert.Equal(ClientHealth.Closed, client.Snapshot.Health); Assert.Equal(1, backend.Closes);
+        await client.JoinCloseAsync();
+    }
+    [Fact]
+    public void DisposingCleanLogicalDelayNeverRequiresDeviceClearOrPoisonsNextOwner()
+    {
+        var backend = new Backend(); var clock = new Clock(); using var client = Open(backend);
+        using var owner = client.Reserve([CatalogOperation.SwitchOpenAll], Options(clock));
+        clock.OnDelay = owner.Dispose;
+        Assert.Throws<WorkflowException>(() => owner.Delay(TimeSpan.FromMilliseconds(1)));
+        Assert.Empty(backend.Calls); Assert.Equal(ClientHealth.Idle, client.Snapshot.Health);
+        Assert.Equal(BackendOwnership.None, client.Snapshot.Backend);
+        client.AsSwitch().OpenAll(); Assert.DoesNotContain(CatalogOperation.DeviceClear, backend.Calls);
+    }
+    [Fact]
+    public void ReservationClaimSpansPostProviderClockAndResultAcceptance()
+    {
+        var backend = new Backend(); var clock = new Clock(); bool attempted = false; using var client = Open(backend);
+        using var owner = client.Reserve([CatalogOperation.SwitchOpenAll, CatalogOperation.ClearStatus], Options(clock));
+        clock.OnRead = () => { if (backend.Calls.Count == 1 && !attempted) {
+            attempted = true;
+            Assert.Equal(WorkflowErrorCode.Busy, Assert.Throws<WorkflowException>(() => owner.Invoke(new ClearStatusRequest())).Code);
+        } };
+        owner.AsSwitch().OpenAll(); Assert.True(attempted);
+        Assert.Equal([CatalogOperation.SwitchOpenAll], backend.Calls);
+        Assert.Equal(CatalogOperation.SwitchOpenAll, owner.Snapshot.LastDispatch!.Operation); owner.Complete();
+    }
+    [Fact]
+    public void UncertainCurrentCleanupParticipantDoesNotSuppressIndependentHealthyDisable()
+    {
+        var sourceBackend = new Backend(); var routeBackend = new Backend(); using var source = Open(sourceBackend); using var routes = Open(routeBackend);
+        using var sourceOwner = source.Reserve([CatalogOperation.DcPowerSupplyOutputEnable], Options());
+        using var routeOwner = routes.Reserve([CatalogOperation.SwitchCloseChannels, CatalogOperation.SwitchOpenChannels], Options());
+        routeBackend.Hook = _ => throw new DriverException(DriverErrorKind.Transport, "forward route outcome unknown");
+        Assert.Throws<DriverException>(() => routeOwner.AsSwitch().CloseChannels(new([1]))); routeBackend.Hook = null;
+        var plan = new CleanupPlan([new("off", source.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("open", routes.Binding.ClientId, new CleanupAction.OpenChannels(new([1])), true, ["off"])]);
+        var outcomes = CleanupRunner.Run(plan, [CleanupParticipant.From(sourceOwner), CleanupParticipant.From(routeOwner)], Options());
+        Assert.True(outcomes[0].Succeeded); Assert.Equal([CatalogOperation.DcPowerSupplyOutputEnable], sourceBackend.Calls);
+        Assert.False(outcomes[1].Attempted); Assert.Equal(CleanupDisposition.Unknown, outcomes[1].Disposition);
+        Assert.DoesNotContain(CatalogOperation.SwitchOpenChannels, routeBackend.Calls); Assert.NotNull(outcomes[1].TargetBinding);
+        sourceOwner.Complete();
+    }
+    [Fact]
+    public void RevokedPrerequisiteIsCheckedAtomicallyWithDependentRuntimeAdmission()
+    {
+        var sourceBackend = new Backend { FailClose = true }; var routeBackend = new Backend(); var clock = new Clock();
+        var source = Open(sourceBackend); using var routes = Open(routeBackend);
+        using var sourceOwner = source.Reserve([CatalogOperation.DcPowerSupplyOutputEnable, CatalogOperation.DcPowerSupplyOutputStateQuery], Options());
+        using var routeOwner = routes.Reserve([CatalogOperation.SwitchOpenChannels], Options()); int afterReadback = 0;
+        clock.OnRead = () => { if (sourceBackend.Calls.Contains(CatalogOperation.DcPowerSupplyOutputStateQuery) && ++afterReadback == 2)
+            Assert.Throws<DriverException>(() => source.JoinClose()); };
+        var plan = new CleanupPlan([new("off", source.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("offReadback", source.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true, ["off"]),
+            new("open", routes.Binding.ClientId, new CleanupAction.OpenChannels(new([1])), true, ["offReadback"])]);
+        var outcomes = CleanupRunner.Run(plan, [CleanupParticipant.From(sourceOwner), CleanupParticipant.From(routeOwner)], Options(clock));
+        Assert.True(outcomes[1].Succeeded); Assert.False(outcomes[2].Succeeded); Assert.Empty(routeBackend.Calls);
+        Assert.Equal(CleanupDisposition.SkippedUnsafe, outcomes[2].Disposition);
+        Assert.Equal(DispatchDisposition.NeverDispatched, outcomes[2].Dispatch!.Disposition);
+        Assert.False(outcomes[2].Dispatch!.RuntimeAdmissionAttempted); Assert.False(source.CloseReceipt.Resource.ResourceReleased);
+        routeOwner.Complete();
+    }
+    [Fact]
+    public void LateFinalZeroSpanStopSuppressesTheFullValidTraceRatherThanCallingItPartial()
+    {
+        var backend = new Backend(); var clock = new Clock(); using var client = Open(backend); using var stop = new CancellationTokenSource(); int fetchChecks = 0;
+        clock.OnRead = () => { if (backend.Calls.LastOrDefault() == CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace && ++fetchChecks == 3) stop.Cancel(); };
+        var report = client.CaptureZeroSpan(new(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(1), true, Options(clock), 50), stop.Token);
+        Assert.Equal(WorkflowTermination.Cancelled, report.Termination); Assert.Null(report.CompletedValue); Assert.Null(report.PartialPrefix); Assert.Null(report.RejectedData);
+        Assert.Equal(BackendOwnership.SweepConsumed, report.FinalState.Backend);
+        Assert.Equal(CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace, report.Dispatches[^1].Operation);
+    }
+    [Fact]
+    public async Task WorkerDeadlineCountsQueueTimeAndHasActualUntouchedAdmissionEvidence()
+    {
+        var backend = new Backend(); using var entered = new ManualResetEventSlim(); using var release = new ManualResetEventSlim();
+        backend.Hook = request => { if (request is SwitchOpenAllRequest) { entered.Set(); Assert.True(release.Wait(TimeSpan.FromSeconds(5))); } };
+        await using var worker = await new DriverRegistry([new Factory(backend)]).OpenWorkerAsync(Candidate, Selection);
+        var first = worker.StartInvoke(new SwitchOpenAllRequest()); Assert.True(entered.Wait(TimeSpan.FromSeconds(5)));
+        var clock = new Clock(); var queued = worker.StartInvoke(new SpectrumAnalyzerReadSweepCompleteRequest(null),
+            deadline: new InvocationDeadline(clock, TimeSpan.Zero, TimeSpan.FromMilliseconds(10), TimeSpan.Zero));
+        clock.Current = TimeSpan.FromMilliseconds(20); release.Set();
+        Assert.Null((await first.Terminal.WaitAsync(TimeSpan.FromSeconds(5))).Error);
+        var receipt = await queued.Terminal.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(receipt.RuntimeAdmissionAttempted); Assert.False(receipt.BackendStarted); Assert.True(receipt.DeadlineBeforeDispatch);
+        Assert.False(receipt.DriverReportedCancelledBeforeDispatch); Assert.False(receipt.ValueValidated); Assert.True(receipt.ProviderTerminal);
+        Assert.False(receipt.RecoveryRequired); Assert.Null(receipt.ActualRequest);
+        Assert.Equal(DriverErrorKind.Timeout, Assert.IsType<DriverException>(receipt.Error).Kind);
+        Assert.Equal([CatalogOperation.SwitchOpenAll], backend.Calls);
+    }
+    [Fact]
+    public async Task WorkerReadinessPublishesItsReducedActualRequestAndNeverExtendsTheRequestedTimeout()
+    {
+        var backend = new Backend(); var clock = new Clock { Current = TimeSpan.FromMilliseconds(7) };
+        await using var worker = await new DriverRegistry([new Factory(backend)]).OpenWorkerAsync(Candidate, Selection);
+        var receipt = await worker.InvokeAndDrainAsync(new SpectrumAnalyzerReadSweepCompleteRequest(0.01),
+            deadline: new InvocationDeadline(clock, TimeSpan.Zero, TimeSpan.FromMilliseconds(10), TimeSpan.Zero));
+        Assert.Null(receipt.Error); Assert.True(receipt.BackendStarted);
+        Assert.Equal(0.003, Assert.IsType<SpectrumAnalyzerReadSweepCompleteRequest>(receipt.ActualRequest).TimeoutSeconds);
+        Assert.False(receipt.DeadlineBeforeDispatch);
+    }
+    [Fact]
+    public async Task OwningSweepDoesNotQueryWhenItsBudgetExpiresOnTheActorBeforeBackendAdmission()
+    {
+        var backend = new Backend(); var clock = new Clock(); int actor = 0;
+        backend.Hook = _ => Volatile.Write(ref actor, Environment.CurrentManagedThreadId);
+        clock.OnRead = () => {
+            if (Environment.CurrentManagedThreadId == Volatile.Read(ref actor) && backend.Calls.LastOrDefault() == CatalogOperation.SpectrumAnalyzerSingleSweep)
+                clock.Current = TimeSpan.FromSeconds(31);
+        };
+        await using var client = await OpenAsync(backend, true);
+        var report = await client.CaptureZeroSpanAsync(new(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(1), true, Options(clock), 50));
+        Assert.Equal(WorkflowTermination.Deadline, report.Termination); Assert.Equal(BackendOwnership.SweepPending, report.FinalState.Backend);
+        Assert.DoesNotContain(CatalogOperation.SpectrumAnalyzerReadSweepComplete, backend.Calls);
+        var receipt = report.Dispatches[^1]; Assert.True(receipt.DeadlineBeforeDispatch); Assert.False(receipt.BackendStarted);
+        Assert.Equal(DispatchDisposition.NeverDispatched, receipt.Disposition); Assert.False(receipt.RuntimeRecoveryRequired);
+    }
+    [Fact]
+    public void ReadinessHasAnIndependentFiniteCountLimitEvenForAStalledHostClock()
+    {
+        var backend = new Backend { NotReadyCount = 100 }; var clock = new Clock(); using var client = Open(backend);
+        // Delays advance in this fixture; a query count is still independently observable and bounded.
+        var report = client.CaptureZeroSpan(new(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(1), true, Options(clock), 50, maxReadinessQueries: 3));
+        Assert.Equal(WorkflowTermination.Deadline, report.Termination); Assert.Equal(3, backend.Calls.Count(op => op == CatalogOperation.SpectrumAnalyzerReadSweepComplete));
+        Assert.DoesNotContain(CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace, backend.Calls); Assert.Null(report.PartialPrefix);
+    }
+
+    [Fact]
+    public async Task WorkerCleanupRechecksAllLiveAuthoritiesAfterItsFinalActorClock()
+    {
+        var sourceBackend = new Backend { FailClose = true }; var routeBackend = new Backend();
+        var source = await OpenAsync(sourceBackend, true); await using var routes = await OpenAsync(routeBackend, true);
+        using var sourceOwner = source.Reserve([CatalogOperation.DcPowerSupplyOutputEnable, CatalogOperation.DcPowerSupplyOutputStateQuery], Options());
+        using var routeOwner = routes.Reserve([CatalogOperation.SwitchOpenChannels], Options());
+        int actor = 0; routeBackend.Hook = _ => Volatile.Write(ref actor, Environment.CurrentManagedThreadId);
+        await routeOwner.InvokeAsync(new SwitchOpenChannelsRequest(new([1001]))); routeBackend.Calls.Clear();
+        using var paused = new ManualResetEventSlim(); using var resume = new ManualResetEventSlim(); var clock = new Clock();
+        clock.OnRead = () => { if (Environment.CurrentManagedThreadId == Volatile.Read(ref actor)) { paused.Set(); Assert.True(resume.Wait(TimeSpan.FromSeconds(5))); } };
+        var plan = new CleanupPlan([new("off", source.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("confirmed", source.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true, ["off"]),
+            new("route", routes.Binding.ClientId, new CleanupAction.OpenChannels(new([1001])), true, ["confirmed"])]);
+        var run = CleanupRunner.RunAsync(plan, [CleanupParticipant.From(sourceOwner), CleanupParticipant.From(routeOwner)], Options(clock));
+        try { Assert.True(paused.Wait(TimeSpan.FromSeconds(5))); await Assert.ThrowsAsync<DriverException>(() => source.JoinCloseAsync()); Assert.Equal(BackendOwnership.Unknown, source.Snapshot.Backend); }
+        finally { resume.Set(); }
+        var outcomes = await run.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Empty(routeBackend.Calls); Assert.False(outcomes[2].Dispatch!.BackendStarted);
+        Assert.Equal(DispatchDisposition.NeverDispatched, outcomes[2].Dispatch!.Disposition);
+        Assert.Equal(CleanupDisposition.SkippedUnsafe, outcomes[2].Disposition);
+        routeOwner.Complete();
+    }
+    [Fact]
+    public void ContradictoryReadbackRevokesOlderFavorableCleanupProofs()
+    {
+        var backend = new Backend(); var contacts = new Backend(); using var source = Open(backend); using var routes = Open(contacts);
+        using var sourceOwner = source.Reserve([CatalogOperation.DcPowerSupplyOutputStateQuery], Options());
+        using var routeOwner = routes.Reserve([CatalogOperation.SwitchOpenChannels], Options());
+        int reads = 0; backend.Result = request => request is DcPowerSupplyOutputStateQueryRequest ? new CatalogReply.State(++reads > 1) : null;
+        var plan = new CleanupPlan([new("old-off", source.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true),
+            new("new-on", source.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true),
+            new("route", routes.Binding.ClientId, new CleanupAction.OpenChannels(new([1001])), true, ["old-off"])]);
+        var result = CleanupRunner.Run(plan, [CleanupParticipant.From(sourceOwner), CleanupParticipant.From(routeOwner)], Options());
+        Assert.True(result[0].Succeeded); Assert.False(result[1].Succeeded); Assert.Equal(CleanupDisposition.SkippedUnsafe, result[2].Disposition);
+        Assert.Empty(contacts.Calls); sourceOwner.Complete(); routeOwner.Complete();
+    }
+    [Theory]
+    [InlineData(0.0005, null)] [InlineData(0.0015, 0.001)]
+    public async Task WorkerReadinessRefusesSubMillisecondAndFloorsRequestedTimeout(double requested, double? actual)
+    {
+        var backend = new Backend(); var clock = new Clock();
+        await using var worker = await new DriverRegistry([new Factory(backend)]).OpenWorkerAsync(Candidate, Selection);
+        var receipt = await worker.InvokeAndDrainAsync(new SpectrumAnalyzerReadSweepCompleteRequest(requested),
+            deadline: new InvocationDeadline(clock, TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.Zero));
+        if (actual is null) { Assert.False(receipt.BackendStarted); Assert.True(receipt.DeadlineBeforeDispatch); Assert.Empty(backend.Calls); }
+        else { Assert.Null(receipt.Error); Assert.Equal(actual, Assert.IsType<SpectrumAnalyzerReadSweepCompleteRequest>(receipt.ActualRequest).TimeoutSeconds); }
+    }
+    [Fact]
+    public void ExhaustedReadinessCountDoesNotPerformAnUnusedDelay()
+    {
+        var backend = new Backend { NotReadyCount = 10 }; var clock = new Clock(); int delays = 0; clock.OnDelay = () => delays++;
+        using var client = Open(backend);
+        var report = client.CaptureZeroSpan(new(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromSeconds(4), true, Options(clock), 50, maxReadinessQueries: 1));
+        Assert.Equal(WorkflowTermination.Deadline, report.Termination); Assert.Equal(0, delays); Assert.Equal(TimeSpan.Zero, clock.Current);
+        Assert.Equal([CatalogOperation.SpectrumAnalyzerReadSweepComplete], backend.Calls.Where(o => o == CatalogOperation.SpectrumAnalyzerReadSweepComplete));
+    }
+    [Fact]
+    public void ManualJournalBoundsAggregateStructuredRequestPayloadAndStillAllowsRetirement()
+    {
+        var backend = new Backend(); using var client = Open(backend); using var owner = client.Reserve([CatalogOperation.SwitchOpenChannels], Options());
+        var request = new SwitchOpenChannelsRequest(ChannelSelection.Range(1, 1024)); int accepted = 0; WorkflowException? refusal = null;
+        for (; accepted < 10000; accepted++) { try { owner.Invoke(request); } catch (WorkflowException error) { refusal = error; break; } }
+        Assert.NotNull(refusal); Assert.Equal(WorkflowErrorCode.InvalidPlan, refusal.Code); Assert.InRange(accepted, 1, 9999); Assert.Equal(accepted, backend.Calls.Count);
+        owner.RetireOwnedState(true); Assert.Equal(CatalogOperation.DeviceClear, backend.Calls[^1]); Assert.Equal(ClientHealth.Idle, client.Snapshot.Health);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task CancelledFirstObserverWaitDoesNotRemainInTheIndependentCloseGraph(bool worker)
+    {
+        var backendA = new Backend(); var backendB = new Backend(); var a = await OpenAsync(backendA, worker); var b = await OpenAsync(backendB, worker);
+        using var closingB = new ManualResetEventSlim(); using var detached = new ManualResetEventSlim(); using var reverse = new ManualResetEventSlim(); using var attempted = new ManualResetEventSlim(); using var finishA = new ManualResetEventSlim(); using var stop = new CancellationTokenSource();
+        Exception? reverseError = null; Task? closeA = null;
+        backendB.CloseHook = () => { closingB.Set(); Assert.True(reverse.Wait(TimeSpan.FromSeconds(5))); try { closeA = a.JoinCloseAsync(); } catch (Exception failure) { reverseError = failure; } finally { attempted.Set(); } };
+        // Deterministically delay only the request-only observer. Actual SDK close
+        // starts in this host context; A then wins creation of the shared observer.
+        var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var core = typeof(AsyncDeviceClient).GetField("_core", flags)!.GetValue(b)!;
+        core.GetType().GetField("_observationScheduled", flags)!.SetValue(core, 1);
+        b.RequestClose(); Assert.True(closingB.Wait(TimeSpan.FromSeconds(5)));
+        backendA.Hook = _ => { try { b.JoinCloseAsync(cancellationToken: stop.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { detached.Set(); } Assert.True(finishA.Wait(TimeSpan.FromSeconds(5))); };
+        var workA = Task.Run(() => a.InvokeAsync(new SwitchOpenAllRequest()));
+        try { stop.Cancel(); Assert.True(detached.Wait(TimeSpan.FromSeconds(5))); reverse.Set(); Assert.True(attempted.Wait(TimeSpan.FromSeconds(5))); Assert.Null(reverseError); Assert.True(a.CloseReceipt.Requested); }
+        finally { reverse.Set(); finishA.Set(); }
+        await workA.WaitAsync(TimeSpan.FromSeconds(5)); await b.JoinCloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.NotNull(closeA); await closeA.WaitAsync(TimeSpan.FromSeconds(5)); Assert.True(a.CloseReceipt.Resource.ResourceReleased);
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task ManualReservationReadinessAlwaysUsesItsRemainingWholeMillisecondBudget(int mode)
+    {
+        var backend = new Backend(); var clock = new Clock(); double? actual = null;
+        backend.Hook = request => { if (request is SpectrumAnalyzerReadSweepCompleteRequest ready) actual = ready.TimeoutSeconds; };
+        var options = new WorkflowOptions(TimeSpan.FromMilliseconds(2), clock: clock);
+        CatalogOperation[] operations = [CatalogOperation.SpectrumAnalyzerSingleSweep, CatalogOperation.SpectrumAnalyzerReadSweepComplete];
+        if (mode == 0) {
+            using var client = Open(backend); using var owner = client.Reserve(operations, options);
+            owner.Invoke(new SpectrumAnalyzerSingleSweepRequest()); owner.Invoke(new SpectrumAnalyzerReadSweepCompleteRequest(600));
+            Assert.Equal(0.002, actual); owner.RetireOwnedState(true);
+        } else {
+            await using var client = await OpenAsync(backend, mode == 2); using var owner = client.Reserve(operations, options);
+            await owner.InvokeAsync(new SpectrumAnalyzerSingleSweepRequest()); await owner.InvokeAsync(new SpectrumAnalyzerReadSweepCompleteRequest(600));
+            Assert.Equal(0.002, actual); await owner.RetireOwnedStateAsync(true);
+        }
+    }
+    [Fact]
+    public async Task WholeMillisecondBudgetIsEncodedOnceAtWorkerAdmission()
+    {
+        var backend = new Backend(); var clock = new Clock(); double? actual = null;
+        backend.Hook = request => { if (request is SpectrumAnalyzerReadSweepCompleteRequest ready) actual = ready.TimeoutSeconds; };
+        await using var client = await OpenAsync(backend, true);
+        var report = await client.CaptureZeroSpanAsync(new(1000, 50, SpectrumAmplitudeUnit.Dbm, -20, 1, TimeSpan.FromMilliseconds(1), true,
+            new WorkflowOptions(TimeSpan.FromMilliseconds(1001), clock: clock), 50));
+        Assert.Equal(WorkflowTermination.Complete, report.Termination); Assert.Equal(1.001, actual);
+    }
+    [Fact]
+    public void EmptyDeclaredFactMapsMeanKnownAbsenceWhileSparseOmissionsRemainUnknown()
+    {
+        var backend = new Backend(); var factory = new Factory(backend); var registry = new DriverRegistry([factory]);
+        var requirements = new WorkflowRequirements(ExecutionMode.Sync, [CatalogOperation.SwitchOpenAll], authorities: [HostAuthority.ExclusiveEndpoint], messageFeatures: [MessageFeature.RawBinary]);
+        var report = requirements.Inspect(registry, Candidate, Selection, new EndpointFacts(operations: [], authorities: [], messageFeatures: []));
+        Assert.All(report.Findings.Where(f => f.Requirement.StartsWith("Operation:") || f.Requirement.StartsWith("Authority:") || f.Requirement.StartsWith("MessageFeature:")), finding => Assert.Equal(RequirementAvailability.Unavailable, finding.Availability));
+        Assert.True(report.HasKnownFailure); Assert.Equal(0, factory.Opens);
+        var sparse = requirements.Inspect(registry, Candidate, Selection, new EndpointFacts(operations: new Dictionary<CatalogOperation, bool> { [CatalogOperation.ClearStatus] = true }));
+        Assert.Equal(RequirementAvailability.Unknown, sparse.Findings.Single(f => f.Requirement == "Operation:SwitchOpenAll").Availability);
+    }
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public async Task ProviderInitiatedCloseKeepsOnlyLiveWaitDependenciesAfterCallerDetaches(bool worker)
+    {
+        var backendA = new Backend(); var backendB = new Backend(); var a = await OpenAsync(backendA, worker); var b = await OpenAsync(backendB, worker);
+        using var entered = new ManualResetEventSlim(); using var detached = new ManualResetEventSlim(); using var reverse = new ManualResetEventSlim(); using var attempted = new ManualResetEventSlim(); using var finishA = new ManualResetEventSlim(); using var stop = new CancellationTokenSource();
+        Exception? reverseError = null; Task? closeA = null;
+        backendB.CloseHook = () => { entered.Set(); Assert.True(reverse.Wait(TimeSpan.FromSeconds(5))); try { closeA = a.JoinCloseAsync(); } catch (Exception failure) { reverseError = failure; } finally { attempted.Set(); } };
+        backendA.Hook = _ => { try { b.JoinCloseAsync(cancellationToken: stop.Token).GetAwaiter().GetResult(); } catch (OperationCanceledException) { detached.Set(); } Assert.True(finishA.Wait(TimeSpan.FromSeconds(5))); };
+        var workA = Task.Run(() => a.InvokeAsync(new SwitchOpenAllRequest()));
+        try { Assert.True(entered.Wait(TimeSpan.FromSeconds(5))); stop.Cancel(); Assert.True(detached.Wait(TimeSpan.FromSeconds(5))); reverse.Set(); Assert.True(attempted.Wait(TimeSpan.FromSeconds(5))); Assert.Null(reverseError); Assert.True(a.CloseReceipt.Requested); }
+        finally { reverse.Set(); finishA.Set(); }
+        await workA.WaitAsync(TimeSpan.FromSeconds(5)); await b.JoinCloseAsync().WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.NotNull(closeA); await closeA.WaitAsync(TimeSpan.FromSeconds(5)); Assert.True(a.CloseReceipt.Resource.ResourceReleased);
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task TimeoutBearingWaitOpcSharesManualReadinessBudgetInEveryMode(int mode)
+    {
+        var backend = new Backend(); var clock = new Clock(); double actual = 0;
+        backend.Hook = request => { if (request is SpectrumAnalyzerWaitOpcWithTimeoutRequest wait) actual = wait.Seconds; };
+        var options = new WorkflowOptions(TimeSpan.FromMilliseconds(2), clock: clock);
+        CatalogOperation[] operations = [CatalogOperation.SpectrumAnalyzerSingleSweep, CatalogOperation.SpectrumAnalyzerWaitOpcWithTimeout];
+        if (mode == 0) { using var client = Open(backend); using var owner = client.Reserve(operations, options); owner.Invoke(new SpectrumAnalyzerSingleSweepRequest()); owner.Invoke(new SpectrumAnalyzerWaitOpcWithTimeoutRequest(600)); Assert.Equal(0.002, actual); owner.RetireOwnedState(true); }
+        else { await using var client = await OpenAsync(backend, mode == 2); using var owner = client.Reserve(operations, options); await owner.InvokeAsync(new SpectrumAnalyzerSingleSweepRequest()); await owner.InvokeAsync(new SpectrumAnalyzerWaitOpcWithTimeoutRequest(600)); Assert.Equal(0.002, actual); await owner.RetireOwnedStateAsync(true); }
+    }
+    [Fact]
+    public async Task CanonicalReadinessNeverExceedsExplicitCeilingAndCapsLargeFiniteInputsBeforeScaling()
+    {
+        Assert.Equal(1001, InvocationDeadline.WholeReadinessMilliseconds(1.001));
+        Assert.Equal(2, InvocationDeadline.WholeReadinessMilliseconds(Math.BitDecrement(0.003)));
+        Assert.Equal(600000, InvocationDeadline.WholeReadinessMilliseconds(double.MaxValue));
+        var backend = new Backend(); var clock = new Clock(); await using var worker = await new DriverRegistry([new Factory(backend)]).OpenWorkerAsync(Candidate, Selection);
+        foreach (var (requested, expected) in new[] { (1.001, 1.001), (Math.BitDecrement(0.003), 0.002), (double.MaxValue, 2.0) }) {
+            var receipt = await worker.InvokeAndDrainAsync(new SpectrumAnalyzerReadSweepCompleteRequest(requested), deadline: new InvocationDeadline(clock, TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.Zero));
+            Assert.Null(receipt.Error); Assert.Equal(expected, Assert.IsType<SpectrumAnalyzerReadSweepCompleteRequest>(receipt.ActualRequest).TimeoutSeconds); Assert.True(expected <= requested);
+        }
+    }
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task CallerStopDuringEndCannotReclassifyAnEarlierIndependentProviderFailure(int mode)
+    {
+        var backend = new Backend(); using var stop = new CancellationTokenSource();
+        backend.Hook = request => { if (request is DmmPollVoltageDcRequest) throw new DriverException(DriverErrorKind.CancelledBeforeDispatch, "independent provider admission refusal"); if (request is DmmEndVoltageDcPollingRequest) stop.Cancel(); };
+        WorkflowReport<ObservationSeries> report;
+        var plan = new DcPollingPlan(1, TimeSpan.Zero, true, true, Options());
+        if (mode == 0) { using var client = Open(backend); report = client.PollVoltageDc(plan, stop.Token); }
+        else { await using var client = await OpenAsync(backend, mode == 2); report = await client.PollVoltageDcAsync(plan, stop.Token); }
+        Assert.True(stop.IsCancellationRequested); Assert.Equal(WorkflowTermination.Failed, report.Termination);
+        Assert.False(report.CallerCancellationAtPrimaryFailure); Assert.Equal(DriverErrorKind.CancelledBeforeDispatch, Assert.IsType<DriverException>(report.PrimaryFailure).Kind);
+        Assert.True(Assert.Single(report.Cleanup).Succeeded); Assert.Equal([CatalogOperation.DmmBeginVoltageDcPolling, CatalogOperation.DmmPollVoltageDc, CatalogOperation.DmmEndVoltageDcPolling], backend.Calls);
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task NewRecipeLocalStopCannotInheritPriorInvocationEvidence(int mode)
+    {
+        var backend = new Backend(); using var stop = new CancellationTokenSource();
+        SyncDeviceClient? sync = mode == 0 ? Open(backend) : null;
+        AsyncDeviceClient? asyncClient = mode != 0 ? await OpenAsync(backend, mode == 2) : null;
+        try
+        {
+            backend.Hook = _ => throw new DriverException(DriverErrorKind.CancelledBeforeDispatch, "independent prior refusal");
+            if (sync is not null) Assert.Throws<DriverException>(() => sync.Invoke(new SwitchOpenAllRequest()));
+            else await Assert.ThrowsAsync<DriverException>(() => asyncClient!.InvokeAsync(new SwitchOpenAllRequest()));
+            backend.Hook = null;
+            var clock = new Clock(); int reads = 0;
+            clock.OnRead = () => { if (++reads == 3) stop.Cancel(); };
+            var plan = new ScalarSeriesPlan(new DmmMeasureVoltageDcRequest(null), Unit.Volt, 1, TimeSpan.Zero, Options(clock));
+            var report = sync is not null ? sync.Sample(plan, stop.Token) : await asyncClient!.SampleAsync(plan, stop.Token);
+            Assert.Equal(WorkflowTermination.Cancelled, report.Termination);
+            Assert.True(report.CallerCancellationAtPrimaryFailure);
+            Assert.Empty(report.Dispatches); Assert.Single(backend.Calls);
+        }
+        finally { sync?.Dispose(); if (asyncClient is not null) await asyncClient.DisposeAsync(); }
+    }
+
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task NewRecipeIndependentClockCancellationCannotInheritPriorCallerStop(int mode)
+    {
+        var backend = new Backend(); using var previousStop = new CancellationTokenSource();
+        SyncDeviceClient? sync = mode == 0 ? Open(backend) : null;
+        AsyncDeviceClient? asyncClient = mode != 0 ? await OpenAsync(backend, mode == 2) : null;
+        try
+        {
+            backend.Hook = _ => { previousStop.Cancel(); throw new DriverException(DriverErrorKind.CancelledBeforeDispatch, "stopped prior call"); };
+            if (sync is not null) Assert.Throws<DriverException>(() => sync.Invoke(new SwitchOpenAllRequest(), previousStop.Token));
+            else await Assert.ThrowsAsync<DriverException>(() => asyncClient!.InvokeAsync(new SwitchOpenAllRequest(), previousStop.Token));
+            backend.Hook = null; var clock = new Clock(); int reads = 0;
+            clock.OnRead = () => { if (++reads == 3) throw new OperationCanceledException("independent clock refusal"); };
+            var plan = new ScalarSeriesPlan(new DmmMeasureVoltageDcRequest(null), Unit.Volt, 1, TimeSpan.Zero, Options(clock));
+            var report = sync is not null ? sync.Sample(plan) : await asyncClient!.SampleAsync(plan);
+            Assert.Equal(WorkflowTermination.Failed, report.Termination); Assert.False(report.CallerCancellationAtPrimaryFailure);
+            Assert.Empty(report.Dispatches); Assert.Single(backend.Calls);
+        }
+        finally { sync?.Dispose(); if (asyncClient is not null) await asyncClient.DisposeAsync(); }
+    }
+    [Fact]
+    public void ScalarSeriesFailureEvidenceHasLinearJournalAllocation()
+    {
+        static long Allocations(int count)
+        {
+            var backend = new Backend(); using var client = Open(backend);
+            var plan = new ScalarSeriesPlan(new DmmMeasureVoltageDcRequest(null), Unit.Volt, count, TimeSpan.Zero, Options(new Clock()));
+            long before = GC.GetAllocatedBytesForCurrentThread(); var report = client.Sample(plan);
+            long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.Equal(count, report.RequireComplete().Observations.Count); Assert.Equal(count, report.Dispatches.Count);
+            return bytes;
+        }
+        _ = Allocations(32); // Initialize code paths before measuring only the caller thread.
+        var smaller = Allocations(4096); var larger = Allocations(8192);
+        Assert.True(larger < 3 * smaller, $"Doubling samples allocated {smaller} -> {larger} bytes; journal snapshots must not grow quadratically.");
+    }
+
+}

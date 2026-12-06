@@ -1,4 +1,6 @@
 use super::*;
+use crate::release::checked_future;
+use std::future::Future;
 use std::sync::atomic::AtomicU8;
 use tokio::sync::Notify;
 
@@ -7,11 +9,44 @@ mod worker;
 pub use native::*;
 pub use worker::*;
 
+// Waker implementations are foreign code and may panic synchronously. Cleanup
+// and terminal publication must survive that panic, including opaque payloads
+// whose destructors could panic again. String payload destruction is known safe.
+fn contain_cleanup_panic(action: impl FnOnce()) -> bool {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(action)) {
+        Ok(()) => false,
+        Err(payload) => {
+            discard_panic(payload);
+            true
+        }
+    }
+}
+// Tokio may batch wakeups. Containing only the outer notify call can strand
+// healthy waiters after one consumer panics, so contain each registered target.
+struct ProtectedWake(Option<std::task::Waker>);
+impl std::task::Wake for ProtectedWake {
+    fn wake(self: Arc<Self>) {
+        self.wake_by_ref();
+    }
+    fn wake_by_ref(self: &Arc<Self>) {
+        contain_cleanup_panic(|| self.0.as_ref().unwrap().wake_by_ref());
+    }
+}
+impl Drop for ProtectedWake {
+    fn drop(&mut self) {
+        contain_cleanup_panic(|| drop(self.0.take()));
+    }
+}
+fn protected_waker(waker: &std::task::Waker) -> std::task::Waker {
+    std::task::Waker::from(Arc::new(ProtectedWake(Some(waker.clone()))))
+}
 struct CloseRecord {
     shutdown: bool,
+    started: bool,
     result: Option<Result<()>>,
 }
 struct Control {
+    owner: invocation::Owner,
     lifecycle: AtomicU8,
     recovery: AtomicBool,
     active: AtomicBool,
@@ -24,6 +59,7 @@ struct Control {
 impl Control {
     fn new() -> Self {
         Self {
+            owner: invocation::Owner::default(),
             lifecycle: AtomicU8::new(0),
             recovery: AtomicBool::new(false),
             active: AtomicBool::new(false),
@@ -41,30 +77,59 @@ impl Control {
             _ => Ok(()),
         }
     }
-    fn begin_close(&self, shutdown: bool) -> bool {
+    fn request_close(&self, shutdown: bool) {
         let mut state = self.close.lock().unwrap_or_else(|p| p.into_inner());
-        if state.is_some() {
-            return false;
+        if state.is_none() {
+            *state = Some(CloseRecord {
+                shutdown,
+                started: false,
+                result: None,
+            });
+            self.lifecycle.store(1, Ordering::Release);
         }
-        *state = Some(CloseRecord {
-            shutdown,
-            result: None,
+    }
+    fn begin_close_policy(&self, shutdown: bool) -> Option<bool> {
+        let mut state = self.close.lock().unwrap_or_else(|p| p.into_inner());
+        let record = state.get_or_insert_with(|| {
+            self.lifecycle.store(1, Ordering::Release);
+            CloseRecord {
+                shutdown,
+                started: false,
+                result: None,
+            }
         });
-        self.lifecycle.store(1, Ordering::Release);
-        true
+        if record.started || record.result.is_some() {
+            return None;
+        }
+        record.started = true;
+        Some(record.shutdown)
+    }
+    fn begin_close(&self, shutdown: bool) -> bool {
+        self.begin_close_policy(shutdown).is_some()
     }
     fn finish_close(&self, result: Result<()>) {
         let mut state = self.close.lock().unwrap_or_else(|p| p.into_inner());
         let record = state.get_or_insert(CloseRecord {
             shutdown: false,
+            started: true,
             result: None,
         });
         if record.result.is_none() {
             record.result = Some(result);
         }
         self.lifecycle.store(2, Ordering::Release);
-        self.changed.notify_waiters();
+        drop(state); // Waker::wake may run arbitrary code synchronously.
         self.sync_changed.notify_all();
+        if contain_cleanup_panic(|| self.changed.notify_waiters()) {
+            self.recovery.store(true, Ordering::Release);
+        }
+    }
+    fn close_outcome_snapshot(&self) -> Option<Result<()>> {
+        self.close
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .as_ref()
+            .and_then(|r| r.result.clone())
     }
     fn wait_close_sync(&self, require_shutdown: bool) -> Result<()> {
         let mut state = self.close.lock().unwrap_or_else(|p| p.into_inner());
@@ -107,7 +172,13 @@ impl Control {
                     }
                 }
             }
-            changed.await;
+            std::future::poll_fn(|cx| {
+                let waker = protected_waker(cx.waker());
+                changed
+                    .as_mut()
+                    .poll(&mut std::task::Context::from_waker(&waker))
+            })
+            .await;
         }
     }
 }

@@ -14,8 +14,7 @@ public sealed class DcPowerSupplyChannelCountStep : InstrumentBoundStep<DcPowerS
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DcPowerSupplyChannelCountRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoCount();
-        TypedResults.PublishCount(Results, "DcPowerSupplyChannelCount", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }

@@ -94,6 +94,19 @@ impl AsyncScpiFactory {
         }
     }
 }
+impl ScpiFactoryInspection for AsyncScpiFactory {
+    fn inspect_operations(
+        &self,
+        context: &OpenContext<'_>,
+        declared: MessageCapabilities,
+    ) -> Result<BTreeSet<Operation>> {
+        inspect_profile(
+            &selected_profile(&self.profile, &self.routes, context)?,
+            declared,
+            context.required,
+        )
+    }
+}
 impl DriverFactory for AsyncScpiFactory {
     fn descriptor(&self) -> DriverDescriptor {
         self.descriptor.clone()

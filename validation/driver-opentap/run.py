@@ -40,7 +40,8 @@ def main():
     for name, expected in metadata['packages'].items():
         if not name.startswith('InstrumentComponents'):
             continue
-        candidates = list(Path(metadata['nugetFeed']).glob(name + '.' + package['version'] + '.nupkg'))
+        from instrument_driver_tools.feeds import package_version
+        candidates = list(Path(metadata['nugetFeed']).glob(name + '.' + package_version(name) + '.nupkg'))
         if len(candidates) != 1 or sha(candidates[0]) != expected:
             raise ValueError('SDK package transfer mismatch: ' + name)
         shutil.copy2(candidates[0], feed / candidates[0].name)

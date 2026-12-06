@@ -73,7 +73,7 @@ internal sealed class EndpointProfiles
         return profile;
     }
 }
-public sealed class ScpiFactory : IDriverFactory
+public sealed class ScpiFactory : IDriverFactory, IScpiFactoryInspection
 {
     private readonly EndpointProfiles _profiles;private readonly IScpiConnector _connector;private readonly IAsyncScpiConnector? _native;
     public DriverDescriptor Descriptor {get;}
@@ -90,15 +90,37 @@ public sealed class ScpiFactory : IDriverFactory
         var profile=_profiles.Select(context);cancellationToken.ThrowIfCancellationRequested();var io=await _native.OpenAsync(context,cancellationToken).ConfigureAwait(false);
         try{cancellationToken.ThrowIfCancellationRequested();return new AsyncScpiDevice(profile,io,context.Ownership);}catch{io.Release(context.Ownership==ConnectionOwnership.Owned);throw;}
     }
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        ArgumentNullException.ThrowIfNull(declared); ArgumentNullException.ThrowIfNull(context);
+        if (!Enum.IsDefined(context.Ownership)) throw new DriverException(DriverErrorKind.InvalidArgument, "Unknown ownership.");
+        var profile = _profiles.Select(context);
+        if (declared.MaxBodyBytes is <= 0 or > 1000000)
+            throw new DriverException(DriverErrorKind.UnsupportedOperation, "Host response bound outside static engine limit.");
+        // Generic profiles have no per-operation transport predicate. Request-specific
+        // validation remains at invocation; this is selected profile membership only.
+        return MessageOperationInspection.Require(profile.Operations, context.RequiredOperations);
+    }
     public IDeviceBackend Open(DriverOpenContext context){var profile=_profiles.Select(context);return new ScpiDevice(profile,_connector.Open(context),context.Ownership);}
 }
-public sealed class AsyncScpiFactory : IDriverFactory
+public sealed class AsyncScpiFactory : IDriverFactory, IScpiFactoryInspection
 {
     private readonly EndpointProfiles _profiles;private readonly IAsyncScpiConnector _connector;
     public DriverDescriptor Descriptor{get;}
     public IReadOnlySet<ExecutionMode> ExecutionModes=>new HashSet<ExecutionMode>{ExecutionMode.NativeAsync}.ToFrozenSet();
     public AsyncScpiFactory(ScpiProfile profile,string scheme,IAsyncScpiConnector connector,IEnumerable<MatchRule>? rules=null,IEnumerable<KeyValuePair<Endpoint,ScpiProfile>>? endpointProfiles=null)
     {_profiles=new(profile,endpointProfiles);_connector=connector;Descriptor=new(profile.Id,DriverContract.Major,rules ?? [new StandardScpiRule(scheme)],_profiles.Operations);}
+    public IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared)
+    {
+        ArgumentNullException.ThrowIfNull(declared); ArgumentNullException.ThrowIfNull(context);
+        if (!Enum.IsDefined(context.Ownership)) throw new DriverException(DriverErrorKind.InvalidArgument, "Unknown ownership.");
+        var profile = _profiles.Select(context);
+        if (declared.MaxBodyBytes is <= 0 or > 1000000)
+            throw new DriverException(DriverErrorKind.UnsupportedOperation, "Host response bound outside static engine limit.");
+        // Generic profiles have no per-operation transport predicate. Request-specific
+        // validation remains at invocation; this is selected profile membership only.
+        return MessageOperationInspection.Require(profile.Operations, context.RequiredOperations);
+    }
     public async ValueTask<IAsyncDeviceBackend> OpenNativeAsync(DriverOpenContext context,CancellationToken cancellationToken=default)
     {
         var profile=_profiles.Select(context);cancellationToken.ThrowIfCancellationRequested();var io=await _connector.OpenAsync(context,cancellationToken).ConfigureAwait(false);

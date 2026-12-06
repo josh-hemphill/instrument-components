@@ -44,11 +44,23 @@ public sealed partial class DriverRegistry
 public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyncCatalogExecutor
 {
     private sealed class Owner(NativeDeviceHandle handle, Owner? previous)
-    { internal readonly NativeDeviceHandle Handle = handle; internal readonly Owner? Previous = previous; internal bool Active = true; }
+    { internal NativeDeviceHandle? Handle = handle; internal readonly Owner? Previous = previous; internal bool Active = true;
+        internal void Expire() { Volatile.Write(ref Active, false); Volatile.Write(ref Handle, null); }
+    }
     private static readonly AsyncLocal<Owner?> Context = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly AsyncControl _state = new();
     private IAsyncDeviceBackend? _backend;
+    private readonly ResourceReleaseEvidence _release = new();
+    public ResourceReleaseSnapshot ResourceReleaseSnapshot => _release.Snapshot;
+    /// <summary>Validate a join context without requesting close, invoking I/O, or waiting.</summary>
+    public void ValidateCloseJoin() => Reentry();
+    /// <summary>Track this caller's pending join independently of a shared cleanup task. No I/O or close is requested.</summary>
+    public IDisposable BeginCloseJoin()
+    {
+        Reentry();
+        return ProviderInvocationContext.BeginWait(this);
+    }
     public IReadOnlySet<Operation> Operations { get; }
     public MatchEvidence Evidence { get; }
     public bool RecoveryRequired => Volatile.Read(ref _state.Recovery) != 0;
@@ -56,9 +68,10 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
     public int PendingOperations => Volatile.Read(ref _state.Waiting);
     internal NativeDeviceHandle(IAsyncDeviceBackend backend, FrozenSet<Operation> operations, MatchEvidence evidence)
     { _backend = backend; Operations = operations; Evidence = evidence; }
-    ~NativeDeviceHandle() { try { Interlocked.Exchange(ref _backend, null)?.Dispose(); } catch { /* resource-only fallback; no protocol shutdown claim */ } }
+    ~NativeDeviceHandle() { try { RequestClose(); } catch { /* resource-only fallback; no protocol shutdown claim */ } }
     private void Reentry()
     {
+        ProviderInvocationContext.Reject(this);
         for (var owner = Context.Value; owner is not null; owner = owner.Previous)
             if (Volatile.Read(ref owner.Active) && ReferenceEquals(owner.Handle, this)) throw Error(DriverErrorKind.DriverContractViolation, "Async backend reentry.");
     }
@@ -71,8 +84,10 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
     private async ValueTask<T> Run<T>(Operation operation, Func<IAsyncDeviceBackend, CancellationToken, ValueTask<T>> action, CancellationToken ct)
     {
         Reentry(); _state.Check(); ct.ThrowIfCancellationRequested();
+        using var wait = ProviderInvocationContext.BeginWait(this);
         await Enter(ct).ConfigureAwait(false);
         Owner? owner = null;
+        using var providerContext = ProviderInvocationContext.Enter(this);
         try
         {
             _state.Check(); ct.ThrowIfCancellationRequested();
@@ -82,11 +97,11 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
             try { var result=await action(_backend!, ct).ConfigureAwait(false);ct.ThrowIfCancellationRequested();if(DeviceHandle.ExplicitRecovery(operation))Volatile.Write(ref _state.Recovery,0);return result; }
             catch (Exception e) { if (AsyncControl.Uncertain(e)) Volatile.Write(ref _state.Recovery, 1); throw; }
         }
-        finally { if (owner is not null) { Volatile.Write(ref owner.Active, false); Context.Value = owner.Previous; } Volatile.Write(ref _state.Active, 0); _gate.Release(); }
+        finally { if (owner is not null) { owner.Expire(); Context.Value = owner.Previous; } Volatile.Write(ref _state.Active, 0); _gate.Release(); }
     }
     public async Task<Drivers.Catalog.CatalogReply> InvokeAsync(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken = default) {
         request.Validate(); return await Run(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), async (b, ct) => {
-            var reply = await DeviceHandle.Capability(b.Catalog).InvokeAsync(request, ct).ConfigureAwait(false); reply = reply.OwnedCopy(); reply.Validate(request); return reply;
+            return await CatalogInvocation.InvokeAsync(b, request, ct).ConfigureAwait(false);
         }, cancellationToken).ConfigureAwait(false);
     }
     public ValueTask<Measurement> MeasureVoltageDcAsync(double? range = null, CancellationToken cancellationToken = default)
@@ -109,24 +124,38 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
     }
     public async Task RecoverAsync(CancellationToken cancellationToken = default)
     {
-        Reentry(); _state.Check(); cancellationToken.ThrowIfCancellationRequested(); await Enter(cancellationToken).ConfigureAwait(false);
+        Reentry(); _state.Check(); cancellationToken.ThrowIfCancellationRequested(); using var wait = ProviderInvocationContext.BeginWait(this);
+        await Enter(cancellationToken).ConfigureAwait(false);
         Owner? owner = null;
+        using var providerContext = ProviderInvocationContext.Enter(this);
         try
         {
             _state.Check(); cancellationToken.ThrowIfCancellationRequested(); if (!RecoveryRequired) return;
             owner = new(this, Context.Value); Context.Value = owner;
             await _backend!.RecoverAsync(cancellationToken).ConfigureAwait(false); cancellationToken.ThrowIfCancellationRequested(); Volatile.Write(ref _state.Recovery, 0);
         }
-        finally { if (owner is not null) { Volatile.Write(ref owner.Active, false); Context.Value = owner.Previous; } _gate.Release(); }
+        finally { if (owner is not null) { owner.Expire(); Context.Value = owner.Previous; } _gate.Release(); }
     }
     public Task CloseAsync(bool requireShutdown = false, CancellationToken cancellationToken = default)
     {
         Reentry(); cancellationToken.ThrowIfCancellationRequested();
-        if (_state.BeginClose(requireShutdown)) _ = CloseCore(requireShutdown);
-        return _state.WaitClose(requireShutdown, cancellationToken);
+        var wait = ProviderInvocationContext.BeginWait(this);
+        try { RequestClose(requireShutdown); return ProviderInvocationContext.Await(wait, _state.WaitClose(requireShutdown, cancellationToken)); }
+        catch { wait.Dispose(); throw; }
     }
+    /// <summary>Nonwaiting independently owned close fence. Joining remains reentry-checked.</summary>
+    public void RequestClose(bool requireShutdown = false)
+    {
+        if (!_state.BeginClose(requireShutdown)) return;
+        if (!ThreadPool.UnsafeQueueUserWorkItem(static (NativeClose work) =>
+            { using var ancestry = ProviderInvocationContext.Restore(work.Ancestry); _ = work.Owner.CloseCore(work.Shutdown); }, new NativeClose(this, requireShutdown, default), preferLocal: false))
+            _state.FinishClose(Error(DriverErrorKind.SessionClosed, "Cannot schedule resource close; release unverified."));
+    }
+    private sealed record NativeClose(NativeDeviceHandle Owner, bool Shutdown, ProviderInvocationContext.Snapshot Ancestry);
     private async Task CloseCore(bool shutdown)
     {
+        using var closeCancellation = InvocationCancellation.Enter(CancellationToken.None);
+        using var providerContext = ProviderInvocationContext.Enter(this);
         Exception? failure = null;
         try
         {
@@ -148,11 +177,15 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
                             if (recovered) try { if (Operations.Contains(Operation.Shutdown)) await DeviceHandle.Capability(backend.Shutdown).ShutdownAsync().ConfigureAwait(false); else (await DeviceHandle.Capability(backend.Catalog).InvokeAsync(new Drivers.Catalog.ShutdownRequest()).ConfigureAwait(false)).IntoUnit(); } catch (Exception e) { errors.Add(e); }
                         }
                     }
-                    finally { try { backend.Dispose(); } catch (Exception e) { errors.Add(e); } }
+                    finally {
+                        Exception? releaseFailure = null; _release.Begin();
+                        try { backend.Dispose(); } catch (Exception e) { releaseFailure = e; errors.Add(e); }
+                        finally { _release.Finish(releaseFailure); }
+                    }
                 }
                 if (errors.Count > 0) failure = new DriverException(DriverErrorKind.Shutdown, "Shutdown/resource release failed.", new AggregateException(errors));
             }
-            finally { owner.Active = false; Context.Value = owner.Previous; _gate.Release(); }
+            finally { owner.Expire(); Context.Value = owner.Previous; _gate.Release(); }
         }
         catch (Exception e) { failure = e; }
         _state.FinishClose(failure); GC.SuppressFinalize(this);

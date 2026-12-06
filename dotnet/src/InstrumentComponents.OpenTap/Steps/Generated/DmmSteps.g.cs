@@ -294,9 +294,8 @@ public sealed class DmmFetchQuantityStep : InstrumentBoundStep<DmmInstrument>
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmFetchRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DmmFetch", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -438,9 +437,8 @@ public sealed class DmmMeasureResistanceStep : InstrumentBoundStep<DmmInstrument
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmMeasureResistanceRequest(Range);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DmmMeasureResistance", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -499,9 +497,8 @@ public sealed class DmmPollVoltageDcStep : InstrumentBoundStep<DmmInstrument>
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmPollVoltageDcRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DmmPollVoltageDc", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -515,9 +512,8 @@ public sealed class DmmReadAcBandwidthStep : InstrumentBoundStep<DmmInstrument>
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadAcBandwidthRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DmmReadAcBandwidth", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -531,8 +527,7 @@ public sealed class DmmReadAutoZeroStep : InstrumentBoundStep<DmmInstrument>
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadAutoZeroRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoBoolean();
-        TypedResults.PublishBoolean(Results, "DmmReadAutoZero", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -547,8 +542,7 @@ public sealed class DmmReadDisplayEnabledStep : InstrumentBoundStep<DmmInstrumen
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadDisplayEnabledRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoBoolean();
-        TypedResults.PublishBoolean(Results, "DmmReadDisplayEnabled", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -563,8 +557,7 @@ public sealed class DmmReadMathEnabledStep : InstrumentBoundStep<DmmInstrument>
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadMathEnabledRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoBoolean();
-        TypedResults.PublishBoolean(Results, "DmmReadMathEnabled", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -579,9 +572,8 @@ public sealed class DmmReadNplcStep : InstrumentBoundStep<DmmInstrument>
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadNplcRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DmmReadNplc", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -595,9 +587,8 @@ public sealed class DmmReadQuantityStep : InstrumentBoundStep<DmmInstrument>
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DmmReadRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DmmRead", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 

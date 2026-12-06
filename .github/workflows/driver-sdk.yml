@@ -14,6 +14,19 @@ on:
 permissions:
   contents: read
 jobs:
+  msrv:
+    name: Helper Rust MSRV 1.85
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.source_repository }}
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@1.85.0
+      - name: Compile the exact locked default and async helper APIs
+        run: |
+          cargo check --locked -p instrument-io -p instrument-analysis -p instrument-workflows -p instrument-testkit
+          cargo check --locked -p instrument-io -p instrument-analysis -p instrument-workflows -p instrument-testkit --all-features
   native:
     name: SDK ${{ matrix.os }} / ${{ matrix.framework }}
     strategy:
@@ -44,6 +57,10 @@ jobs:
         shell: bash
         run: |
           python tools/validate-sdk-release.py
+          python tools/validate-helpers-release.py
+          python tools/generate-helper-roles.py --check
+          python tools/generate-helper-numeric-oracle.py --check
+          python tools/generate-publication-policy.py --check
           python -m pip install ./tools/driver-tools
           instrument-driver contracts --input spec/driver-operations.json --rust-output crates/instrument-api/src --dotnet-output dotnet/src/InstrumentComponents.Abstractions --check
           instrument-driver generate --input validation/scpi/profiles.json --output-dir validation/scpi/generated --contract-major 1 --check
@@ -62,12 +79,14 @@ jobs:
         shell: bash
         run: |
           cargo fmt --all -- --check
-          cargo clippy -p instrument-api -p instrument-runtime -p instrument-scpi -p instrument-testkit --all-features --all-targets -- -D warnings
-          cargo test -p instrument-api -p instrument-scpi -p instrument-runtime --all-features
+          cargo clippy -p instrument-api -p instrument-runtime -p instrument-scpi -p instrument-testkit -p instrument-io -p instrument-analysis -p instrument-workflows --all-features --all-targets -- -D warnings
+          cargo test -p instrument-api -p instrument-scpi -p instrument-runtime -p instrument-testkit -p instrument-io -p instrument-analysis -p instrument-workflows
+          cargo test -p instrument-api -p instrument-scpi -p instrument-runtime -p instrument-testkit -p instrument-io -p instrument-analysis -p instrument-workflows --all-features
           cargo test --manifest-path validation/driver-sdk/rust-tests/Cargo.toml --features async
           cargo test --manifest-path validation/scpi/rust-tests/Cargo.toml --features async
           cargo clippy --manifest-path validation/scpi/rust-tests/Cargo.toml --all-features --all-targets -- -D warnings
           dotnet test dotnet/tests/InstrumentComponents.Runtime.Tests -c Release
+          dotnet test dotnet/tests/InstrumentComponents.Helpers.Tests -c Release --framework "${{ matrix.framework }}"
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
       - name: Select the MSVC linker for Windows Cargo consumers

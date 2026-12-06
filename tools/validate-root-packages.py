@@ -226,7 +226,7 @@ def main():
     shutil.copy2(root / 'dotnet/DriverSdk.Package.targets', staged_dotnet / 'DriverSdk.Package.targets')
     expected_dependencies = {
         'InstrumentComponents.Visa': {'InstrumentComponents': '[' + VERSION + ']', 'InstrumentComponents.Scpi': '[' + VERSION + ']', 'IviFoundation.Visa': '8.0.2'},
-        'InstrumentComponents.OpenTap': {'InstrumentComponents': '[' + VERSION + ']', 'OpenTAP': '9.32.2'},
+        'InstrumentComponents.OpenTap': {'InstrumentComponents': '[' + VERSION + ']', 'InstrumentComponents.Workflows': '[0.1.0-alpha.1]', 'OpenTAP': '9.32.2'},
         'InstrumentComponents.OpenTap.Visa': {'InstrumentComponents.Scpi': '[' + VERSION + ']', 'InstrumentComponents.OpenTap': '[' + VERSION + ']', 'InstrumentComponents.Visa': '[' + VERSION + ']'},
     }
     for name in DOTNET:

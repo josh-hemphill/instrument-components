@@ -13,8 +13,8 @@
     <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="InstrumentComponents" Version="[0.4.0-alpha.2]" />
-    <PackageReference Include="InstrumentComponents.Drivers.Keysight" Version="[0.4.0-alpha.2]" />
-    <PackageReference Include="InstrumentComponents.TestKit" Version="[0.4.0-alpha.2]" />
+    <PackageReference Include="InstrumentComponents" Version="[0.4.0-alpha.3]" />
+    <PackageReference Include="InstrumentComponents.Drivers.Keysight" Version="[0.4.0-alpha.3]" />
+    <PackageReference Include="InstrumentComponents.TestKit" Version="[0.4.0-alpha.3]" />
   </ItemGroup>
 </Project>
