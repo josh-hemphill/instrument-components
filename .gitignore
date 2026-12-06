@@ -10,3 +10,5 @@ docs-site/site/
 **/*.egg-info/
 /tools/driver-tools/build/
 /tools/driver-tools/dist/
+
+**/TestResults/
