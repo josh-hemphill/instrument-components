@@ -65,6 +65,7 @@ jobs:
       - run: python tools/test-packaging-metadata.py
       - run: python tools/test-managed-opentap-evidence.py
       - run: python tools/test-driver-cohort.py
+      - run: python tools/test-device-cohort.py
       - run: python tools/device-extraction-index.py
       - run: python tools/test-device-extraction-extensions.py
       - run: python -m unittest discover -s tools/publisher-setup -p 'test_*.py'
