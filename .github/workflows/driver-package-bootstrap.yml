@@ -1,6 +1,15 @@
 name: Independent driver bootstrap package proof
 on:
   workflow_call:
+    inputs:
+      validation_ref:
+        description: Full reviewed SDK commit containing the cohort validators
+        type: string
+        required: true
+      sdk_cohort:
+        description: Driver checkout path to the locked common SDK descriptor
+        type: string
+        default: validation/sdk-cohort.json
 permissions:
   contents: read
   actions: read
@@ -14,8 +23,26 @@ jobs:
         framework: [net8.0, net10.0]
     runs-on: ${{ matrix.os }}
     steps:
-      # Only the caller's driver source is checked out in this consumer job.
+      # Keep driver package source separate from the CI-only validation scripts.
       - uses: actions/checkout@v4
+        with:
+          path: driver
+      - name: Require immutable validator source
+        shell: python
+        env:
+          VALIDATION_REF: ${{ inputs.validation_ref }}
+        run: |
+          import os,re
+          if not re.fullmatch('[0-9a-f]{40}',os.environ['VALIDATION_REF']):raise ValueError('Full reviewed validator commit required')
+      - uses: actions/checkout@v4
+        with:
+          repository: josh-hemphill/instrument-components
+          ref: ${{ inputs.validation_ref }}
+          path: validator
+          sparse-checkout: |
+            tools/intake-driver-cohort.py
+            tools/validate-driver-cohort.py
+          sparse-checkout-cone-mode: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -29,10 +56,32 @@ jobs:
           python-version: '3.12'
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
-      - uses: actions/download-artifact@v4
-        with:
-          name: driver-sdk-${{ matrix.os }}-${{ matrix.framework }}
-          path: ${{ runner.temp }}/sdk-artifact
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Select the MSVC linker for Windows Cargo consumers
+        if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import os,pathlib,shutil
+          compiler=shutil.which('cl.exe')
+          if not compiler:raise RuntimeError('MSVC compiler missing')
+          linker=pathlib.Path(compiler).with_name('link.exe')
+          if not linker.is_file():raise RuntimeError('MSVC linker missing')
+          with open(os.environ['GITHUB_ENV'],'a') as target:target.write('CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER='+str(linker)+'\n')
+      - name: Verify and fetch the one locked SDK producer
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SDK_COHORT: ${{ inputs.sdk_cohort }}
+          VALIDATION_REF: ${{ inputs.validation_ref }}
+        run: |
+          import os,pathlib,subprocess,sys
+          actual=subprocess.check_output(['git','rev-parse','HEAD'],cwd='validator',text=True).strip()
+          if actual!=os.environ['VALIDATION_REF']:raise ValueError('Validator checkout drift')
+          lock=(pathlib.Path('driver')/os.environ['SDK_COHORT']).resolve()
+          if not lock.is_relative_to(pathlib.Path('driver').resolve()):raise ValueError('SDK descriptor must belong to the driver checkout')
+          subprocess.run([sys.executable,'validator/tools/intake-driver-cohort.py','--lock',str(lock),
+              '--output',str(pathlib.Path(os.environ['RUNNER_TEMP'])/'sdk-artifact')],check=True)
       - name: Verify the tool transfer, install and prepare fresh bootstrap feeds
         shell: python
         run: |
@@ -44,8 +93,11 @@ jobs:
           matches=list(artifact.rglob(name))
           if len(matches)!=1 or hashlib.sha256(matches[0].read_bytes()).hexdigest()!=row['sha256']:
               raise SystemExit('Tool transfer checksum failed')
-          subprocess.run([sys.executable,'-m','pip','install',str(matches[0])],check=True)
-          subprocess.run(['instrument-driver','prepare-feeds','--artifacts',str(artifact),'--output',str(root/'driver-feeds')],check=True)
+          venv=root/'cohort-tools-venv';subprocess.run([sys.executable,'-m','venv',str(venv)],check=True)
+          scripts=venv/('Scripts' if os.name=='nt' else 'bin');python=scripts/('python.exe' if os.name=='nt' else 'python')
+          subprocess.run([str(python),'-m','pip','install','--index-url','https://pypi.org/simple','--report',str(root/'tool-install.json'),str(matches[0])],check=True)
+          with open(os.environ['GITHUB_PATH'],'a') as target:target.write(str(scripts)+'\n')
+          subprocess.run([str(scripts/('instrument-driver.exe' if os.name=='nt' else 'instrument-driver')),'prepare-feeds','--artifacts',str(artifact),'--output',str(root/'driver-feeds')],check=True)
       - name: Generated and packed consumers, native execution and negative warning gate
         shell: python
         env:
@@ -53,9 +105,20 @@ jobs:
         run: |
           import os, pathlib, subprocess
           root=pathlib.Path(os.environ['RUNNER_TEMP'])
-          subprocess.run(['instrument-driver','verify-package','--repository','.',
+          subprocess.run(['instrument-driver','verify-package','--repository','driver',
                           '--feeds',str(root/'driver-feeds'),'--output',str(root/'driver-proof'),
                           '--framework',os.environ['PROOF_FRAMEWORK']],check=True)
+      - name: Join actual restored and compiled packages to the common producer
+        shell: python
+        run: |
+          import hashlib,json,os,pathlib,subprocess,sys
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])
+          subprocess.run([sys.executable,'validator/tools/validate-driver-cohort.py','--sdk-artifact',str(root/'sdk-artifact'),
+              '--feeds',str(root/'driver-feeds'),'--proof',str(root/'driver-proof'),'--repository','driver'],check=True)
+          source=pathlib.Path('validator/tools')
+          receipt={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd='validator',text=True).strip(),
+              'scripts':{path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in source.glob('*.py')}}
+          (root/'driver-proof/validator-revision.json').write_text(json.dumps(receipt,indent=2)+'\n',encoding='utf-8')
       - name: Package-only real-factory OpenTAP direct and saved-plan adoption
         shell: python
         env:
@@ -63,10 +126,10 @@ jobs:
         run: |
           import os, pathlib, subprocess, sys
           root=pathlib.Path(os.environ['RUNNER_TEMP'])
-          if pathlib.Path('validation/opentap/selected-cases.json').is_file():
+          if pathlib.Path('driver/validation/opentap/selected-cases.json').is_file():
               subprocess.run([sys.executable,str(root/'sdk-artifact/adoption-host/run.py'),
                   '--sdk-artifact',str(root/'sdk-artifact'),'--feeds',str(root/'driver-feeds'),
-                  '--driver-proof',str(root/'driver-proof'),'--repository','.',
+                  '--driver-proof',str(root/'driver-proof'),'--repository','driver',
                   '--output',str(root/'driver-proof/opentap-adoption'),
                   '--framework',os.environ['PROOF_FRAMEWORK']],check=True)
       - name: External driver behavioral negative controls
@@ -74,10 +137,10 @@ jobs:
         run: |
           import json, os, pathlib, subprocess, sys
           root=pathlib.Path(os.environ['RUNNER_TEMP'])
-          if pathlib.Path('validation/mutation-controls.json').is_file():
+          if pathlib.Path('driver/validation/mutation-controls.json').is_file():
               feeds=json.loads((root/'driver-feeds/feeds.json').read_text())
               subprocess.run([sys.executable,str(root/'sdk-artifact/adoption-host/mutation-controls.py'),
-                  '--repository','.','--plan','validation/mutation-controls.json',
+                  '--repository','driver','--plan','driver/validation/mutation-controls.json',
                   '--output',str(root/'driver-proof/mutation-controls'),
                   '--target',str(root/'mutation-target')],env=dict(os.environ,CARGO_HOME=feeds['CARGO_HOME']),check=True)
       - uses: actions/upload-artifact@v4
@@ -95,6 +158,11 @@ jobs:
             ${{ runner.temp }}/driver-proof/mutation-controls/*.patch
             ${{ runner.temp }}/driver-proof/*.json
             ${{ runner.temp }}/driver-proof/*.log
+            ${{ runner.temp }}/driver-proof/*.Cargo.lock
+            ${{ runner.temp }}/sdk-artifact/sdk-cohort.json
+            ${{ runner.temp }}/sdk-artifact/intake-receipt.json
+            ${{ runner.temp }}/sdk-artifact/producer-job.log
+            ${{ runner.temp }}/tool-install.json
             ${{ runner.temp }}/driver-proof/packages/*
             ${{ runner.temp }}/driver-proof/generated-native/DriverProof*
             ${{ runner.temp }}/driver-proof/packed-native/DriverProof*
