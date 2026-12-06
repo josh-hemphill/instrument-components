@@ -193,7 +193,7 @@ public abstract class DeviceInstrument : Instrument
         ArgumentNullException.ThrowIfNull(request);
         OpenTapHandleBinding binding; OpenTapResultContext context;
         Volatile.Read(ref _binding)?.RejectActiveLifecycleChange();
-        lock (_lifecycleGate) { binding = RequireBinding(); context = new(binding.DriverId, binding.Presentation); }
+        lock (_lifecycleGate) { binding = RequireBinding(); context = new(binding.DriverId, binding.Presentation, request, binding.Mode); }
         return new(binding.Invoke(request), context);
     }
     public CatalogReply Execute(CatalogRequest request) { ArgumentNullException.ThrowIfNull(request); return RequireBinding().Invoke(request); }
@@ -222,11 +222,17 @@ public sealed class DeviceIdentityFields
     public void CopyFrom(CatalogIdentity identity){Manufacturer=identity.Manufacturer;Model=identity.Model;Serial=identity.Serial;Firmware=identity.Revision;}
 }
 
-/// <summary>Immutable provenance captured before dispatch, never a hardware observation.</summary>
+/// <summary>Immutable provenance from an actual dispatch or a completed owning workflow, never a hardware observation.</summary>
 public sealed class OpenTapResultContext
 {
     public string DriverId { get; }
     public OpenTapDevicePresentation? Presentation { get; }
-    internal OpenTapResultContext(string driverId, OpenTapDevicePresentation? presentation) { DriverId = driverId; Presentation = presentation; }
+    public CatalogRequest? Request { get; }
+    public string ExecutionMode { get; }
+    public InstrumentComponents.Workflows.BindingContext? Binding { get; }
+    public Guid DispatchId { get; } = Guid.NewGuid();
+    public Guid? WorkflowRecipeId { get; }
+    internal OpenTapResultContext(string driverId, OpenTapDevicePresentation? presentation, CatalogRequest? request = null, string executionMode = "Unreported", InstrumentComponents.Workflows.BindingContext? binding = null, Guid? workflowRecipeId = null)
+    { WorkflowRecipeId = workflowRecipeId; DriverId = driverId; Presentation = presentation; Request = request; ExecutionMode = executionMode; Binding = binding; }
 }
 public sealed record OpenTapExecutionResult(CatalogReply Reply, OpenTapResultContext Context);

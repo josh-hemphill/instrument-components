@@ -64,7 +64,7 @@ fn timeout(i: &Instrument, value: Duration) -> Result<()> {
     }
     let ms = value
         .as_millis()
-        .saturating_add(u128::from(value.subsec_nanos() % 1_000_000 != 0))
+        .saturating_add(u128::from(!value.subsec_nanos().is_multiple_of(1_000_000)))
         .clamp(1, 3600000);
     set(i, visa_rs::vs::VI_ATTR_TMO_VALUE as _, ms as _)
 }

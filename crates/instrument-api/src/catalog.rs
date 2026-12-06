@@ -9,6 +9,7 @@ pub use generated::*;
 #[path = "acquisition.rs"]
 mod acquisition;
 pub use acquisition::*;
+include!("unit_symbols.rs");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unit {

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "symbols": {
+    "Volt": "V",
+    "Ampere": "A",
+    "Ohm": "Ohm",
+    "Celsius": "°C",
+    "Kelvin": "K",
+    "Temperature": "Unknown",
+    "Hertz": "Hz",
+    "Second": "s",
+    "Watt": "W",
+    "Dbm": "dBm",
+    "Count": "Count",
+    "Unknown": "Unknown",
+    "ConfiguredDmm": "Unknown",
+    "ConfiguredPower": "Unknown",
+    "Percent": "%",
+    "PowerLineCycle": "NPLC",
+    "Division": "div"
+  }
+}

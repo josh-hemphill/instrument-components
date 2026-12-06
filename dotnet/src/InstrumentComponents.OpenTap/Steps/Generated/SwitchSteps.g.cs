@@ -45,8 +45,7 @@ public sealed class SwitchChannelsAreClosedStep : InstrumentBoundStep<SwitchInst
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SwitchChannelsAreClosedRequest(ChannelSelections.Parse(Channels));
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoBoolean();
-        TypedResults.PublishBoolean(Results, "SwitchChannelsAreClosed", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }

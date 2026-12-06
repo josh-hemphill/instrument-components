@@ -1,0 +1,15 @@
+[package]
+name = "instrument-io"
+version = "0.1.0-alpha.1"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version = "1.85"
+description = "Bounded protocol-neutral ASCII line exchanges with explicit ownership"
+
+[dependencies]
+instrument-api = { path = "../instrument-api", version = "=0.4.0-alpha.3" }
+
+[features]
+default = []
+async = []

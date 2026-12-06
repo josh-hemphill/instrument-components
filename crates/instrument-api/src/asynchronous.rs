@@ -25,6 +25,9 @@ pub trait AsyncSafeShutdown: Send {
 /// is quarantined by the runtime. Use a worker for calls that outlive cancellation.
 /// Resource-only close is synchronous/nonblocking and must preserve borrowed I/O.
 /// An abandoned open future must release everything it acquired (normally via RAII).
+/// Providers must not invoke/join their own handle, including through spawned
+/// child tasks. SDK-owned worker/native hops preserve logical ancestry; arbitrary
+/// tokio::spawn tasks do not inherit that context and cannot be checked by the SDK.
 pub trait AsyncDeviceBackend: Send {
     /// Opt into SDK admission progress only when the entire top-level operation
     /// performs no hidden I/O or owned-state mutation. Every transfer, mutation

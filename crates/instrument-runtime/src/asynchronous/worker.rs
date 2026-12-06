@@ -2,7 +2,22 @@ use super::*;
 use std::sync::mpsc;
 use std::thread::ThreadId;
 use tokio::sync::oneshot;
+mod receipts;
+pub use receipts::*;
+use receipts::{next_generation, ReceiptCell};
 
+async fn protected_reply<T>(
+    receiver: oneshot::Receiver<T>,
+) -> std::result::Result<T, oneshot::error::RecvError> {
+    let mut receiver = Box::pin(receiver);
+    std::future::poll_fn(|cx| {
+        let waker = protected_waker(cx.waker());
+        receiver
+            .as_mut()
+            .poll(&mut std::task::Context::from_waker(&waker))
+    })
+    .await
+}
 impl CatalogExecutor for WorkerDeviceHandle {
     fn invoke(&self, request: CatalogRequest) -> Result<CatalogReply> {
         request.validate()?;
@@ -61,12 +76,14 @@ impl Action {
         })
     }
 }
+#[derive(Clone, Debug)]
 enum Value {
     Catalog(CatalogReply),
     Unit,
     Measurement(Measurement),
 }
 enum Reply {
+    Receipt,
     Sync(mpsc::Sender<Result<Value>>),
     Async(oneshot::Sender<Result<Value>>),
 }
@@ -76,6 +93,7 @@ impl Reply {
     }
     fn send(self, value: Result<Value>) -> bool {
         match self {
+            Self::Receipt => true,
             Self::Sync(tx) => tx.send(value).is_ok(),
             Self::Async(tx) => tx.send(value).is_ok(),
         }
@@ -91,19 +109,75 @@ enum Stage {
 }
 struct Job {
     action: Action,
-    reply: Reply,
+    reply: Option<Reply>,
+    receipt: Option<Arc<ReceiptCell>>,
+    ancestry: invocation::Snapshot,
+    ambient: Option<instrument_api::cancellation::CancellationSnapshot>,
+    owner: Arc<WorkerControl>,
     stage: Arc<Mutex<Stage>>,
 }
-enum Command {
+impl Drop for Job {
+    fn drop(&mut self) {
+        // Teardown can discard a queued captured host probe. Its destructor is
+        // foreign code and must finish outside metadata locks before terminal wake.
+        let ambient = self.ambient.take();
+        let ambient_failure = catch_provider_panic(
+            || drop(ambient),
+            "unused ambient stop authority cleanup panicked",
+        )
+        .err();
+        if let Some(receipt) = &self.receipt {
+            if !receipt.is_complete() {
+                let mut stage = self.stage.lock().unwrap_or_else(|p| p.into_inner());
+                let running = matches!(*stage, Stage::Running | Stage::AbandonedRunning);
+                *stage = Stage::Completed;
+                if running {
+                    self.owner.common.active.store(false, Ordering::Release);
+                    self.owner.common.draining.store(false, Ordering::Release);
+                    self.owner.common.recovery.store(true, Ordering::Release);
+                }
+                drop(stage);
+                receipt.finish_observed(
+                    Err(error(
+                        ErrorKind::DriverContractViolation,
+                        "worker terminated before terminal result",
+                    )),
+                    false,
+                    ambient_failure,
+                );
+            }
+        }
+    }
+}
+struct QueuedCount(Arc<WorkerControl>);
+impl QueuedCount {
+    fn new(control: &Arc<WorkerControl>) -> Self {
+        control.common.waiting.fetch_add(1, Ordering::AcqRel);
+        Self(control.clone())
+    }
+}
+impl Drop for QueuedCount {
+    fn drop(&mut self) {
+        self.0.common.waiting.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+struct Command {
+    waiting: QueuedCount, // drop count before queued Job's terminal fallback
+    kind: CommandKind,
+}
+enum CommandKind {
     Job(Job),
-    Close(bool),
+    Close(bool, invocation::Snapshot),
 }
 struct WorkerControl {
+    generation: u64,
+    release: Mutex<BackendReleaseState>,
     common: Control,
     thread: Mutex<Option<ThreadId>>,
 }
 impl WorkerControl {
-    fn check(&self) -> Result<()> {
+    fn reentry(&self) -> Result<()> {
+        invocation::reject(&self.common.owner)?;
         if *self.thread.lock().unwrap_or_else(|p| p.into_inner())
             == Some(std::thread::current().id())
         {
@@ -112,6 +186,10 @@ impl WorkerControl {
                 "worker backend reentered its handle",
             ));
         }
+        Ok(())
+    }
+    fn check(&self) -> Result<()> {
+        self.reentry()?;
         self.common.check()
     }
 }
@@ -126,16 +204,19 @@ impl Drop for Client {
         request_close(&self.tx, &self.control, false);
     }
 }
-fn request_close(tx: &mpsc::Sender<Command>, control: &WorkerControl, shutdown: bool) {
-    if control.common.begin_close(shutdown) {
-        control.common.waiting.fetch_add(1, Ordering::AcqRel);
-        if tx.send(Command::Close(shutdown)).is_err() {
-            control.common.waiting.fetch_sub(1, Ordering::AcqRel);
-            control.common.finish_close(Err(error(
-                ErrorKind::DriverContractViolation,
-                "worker disconnected",
-            )));
-        }
+fn request_close(tx: &mpsc::Sender<Command>, control: &Arc<WorkerControl>, shutdown: bool) {
+    if control.common.begin_close(shutdown)
+        && tx
+            .send(Command {
+                kind: CommandKind::Close(shutdown, invocation::Snapshot::default()),
+                waiting: QueuedCount::new(control),
+            })
+            .is_err()
+    {
+        control.common.finish_close(Err(error(
+            ErrorKind::DriverContractViolation,
+            "worker disconnected",
+        )));
     }
 }
 struct OpenOwner {
@@ -153,32 +234,51 @@ impl Drop for OpenOwner {
 struct ThreadOwner(Arc<WorkerControl>);
 impl Drop for ThreadOwner {
     fn drop(&mut self) {
-        self.0.common.waiting.store(0, Ordering::Release);
         self.0.common.active.store(false, Ordering::Release);
         self.0.common.draining.store(false, Ordering::Release);
         if self.0.common.lifecycle.load(Ordering::Acquire) != 2 {
+            let mut release = self.0.release.lock().unwrap_or_else(|p| p.into_inner());
+            release.interrupted = true;
+            let detail = release
+                .result
+                .as_ref()
+                .and_then(|result| result.as_ref().err())
+                .map(|failure| format!("; resource release failed: {failure}"))
+                .unwrap_or_default();
+            drop(release);
             self.0.common.finish_close(Err(error(
                 ErrorKind::DriverContractViolation,
-                "worker terminated before close",
+                format!("worker terminated before close{detail}"),
             )));
         }
     }
 }
-struct LocalResource(Option<Box<dyn WorkerBackend>>);
+struct LocalResource(Option<Box<dyn WorkerBackend>>, Arc<WorkerControl>);
 impl LocalResource {
     fn release(&mut self) -> Result<()> {
-        match self.0.take() {
-            Some(mut backend) => {
-                std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| backend.close()))
-                    .unwrap_or_else(|_| {
-                        Err(error(
-                            ErrorKind::DriverContractViolation,
-                            "worker resource release panicked",
-                        ))
-                    })
-            }
-            None => Ok(()),
-        }
+        let Some(backend) = self.0.take() else {
+            return self
+                .1
+                .release
+                .lock()
+                .unwrap_or_else(|p| p.into_inner())
+                .result
+                .clone()
+                .unwrap_or(Ok(()));
+        };
+        self.1
+            .release
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .started = true;
+        let _context = invocation::enter(&self.1.common.owner);
+        let result = release_backend(backend, |backend| backend.close());
+        self.1
+            .release
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .result = Some(result.clone());
+        result
     }
 }
 impl Drop for LocalResource {
@@ -243,6 +343,8 @@ impl DriverRegistry {
         let candidate = candidate.clone();
         let required = required.clone();
         let control = Arc::new(WorkerControl {
+            generation: next_generation(),
+            release: Mutex::new(BackendReleaseState::default()),
             common: Control::new(),
             thread: Mutex::new(None),
         });
@@ -254,23 +356,33 @@ impl DriverRegistry {
             delivered: false,
         };
         let state = control.clone();
+        let opening_ancestry = invocation::capture();
+        let _opening_wait = invocation::begin_wait(&control.common.owner)?;
         std::thread::Builder::new()
             .name("instrument-driver".into())
             .spawn(move || {
                 let _thread_owner = ThreadOwner(state.clone());
+                let receiver = rx;
                 *state.thread.lock().unwrap() = Some(std::thread::current().id());
                 if state.common.lifecycle.load(Ordering::Acquire) != 0 {
                     let _ = opened.send(Err(error(ErrorKind::SessionClosing, "open abandoned")));
                     state.common.finish_close(Ok(()));
                     return;
                 }
-                let outcome = factory.open_worker(&OpenContext {
-                    candidate: &candidate,
-                    ownership,
-                    required: &required,
-                });
+                let opening_scope = invocation::enter_with(&state.common.owner, opening_ancestry);
+                let outcome = catch_provider_panic(
+                    || {
+                        factory.open_worker(&OpenContext {
+                            candidate: &candidate,
+                            ownership,
+                            required: &required,
+                        })
+                    },
+                    "worker factory open panicked",
+                )
+                .and_then(|value| value);
                 let mut resource = match outcome {
-                    Ok(backend) => LocalResource(Some(backend)),
+                    Ok(backend) => LocalResource(Some(backend), state.clone()),
                     Err(e) => {
                         let _ = opened.send(Err(e.clone()));
                         state.common.finish_close(Err(e));
@@ -278,25 +390,36 @@ impl DriverRegistry {
                     }
                 };
                 let backend = resource.0.as_deref_mut().unwrap();
-                let operations = backend.operations();
-                let validation = validate_support(&operations, &envelope, &required, |o| match o {
-                    Operation::Catalog(_) => backend.catalog().is_some(),
-                    Operation::MeasureVoltageDc => backend.dmm().is_some(),
-                    Operation::SetVoltage | Operation::ReadVoltage | Operation::OutputEnable => {
-                        backend.psu().is_some()
+                let validation = catch_provider_panic(
+                    || {
+                        let operations = backend.operations();
+                        validate_support(&operations, &envelope, &required, |o| match o {
+                            Operation::Catalog(_) => backend.catalog().is_some(),
+                            Operation::MeasureVoltageDc => backend.dmm().is_some(),
+                            Operation::SetVoltage
+                            | Operation::ReadVoltage
+                            | Operation::OutputEnable => backend.psu().is_some(),
+                            Operation::RemoteSense => backend.remote_sense().is_some(),
+                            Operation::Reset => backend.reset().is_some(),
+                            Operation::Shutdown => backend.shutdown().is_some(),
+                        })?;
+                        Ok(operations)
+                    },
+                    "worker capability validation panicked",
+                )
+                .and_then(|value| value);
+                let operations = match validation {
+                    Ok(operations) => operations,
+                    Err(mut e) => {
+                        if let Err(cleanup) = resource.release() {
+                            e.message.push_str(&format!("; cleanup: {cleanup}"));
+                        }
+                        let _ = opened.send(Err(e.clone()));
+                        state.common.finish_close(Err(e));
+                        return;
                     }
-                    Operation::RemoteSense => backend.remote_sense().is_some(),
-                    Operation::Reset => backend.reset().is_some(),
-                    Operation::Shutdown => backend.shutdown().is_some(),
-                });
-                if let Err(mut e) = validation {
-                    if let Err(cleanup) = resource.release() {
-                        e.message.push_str(&format!("; cleanup: {cleanup}"));
-                    }
-                    let _ = opened.send(Err(e.clone()));
-                    state.common.finish_close(Err(e));
-                    return;
-                }
+                };
+                drop(opening_scope);
                 if state.common.lifecycle.load(Ordering::Acquire) != 0
                     || opened.send(Ok(operations.clone())).is_err()
                 {
@@ -304,59 +427,71 @@ impl DriverRegistry {
                     state.common.finish_close(result);
                     return;
                 }
-                while let Ok(command) = rx.recv() {
-                    state.common.waiting.fetch_sub(1, Ordering::AcqRel);
-                    match command {
-                        Command::Close(shutdown) => {
+                while let Ok(command) = receiver.recv() {
+                    let Command { kind, waiting } = command;
+                    drop(waiting); // each admission owns exactly one decrement
+                    match kind {
+                        CommandKind::Close(shutdown, ancestry) => {
+                            let close_scope = invocation::enter_with(&state.common.owner, ancestry);
                             let mut failures = Vec::new();
                             let backend = resource.0.as_deref_mut().unwrap();
-                            if shutdown && !shutdown_supported(&operations) {
-                                failures.push("shutdown disabled".into());
-                            } else if shutdown {
-                                let recovered = if state.common.recovery.load(Ordering::Acquire) {
-                                    match backend.recover() {
-                                        Ok(()) => true,
-                                        Err(e) => {
-                                            failures.push(e.to_string());
-                                            false
-                                        }
-                                    }
-                                } else {
-                                    true
-                                };
-                                if recovered {
-                                    if !operations.contains(&Operation::Shutdown) {
-                                        if let Err(e) = (|| {
-                                            backend
-                                                .catalog()
-                                                .ok_or_else(|| {
-                                                    error(
-                                                        ErrorKind::DriverContractViolation,
-                                                        "shutdown catalog removed",
-                                                    )
-                                                })?
-                                                .invoke(CatalogRequest::Shutdown)?
-                                                .into_unit()
-                                        })() {
-                                            failures.push(e.to_string());
-                                        }
-                                    } else {
-                                        match backend.shutdown() {
-                                            Some(s) => {
-                                                if let Err(e) = s.shutdown() {
+                            let protocol = catch_provider_panic(
+                                || {
+                                    if shutdown && !shutdown_supported(&operations) {
+                                        failures.push("shutdown disabled".into());
+                                    } else if shutdown {
+                                        let recovered =
+                                            if state.common.recovery.load(Ordering::Acquire) {
+                                                match backend.recover() {
+                                                    Ok(()) => true,
+                                                    Err(e) => {
+                                                        failures.push(e.to_string());
+                                                        false
+                                                    }
+                                                }
+                                            } else {
+                                                true
+                                            };
+                                        if recovered {
+                                            if !operations.contains(&Operation::Shutdown) {
+                                                if let Err(e) = (|| {
+                                                    backend
+                                                        .catalog()
+                                                        .ok_or_else(|| {
+                                                            error(
+                                                                ErrorKind::DriverContractViolation,
+                                                                "shutdown catalog removed",
+                                                            )
+                                                        })?
+                                                        .invoke(CatalogRequest::Shutdown)?
+                                                        .into_unit()
+                                                })(
+                                                ) {
                                                     failures.push(e.to_string());
                                                 }
-                                            }
-                                            None => {
-                                                failures.push("shutdown accessor removed".into())
+                                            } else {
+                                                match backend.shutdown() {
+                                                    Some(s) => {
+                                                        if let Err(e) = s.shutdown() {
+                                                            failures.push(e.to_string());
+                                                        }
+                                                    }
+                                                    None => failures
+                                                        .push("shutdown accessor removed".into()),
+                                                }
                                             }
                                         }
                                     }
-                                }
+                                },
+                                "worker protocol shutdown panicked",
+                            );
+                            if let Err(e) = protocol {
+                                failures.push(e.to_string());
                             }
                             if let Err(e) = resource.release() {
                                 failures.push(e.to_string());
                             }
+                            drop(close_scope);
                             state.common.finish_close(if failures.is_empty() {
                                 Ok(())
                             } else {
@@ -364,7 +499,7 @@ impl DriverRegistry {
                             });
                             return;
                         }
-                        Command::Job(job) => execute_job(
+                        CommandKind::Job(job) => execute_job(
                             job,
                             resource.0.as_deref_mut().unwrap(),
                             &operations,
@@ -381,7 +516,7 @@ impl DriverRegistry {
                     format!("worker startup: {e}"),
                 )
             })?;
-        let operations = ready.await.map_err(|_| {
+        let operations = protected_reply(ready).await.map_err(|_| {
             error(
                 ErrorKind::DriverContractViolation,
                 "worker open disconnected",
@@ -404,112 +539,181 @@ fn dispatch_allowed(stage: &Mutex<Stage>) -> bool {
     *stage.lock().unwrap_or_else(|p| p.into_inner()) != Stage::AbandonedRunning
 }
 fn execute_job(
-    job: Job,
+    mut job: Job,
     backend: &mut dyn WorkerBackend,
     operations: &BTreeSet<Operation>,
     state: &WorkerControl,
 ) {
     {
         let mut stage = job.stage.lock().unwrap_or_else(|p| p.into_inner());
-        if *stage == Stage::AbandonedQueued || job.reply.abandoned() {
+        if *stage == Stage::AbandonedQueued
+            || job.reply.as_ref().unwrap().abandoned()
+            || job
+                .receipt
+                .as_ref()
+                .is_some_and(|receipt| receipt.stop_requested())
+        {
             *stage = Stage::Completed;
+            drop(stage);
+            let ambient = job.ambient.take();
+            let ambient_failure = catch_provider_panic(
+                || drop(ambient),
+                "unused ambient stop authority cleanup panicked",
+            )
+            .err();
+            if let Some(receipt) = &job.receipt {
+                receipt.finish_observed(
+                    Err(error(
+                        ErrorKind::CancelledBeforeDispatch,
+                        "canceled while queued",
+                    )),
+                    false,
+                    ambient_failure,
+                );
+            }
             return;
         }
         *stage = Stage::Running;
     }
     state.common.active.store(true, Ordering::Release);
+    let provider_scope = invocation::enter_with(&state.common.owner, job.ancestry.clone());
+    let ambient = job.ambient.take();
     let cancellation_stage = job.stage.clone();
+    let cancellation_receipt = job.receipt.clone();
     let _cancellation = instrument_api::cancellation::Scope::enter(Arc::new(move || {
-        matches!(
+        // No stage/receipt gate may be held while the host's pure probe runs.
+        let abandoned = matches!(
             *cancellation_stage.lock().unwrap_or_else(|p| p.into_inner()),
             Stage::AbandonedQueued | Stage::AbandonedRunning
-        )
+        );
+        let ambient_stopped = ambient.as_ref().is_some_and(|stop| stop.is_cancelled());
+        if ambient_stopped {
+            if let Some(receipt) = &cancellation_receipt {
+                receipt.cancel();
+            }
+        }
+        abandoned
+            || ambient_stopped
+            || cancellation_receipt
+                .as_ref()
+                .is_some_and(|receipt| receipt.stop_requested())
     }));
     let explicit_recovery_action = job.action.operation().is_some_and(crate::explicit_recovery);
     let mut dispatched = false;
-    let result = (|| {
-        state.common.check()?;
-        #[cfg(test)]
-        if let Some(hook) = BEFORE_DISPATCH.lock().unwrap().take() {
-            hook();
-        }
-        if matches!(job.action, Action::Recover) {
-            if state.common.recovery.load(Ordering::Acquire) && dispatch_allowed(&job.stage) {
-                dispatched = true;
-                backend.recover()?;
-                state.common.recovery.store(false, Ordering::Release);
+    let dispatch = || {
+        dispatch_allowed(&job.stage)
+            && !job
+                .receipt
+                .as_ref()
+                .is_some_and(|receipt| receipt.stop_requested())
+    };
+    let mut result = catch_provider_panic(
+        || {
+            instrument_api::cancellation::check(false)?;
+            state.common.check()?;
+            #[cfg(test)]
+            if let Some(hook) = BEFORE_DISPATCH.lock().unwrap().take() {
+                hook();
             }
-            return Ok(Value::Unit);
-        }
-        if state.common.recovery.load(Ordering::Acquire) && !explicit_recovery_action {
-            return Err(error(ErrorKind::SessionNeedsRecovery, "recovery required"));
-        }
-        if !operations.contains(&job.action.operation().unwrap()) {
-            return Err(error(
-                ErrorKind::UnsupportedOperation,
-                "operation unavailable",
-            ));
-        }
-        if !dispatch_allowed(&job.stage) {
-            return Ok(Value::Unit);
-        }
-        dispatched = true;
-        let missing = || {
-            error(
-                ErrorKind::DriverContractViolation,
-                "capability accessor removed",
-            )
-        };
-        match job.action {
-            Action::Catalog(request) => {
-                let reply = backend
-                    .catalog()
+            if let (Action::Catalog(request), Some(receipt)) = (&mut job.action, &job.receipt) {
+                **request = receipt.prepare((**request).clone())?;
+                state.common.check()?; // clock callbacks cannot bypass a concurrent close
+            }
+            if matches!(job.action, Action::Recover) {
+                instrument_api::cancellation::check(false)?;
+                if state.common.recovery.load(Ordering::Acquire) && dispatch() {
+                    dispatched = true;
+                    backend.recover()?;
+                    state.common.recovery.store(false, Ordering::Release);
+                }
+                return Ok(Value::Unit);
+            }
+            if state.common.recovery.load(Ordering::Acquire) && !explicit_recovery_action {
+                return Err(error(ErrorKind::SessionNeedsRecovery, "recovery required"));
+            }
+            if !operations.contains(&job.action.operation().unwrap()) {
+                return Err(error(
+                    ErrorKind::UnsupportedOperation,
+                    "operation unavailable",
+                ));
+            }
+            // Re-sample the captured controlling caller after all host callbacks
+            // and immediately before committing backend admission.
+            instrument_api::cancellation::check(false)?;
+            state.common.check()?; // a host probe cannot bypass a concurrent close
+            if !dispatch() {
+                return Err(error(
+                    ErrorKind::CancelledBeforeDispatch,
+                    "canceled before backend admission",
+                ));
+            }
+            dispatched = true;
+            if let Some(receipt) = &job.receipt {
+                receipt.started();
+            }
+            let missing = || {
+                error(
+                    ErrorKind::DriverContractViolation,
+                    "capability accessor removed",
+                )
+            };
+            match job.action.clone() {
+                Action::Catalog(request) => {
+                    let reply = backend
+                        .catalog()
+                        .ok_or_else(missing)?
+                        .invoke((*request).clone())?;
+                    reply.validate(&request)?;
+                    Ok(Value::Catalog(reply))
+                }
+                Action::Measure(range) => backend
+                    .dmm()
                     .ok_or_else(missing)?
-                    .invoke((*request).clone())?;
-                reply.validate(&request)?;
-                Ok(Value::Catalog(reply))
+                    .measure_voltage_dc(range)
+                    .and_then(measurement)
+                    .map(Value::Measurement),
+                Action::Set(channel, value) => backend
+                    .psu()
+                    .ok_or_else(missing)?
+                    .set_voltage(channel, value)
+                    .map(|_| Value::Unit),
+                Action::Read(channel) => backend
+                    .psu()
+                    .ok_or_else(missing)?
+                    .read_voltage(channel)
+                    .and_then(measurement)
+                    .map(Value::Measurement),
+                Action::Output(channel, value) => backend
+                    .psu()
+                    .ok_or_else(missing)?
+                    .output_enable(channel, value)
+                    .map(|_| Value::Unit),
+                Action::Sense(channel, mode) => backend
+                    .remote_sense()
+                    .ok_or_else(missing)?
+                    .set_mode(channel, mode)
+                    .map(|_| Value::Unit),
+                Action::Reset => backend
+                    .reset()
+                    .ok_or_else(missing)?
+                    .reset()
+                    .map(|_| Value::Unit),
+                Action::Recover => unreachable!(),
             }
-            Action::Measure(range) => backend
-                .dmm()
-                .ok_or_else(missing)?
-                .measure_voltage_dc(range)
-                .and_then(measurement)
-                .map(Value::Measurement),
-            Action::Set(channel, value) => backend
-                .psu()
-                .ok_or_else(missing)?
-                .set_voltage(channel, value)
-                .map(|_| Value::Unit),
-            Action::Read(channel) => backend
-                .psu()
-                .ok_or_else(missing)?
-                .read_voltage(channel)
-                .and_then(measurement)
-                .map(Value::Measurement),
-            Action::Output(channel, value) => backend
-                .psu()
-                .ok_or_else(missing)?
-                .output_enable(channel, value)
-                .map(|_| Value::Unit),
-            Action::Sense(channel, mode) => backend
-                .remote_sense()
-                .ok_or_else(missing)?
-                .set_mode(channel, mode)
-                .map(|_| Value::Unit),
-            Action::Reset => backend
-                .reset()
-                .ok_or_else(missing)?
-                .reset()
-                .map(|_| Value::Unit),
-            Action::Recover => unreachable!(),
-        }
-    })();
+        },
+        "worker provider invocation panicked",
+    )
+    .and_then(|value| value);
     let mut stage = job.stage.lock().unwrap_or_else(|p| p.into_inner());
     // Completed results are committed before delivery. Abandoning an already
     // completed result does not make protocol state uncertain.
     // Preflight lifecycle errors never dispatch. A lifecycle error from a provider
     // after dispatch is uncertain, just like any other dispatched provider failure.
-    if dispatched && explicit_recovery_action && result.is_ok() && *stage != Stage::AbandonedRunning
+    let retained_success = job.receipt.is_some() && dispatched && result.is_ok();
+    if dispatched
+        && explicit_recovery_action
+        && result.is_ok()
+        && (*stage != Stage::AbandonedRunning || retained_success)
     {
         state.common.recovery.store(false, Ordering::Release);
     }
@@ -517,21 +721,74 @@ fn execute_job(
         .as_ref()
         .err()
         .is_some_and(|e| e.kind == ErrorKind::CancelledBeforeDispatch);
+    let stopped = *stage == Stage::AbandonedRunning
+        || job
+            .receipt
+            .as_ref()
+            .is_some_and(|receipt| receipt.stop_requested());
     if dispatched
         && !before_dispatch
-        && (*stage == Stage::AbandonedRunning
-            || result.as_ref().err().map(uncertain).unwrap_or(false))
+        && ((stopped && !retained_success) || result.as_ref().err().map(uncertain).unwrap_or(false))
     {
-        state.common.recovery.store(true, Ordering::Release);
-    }
-    if !job.reply.send(result) && dispatched && !before_dispatch {
         state.common.recovery.store(true, Ordering::Release);
     }
     *stage = Stage::Completed;
     state.common.active.store(false, Ordering::Release);
     state.common.draining.store(false, Ordering::Release);
+    drop(stage);
+    // Drop the captured authority before consumer delivery. Scope removal and
+    // foreign probe destructors run outside metadata gates, with panic containment.
+    let observation_failure = catch_provider_panic(
+        || drop(_cancellation),
+        "ambient stop authority cleanup panicked",
+    )
+    .err();
+    drop(provider_scope); // consumer wake must not inherit producer context
+    if let Some(receipt) = &job.receipt {
+        drop(job.reply.take());
+        receipt.finish_observed(result, dispatched && before_dispatch, observation_failure);
+    // actual result is retained, not a duplicate bulk array
+    } else {
+        // Historical non-receipt APIs cannot carry a secondary diagnostic separately.
+        // Keep any actual provider error kind; suppress a success if host teardown failed.
+        if let Some(failure) = observation_failure {
+            result = Err(match result {
+                Err(mut primary) => {
+                    primary
+                        .message
+                        .push_str(&format!("; host observation: {failure}"));
+                    primary
+                }
+                Ok(_) => failure,
+            });
+        }
+        if !job.reply.take().unwrap().send(result) && dispatched && !before_dispatch {
+            state.common.recovery.store(true, Ordering::Release);
+        }
+    }
 }
 impl WorkerDeviceHandle {
+    pub fn begin_close_join(&self) -> Result<CloseJoinGuard> {
+        self.client.control.reentry()?;
+        Ok(CloseJoinGuard {
+            _wait: invocation::begin_wait(&self.client.control.common.owner)?,
+        })
+    }
+    pub fn close_outcome_snapshot(&self) -> Option<Result<()>> {
+        self.client.control.common.close_outcome_snapshot()
+    }
+    pub fn resource_release_snapshot(&self) -> ResourceReleaseSnapshot {
+        self.client
+            .control
+            .release
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .snapshot()
+    }
+    pub fn request_close(&self, shutdown: bool) {
+        request_close(&self.client.tx, &self.client.control, shutdown);
+    }
+
     pub fn evidence(&self) -> &MatchEvidence {
         &self.client.evidence
     }
@@ -550,39 +807,75 @@ impl WorkerDeviceHandle {
     pub fn pending_operations(&self) -> usize {
         self.client.control.common.waiting.load(Ordering::Acquire)
     }
-    fn enqueue(&self, action: Action, reply: Reply, stage: Arc<Mutex<Stage>>) -> Result<()> {
+    fn enqueue(
+        &self,
+        action: Action,
+        reply: Reply,
+        stage: Arc<Mutex<Stage>>,
+        receipt: Option<Arc<ReceiptCell>>,
+    ) -> Result<()> {
+        self.enqueue_with_stop(action, reply, stage, receipt, None)
+    }
+    fn enqueue_with_stop(
+        &self,
+        action: Action,
+        reply: Reply,
+        stage: Arc<Mutex<Stage>>,
+        receipt: Option<Arc<ReceiptCell>>,
+        ambient: Option<instrument_api::cancellation::CancellationSnapshot>,
+    ) -> Result<()> {
         self.client.control.check()?;
-        self.client
-            .control
-            .common
-            .waiting
-            .fetch_add(1, Ordering::AcqRel);
-        if self
-            .client
-            .tx
-            .send(Command::Job(Job {
+        let command = Command {
+            kind: CommandKind::Job(Job {
                 action,
-                reply,
+                reply: Some(reply),
+                receipt,
+                ancestry: invocation::capture(),
+                ambient,
+                owner: self.client.control.clone(),
                 stage,
-            }))
-            .is_err()
-        {
-            self.client
-                .control
-                .common
-                .waiting
-                .fetch_sub(1, Ordering::AcqRel);
+            }),
+            waiting: QueuedCount::new(&self.client.control),
+        };
+        if let Err(unsent) = self.client.tx.send(command) {
+            let Command { kind, waiting } = unsent.0;
+            drop(waiting);
+            if let CommandKind::Job(mut job) = kind {
+                let ambient = job.ambient.take();
+                let observation_failure = catch_provider_panic(
+                    || drop(ambient),
+                    "disconnected ambient stop authority cleanup panicked",
+                )
+                .err();
+                if let Some(receipt) = &job.receipt {
+                    receipt.finish_observed(
+                        Err(error(ErrorKind::SessionClosed, "worker disconnected")),
+                        false,
+                        observation_failure,
+                    );
+                }
+            }
             return Err(error(ErrorKind::SessionClosed, "worker disconnected"));
         }
         Ok(())
     }
     fn sync(&self, action: Action) -> Result<Value> {
+        self.client.control.reentry()?;
+        let _wait = invocation::begin_wait(&self.client.control.common.owner)?;
         let (tx, rx) = mpsc::channel();
-        self.enqueue(action, Reply::Sync(tx), Arc::new(Mutex::new(Stage::Queued)))?;
+        self.enqueue_with_stop(
+            action,
+            Reply::Sync(tx),
+            Arc::new(Mutex::new(Stage::Queued)),
+            None,
+            Some(instrument_api::cancellation::capture()),
+        )?;
         rx.recv()
             .map_err(|_| error(ErrorKind::DriverContractViolation, "worker terminated"))?
     }
     async fn asynchronous(&self, action: Action) -> Result<Value> {
+        self.client.control.reentry()?;
+        let _wait = invocation::begin_wait(&self.client.control.common.owner)?;
         let (tx, rx) = oneshot::channel();
         let stage = Arc::new(Mutex::new(Stage::Queued));
         let mut owner = Abandon {
@@ -590,8 +883,8 @@ impl WorkerDeviceHandle {
             control: self.client.control.clone(),
             done: false,
         };
-        self.enqueue(action, Reply::Async(tx), stage)?;
-        let result = rx
+        self.enqueue(action, Reply::Async(tx), stage, None)?;
+        let result = protected_reply(rx)
             .await
             .map_err(|_| error(ErrorKind::DriverContractViolation, "worker terminated"))?;
         owner.done = true;
@@ -665,6 +958,8 @@ impl WorkerDeviceHandle {
         self.sync(Action::Sense(channel, mode)).map(|_| ())
     }
     pub fn close_sync(&self, shutdown: bool) -> Result<()> {
+        self.client.control.reentry()?;
+        let _wait = invocation::begin_wait(&self.client.control.common.owner)?;
         if *self.client.control.thread.lock().unwrap() == Some(std::thread::current().id()) {
             return Err(error(ErrorKind::DriverContractViolation, "worker reentry"));
         }
@@ -675,6 +970,8 @@ impl WorkerDeviceHandle {
         self.asynchronous(Action::Recover).await.map(|_| ())
     }
     pub async fn close(&self, shutdown: bool) -> Result<()> {
+        self.client.control.reentry()?;
+        let _wait = invocation::begin_wait(&self.client.control.common.owner)?;
         if *self.client.control.thread.lock().unwrap() == Some(std::thread::current().id()) {
             return Err(error(ErrorKind::DriverContractViolation, "worker reentry"));
         }
@@ -733,6 +1030,8 @@ mod tests {
         let calls = Arc::new(AtomicUsize::new(0));
         let drops = Arc::new(AtomicUsize::new(0));
         let state = Arc::new(WorkerControl {
+            generation: next_generation(),
+            release: Mutex::new(BackendReleaseState::default()),
             common: Control::new(),
             thread: Mutex::new(None),
         });
@@ -749,7 +1048,11 @@ mod tests {
             execute_job(
                 Job {
                     action: Action::Recover,
-                    reply: Reply::Async(reply),
+                    reply: Some(Reply::Async(reply)),
+                    receipt: None,
+                    ancestry: invocation::Snapshot::default(),
+                    ambient: None,
+                    owner: owned.clone(),
                     stage: job_stage,
                 },
                 &mut BlockingBackend {
@@ -784,6 +1087,8 @@ mod tests {
         let _serial = SERIAL.lock().unwrap();
         let calls = Arc::new(AtomicUsize::new(0));
         let state = Arc::new(WorkerControl {
+            generation: next_generation(),
+            release: Mutex::new(BackendReleaseState::default()),
             common: Control::new(),
             thread: Mutex::new(None),
         });
@@ -803,7 +1108,11 @@ mod tests {
             execute_job(
                 Job {
                     action: Action::Recover,
-                    reply: Reply::Async(reply),
+                    reply: Some(Reply::Async(reply)),
+                    receipt: None,
+                    ancestry: invocation::Snapshot::default(),
+                    ambient: None,
+                    owner: owned.clone(),
                     stage: job_stage,
                 },
                 &mut Backend(counter),
@@ -823,5 +1132,39 @@ mod tests {
         assert_eq!(calls.load(Ordering::SeqCst), 0);
         assert!(state.common.recovery.load(Ordering::Acquire));
         assert!(!state.common.draining.load(Ordering::Acquire));
+    }
+    #[test]
+    fn admitted_queue_count_survives_receiver_teardown_before_send() {
+        let state = Arc::new(WorkerControl {
+            generation: next_generation(),
+            release: Mutex::new(BackendReleaseState::default()),
+            common: Control::new(),
+            thread: Mutex::new(None),
+        });
+        let (tx, rx) = mpsc::channel();
+        let (admitted, seen) = mpsc::channel();
+        let (resume, proceed) = mpsc::channel();
+        let control = state.clone();
+        let producer = std::thread::spawn(move || {
+            let waiting = QueuedCount::new(&control);
+            admitted.send(()).unwrap();
+            proceed
+                .recv_timeout(std::time::Duration::from_secs(5))
+                .unwrap();
+            let unsent = tx.send(Command {
+                waiting,
+                kind: CommandKind::Close(false, invocation::Snapshot::default()),
+            });
+            assert!(unsent.is_err());
+        });
+        seen.recv_timeout(std::time::Duration::from_secs(5))
+            .unwrap();
+        assert_eq!(state.common.waiting.load(Ordering::Acquire), 1);
+        drop(rx);
+        drop(ThreadOwner(state.clone())); // must not reset another admission's counter
+        assert_eq!(state.common.waiting.load(Ordering::Acquire), 1);
+        resume.send(()).unwrap();
+        producer.join().unwrap();
+        assert_eq!(state.common.waiting.load(Ordering::Acquire), 0);
     }
 }

@@ -94,6 +94,30 @@ impl AsyncScpiFactory {
         }
     }
 }
+impl ScpiFactoryInspection for AsyncScpiFactory {
+    fn inspect_numeric_channels(
+        &self,
+        context: &OpenContext<'_>,
+        declared: MessageCapabilities,
+    ) -> Result<Option<crate::NumericChannelInventory>> {
+        self.inspect_operations(context, declared)?;
+        selected_profile(&self.profile, &self.routes, context)?
+            .channel_ids()
+            .map(|channels| crate::NumericChannelInventory::new(channels.iter().copied()))
+            .transpose()
+    }
+    fn inspect_operations(
+        &self,
+        context: &OpenContext<'_>,
+        declared: MessageCapabilities,
+    ) -> Result<BTreeSet<Operation>> {
+        inspect_profile(
+            &selected_profile(&self.profile, &self.routes, context)?,
+            declared,
+            context.required,
+        )
+    }
+}
 impl DriverFactory for AsyncScpiFactory {
     fn descriptor(&self) -> DriverDescriptor {
         self.descriptor.clone()

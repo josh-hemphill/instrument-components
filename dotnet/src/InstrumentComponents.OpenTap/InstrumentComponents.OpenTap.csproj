@@ -9,7 +9,7 @@
     <RootNamespace>InstrumentComponents.OpenTap</RootNamespace>
     <AssemblyName>InstrumentComponents.OpenTap</AssemblyName>
     <PackageId>InstrumentComponents.OpenTap</PackageId>
-    <Version>0.4.0-alpha.2</Version>
+    <Version>0.4.0-alpha.3</Version>
     <Authors>josh-hemphill</Authors>
     <Description>OpenTAP instruments and typed steps with host-injected neutral device handles.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
@@ -22,6 +22,8 @@
     <CreateOpenTapPackage>false</CreateOpenTapPackage>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- The TAP archive reuses the actual qualified SDK/helper package DLLs. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,6 +32,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\InstrumentComponents\InstrumentComponents.csproj" />
+    <ProjectReference Include="..\InstrumentComponents.Workflows\InstrumentComponents.Workflows.csproj" Condition="'$(UsePackagedDriverSdk)' != 'true'" />
+    <PackageReference Include="InstrumentComponents.Workflows" Version="[0.1.0-alpha.1]" Condition="'$(UsePackagedDriverSdk)' == 'true'" />
     <None Update="README.md" Pack="true" PackagePath="\" />
   </ItemGroup>
 

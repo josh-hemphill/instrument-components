@@ -217,21 +217,19 @@ function emitSampleTraceStep(operation: Operation): string {
 }
 
 function emitTypedStep(operation: Operation): string {
-  const args=callArgs(operation), id=operation.invoke!.operationId;
-  const call=`instrument.${operation.instrumentKind === "Common" ? "" : operation.accessor + "."}${operation.invoke!.method}(${args})`;
-  let publish="", verdict="Verdict.Pass";
-  switch(operation.publish.mode) {
-    case "typedQuantity": publish=`TypedResults.PublishQuantity(Results, ${JSON.stringify(id)}, value, instrument, request, execution.Context);`;verdict="value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail";break;
-    case "typedBoolean": publish=`TypedResults.PublishBoolean(Results, ${JSON.stringify(id)}, value, instrument, request, execution.Context);`;break;
-    case "typedCount": publish=`TypedResults.PublishCount(Results, ${JSON.stringify(id)}, value, instrument, request, execution.Context);`;break;
-    case "typedAmplitude":publish=`TypedResults.PublishAmplitude(Results, ${JSON.stringify(id)}, value, instrument${id === "FunctionGeneratorProgramAmplitude" ? ", request.Value, request.MaximumError" : ", null, null"}, request, execution.Context);`;break;
-    case "typedWaveform":publish="TypedResults.PublishWaveform(Results, value, request.Channel, instrument, request, execution.Context);";break;
-    case "typedSpectrumTimeTrace":publish="TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);";break;
-    case "typedSpectrumCapture":publish="TypedResults.PublishSpectrumCapture(Results, value, instrument, request, execution.Context);";break;
-    case "typedSpectrum":publish="TypedResults.PublishSpectrum(Results, value, instrument, request, execution.Context);";break;
-    default:throw new Error("Unknown typed result mode");
-  }
-  return emitClass(operation,`InstrumentBoundStep<${operation.instrumentType}>`, `        if (!TryGetInstrument(out var instrument))\n            return;\n\n        var request = new global::InstrumentComponents.Drivers.Catalog.${id}Request(${args});\n        var execution = instrument.ExecuteForResult(request);\n        var value = execution.Reply.${({quantity:"IntoQuantity",bool:"IntoBoolean",uint:"IntoCount",amplitude:"IntoAmplitude",calibratedWaveform:"IntoCalibratedWaveform",spectrumTrace:"IntoSpectrumTrace",spectrumCapture:"IntoSpectrumCapture",spectrumTimeTrace:"IntoSpectrumTimeTrace"})[operation.invoke!.returns!]}();\n        ${publish}\n        UpgradeVerdict(${verdict});`);
+  const args = callArgs(operation), id = operation.invoke!.operationId;
+  const modes = ["typedQuantity", "typedBoolean", "typedCount", "typedAmplitude", "typedWaveform", "typedSpectrumTimeTrace", "typedSpectrumCapture", "typedSpectrum"];
+  if (!modes.includes(operation.publish.mode)) throw new Error("Unknown typed result mode");
+  const verdict = operation.publish.mode === "typedQuantity"
+    ? "execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail"
+    : "Verdict.Pass";
+  return emitClass(operation, `InstrumentBoundStep<${operation.instrumentType}>`, `        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.${id}Request(${args});
+        var execution = instrument.ExecuteForResult(request);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(${verdict});`);
 }
 
 function emitOperation(operation: Operation): string {

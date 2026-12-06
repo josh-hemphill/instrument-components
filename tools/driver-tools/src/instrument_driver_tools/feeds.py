@@ -12,6 +12,14 @@ import tarfile
 RUST = {'instrument-api', 'instrument-runtime', 'instrument-scpi', 'instrument-testkit','instrument-components'}
 DOTNET = {'InstrumentComponents.Abstractions', 'InstrumentComponents.Runtime', 'InstrumentComponents.Scpi', 'InstrumentComponents.TestKit','InstrumentComponents'}
 from . import VERSION, python_version
+HELPERS_VERSION = '0.1.0-alpha.1'
+HELPERS_RUST = {'instrument-io', 'instrument-analysis', 'instrument-workflows'}
+HELPERS_DOTNET = {'InstrumentComponents.IO', 'InstrumentComponents.Analysis', 'InstrumentComponents.Workflows'}
+RUST |= HELPERS_RUST
+DOTNET |= HELPERS_DOTNET
+
+def package_version(name):
+    return HELPERS_VERSION if name in HELPERS_RUST | HELPERS_DOTNET else VERSION
 
 
 def extract(archive, target):
@@ -47,15 +55,15 @@ def prepare(artifacts, output):
         if len(candidates)!=1:raise ValueError('Missing or ambiguous feed archive: '+basename)
         archive=candidates[0]
         if hashlib.sha256(archive.read_bytes()).hexdigest()!=record['sha256']:raise ValueError('Feed checksum mismatch: '+basename)
-        if name in RUST and basename!=name+'-'+VERSION+'.crate':raise ValueError('Unexpected crate version')
-        if name in DOTNET and basename!=name+'.'+VERSION+'.nupkg':raise ValueError('Unexpected NuGet version')
+        if name in RUST and basename!=name+'-'+package_version(name)+'.crate':raise ValueError('Unexpected crate version')
+        if name in DOTNET and basename!=name+'.'+package_version(name)+'.nupkg':raise ValueError('Unexpected NuGet version')
         if name=='instrument-driver-tools' and basename!='instrument_driver_tools-'+python_version(VERSION)+'-py3-none-any.whl':raise ValueError('Unexpected tool wheel version')
         selected[name]=(archive,record)
     if set(selected)!=expected:raise ValueError('SDK feed package set incomplete')
     output.mkdir(parents=True,exist_ok=True);registry=output/'cargo-registry';registry.mkdir()
     extract(selected['cargo-dependencies'][0],registry)
     for name in sorted(RUST):
-        archive,record=selected[name];extract(archive,registry);directory=registry/(name+'-'+VERSION)
+        archive,record=selected[name];extract(archive,registry);directory=registry/(name+'-'+package_version(name))
         if not directory.is_dir():raise ValueError('Missing crate root')
         files={str(p.relative_to(directory)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.rglob('*') if p.is_file() and p.name!='.cargo-checksum.json'}
         (directory/'.cargo-checksum.json').write_text(json.dumps(dict(files=files,package=record['sha256'])),encoding='utf-8')

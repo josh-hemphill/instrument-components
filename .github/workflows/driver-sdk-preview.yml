@@ -9,6 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
+      helper_version: ${{ steps.version.outputs.helper_version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +21,8 @@ jobs:
         run: |
           version=$(python tools/validate-sdk-release.py --tag "$SDK_TAG")
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          helper_version=$(python tools/validate-helpers-release.py)
+          echo "helper_version=$helper_version" >> "$GITHUB_OUTPUT"
   conformance:
     needs: validate
     uses: ./.github/workflows/driver-sdk.yml
@@ -36,17 +39,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: driver-sdk-ubuntu-latest-net8.0
+          path: ${{ runner.temp }}/canonical-sdk
       - uses: rust-lang/crates-io-auth-action@v1
         if: env.CARGO_BOOTSTRAP_TOKEN == ''
         id: auth
-      - name: Publish contracts, runtime, SCPI and development TestKit
+      - name: Publish only exact qualified Rust archives
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_BOOTSTRAP_TOKEN || steps.auth.outputs.token }}
+          SDK_INPUT: ${{ runner.temp }}/canonical-sdk
+        shell: python
         run: |
-          python tools/release-package.py --crate instrument-api
-          python tools/release-package.py --crate instrument-runtime
-          python tools/release-package.py --crate instrument-scpi
-          python tools/release-package.py --crate instrument-testkit
+          import hashlib, json, os, pathlib, subprocess, sys
+          source=pathlib.Path(os.environ['SDK_INPUT'])
+          rows=json.loads((source/'packages.json').read_text())
+          sdk=json.loads(pathlib.Path('spec/driver-sdk-release.json').read_text())
+          helpers=json.loads(pathlib.Path('spec/helpers-release.json').read_text())
+          for release in [sdk,helpers]:
+            for name in release['rustPackages']:
+              matches=[row for row in rows if row['package']==name]
+              if len(matches)!=1: raise RuntimeError('Missing unique qualified crate: '+name)
+              row=matches[0]; basename=pathlib.PurePosixPath(row['archive'].replace('\\','/')).name
+              candidates=list(source.rglob(basename))
+              if len(candidates)!=1 or basename!=name+'-'+release['version']+'.crate' or hashlib.sha256(candidates[0].read_bytes()).hexdigest()!=row['sha256']:
+                raise RuntimeError('Qualified crate identity mismatch: '+name)
+              subprocess.run([sys.executable,'tools/release-package.py','--crate',name,'--expected-archive',str(candidates[0])],check=True)
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -64,13 +86,31 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Pack only the new SDK packages
-        shell: pwsh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: driver-sdk-ubuntu-latest-net8.0
+          path: ${{ runner.temp }}/canonical-sdk
+      - name: Retain the seven qualified SDK and helper NuGet archives
+        shell: python
+        env:
+          SDK_INPUT: ${{ runner.temp }}/canonical-sdk
         run: |
-          foreach ($name in @('InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit')) {
-            dotnet pack "dotnet/src/$name/$name.csproj" -c Release -o packages
-            if ($LASTEXITCODE -ne 0) { throw "Pack failed: $name" }
-          }
+          import hashlib, json, os, pathlib, shutil
+          source=pathlib.Path(os.environ['SDK_INPUT']); target=pathlib.Path('packages'); target.mkdir()
+          rows=json.loads((source/'packages.json').read_text())
+          for manifest in ['spec/driver-sdk-release.json','spec/helpers-release.json']:
+            release=json.loads(pathlib.Path(manifest).read_text())
+            for name in release['nugetPackages']:
+              matches=[row for row in rows if row['package']==name]
+              if len(matches)!=1: raise RuntimeError('Missing unique qualified NuGet: '+name)
+              row=matches[0]; basename=pathlib.PurePosixPath(row['archive'].replace('\\','/')).name
+              candidates=list(source.rglob(basename))
+              if len(candidates)!=1 or basename!=name+'.'+release['version']+'.nupkg' or hashlib.sha256(candidates[0].read_bytes()).hexdigest()!=row['sha256']:
+                raise RuntimeError('Qualified NuGet identity mismatch: '+name)
+              shutil.copy2(candidates[0],target/basename)
       - uses: NuGet/login@v1
         id: auth
         with:
@@ -81,7 +121,8 @@ jobs:
           NUGET_API_KEY: ${{ steps.auth.outputs.NUGET_API_KEY }}
         run: |
           $packages = @('InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit') | ForEach-Object { Get-Item "packages/$($_).${{ needs.validate.outputs.version }}.nupkg" }
-          if ($packages.Count -ne 4) { throw 'Expected exactly four SDK packages' }
+          $packages += @('InstrumentComponents.IO','InstrumentComponents.Analysis','InstrumentComponents.Workflows') | ForEach-Object { Get-Item "packages/$($_).${{ needs.validate.outputs.helper_version }}.nupkg" }
+          if ($packages.Count -ne 7) { throw 'Expected exactly four SDK and three optional helper packages' }
           foreach ($package in $packages) {
             python tools/release-package.py --nuget $package.FullName
             if ($LASTEXITCODE -ne 0) { throw "Publish failed: $($package.Name)" }
@@ -114,6 +155,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - uses: actions/download-artifact@v4
         with:
           name: sdk-tool-assets

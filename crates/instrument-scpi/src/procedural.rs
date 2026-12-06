@@ -318,6 +318,22 @@ fn available<E: Engine>(engine: &E, caps: MessageCapabilities) -> BTreeSet<Opera
         })
         .collect()
 }
+/// Passive initial-state filtering, shared with actual backend operation policy.
+/// Does not prepare commands, open a connector, or prove live endpoint support.
+pub fn inspect_operations<E: Engine>(
+    engine: &E,
+    caps: MessageCapabilities,
+    required: &BTreeSet<Operation>,
+) -> Result<BTreeSet<Operation>> {
+    let selected = available(engine, caps);
+    if !required.is_subset(&selected) {
+        return Err(DriverError::new(
+            ErrorKind::UnsupportedOperation,
+            "Required operation unavailable under declared capabilities",
+        ));
+    }
+    Ok(selected)
+}
 pub struct Device<E: Engine> {
     engine: E,
     io: Box<dyn MessageIo>,

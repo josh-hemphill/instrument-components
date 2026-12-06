@@ -41,6 +41,7 @@ async function main() {
     "InstrumentComponents.dll",
     "InstrumentComponents.Abstractions.dll",
     "InstrumentComponents.Runtime.dll",
+    "InstrumentComponents.Workflows.dll",
     "Packages/InstrumentComponents.OpenTap/package.xml",
   ];
   for (const name of required) {

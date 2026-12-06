@@ -31,12 +31,14 @@ class IdentityTests(unittest.TestCase):
             module['nuget_payload'](packed([('a', 'one'), ('a', 'two')]))
 
 class PublicationStateTests(unittest.TestCase):
-    def invoke(self, root, remote, *, replay=None):
+    def invoke(self, root, remote, *, replay=None, expected=None):
         archive=root/'Fixture.0.3.0-alpha.1.nupkg'
         archive.write_bytes(packed([('Fixture.nuspec','<package><metadata><id>Fixture</id><version>0.3.0-alpha.1</version></metadata></package>'),('lib/a.dll','code')]))
         args=['release-package.py','--nuget',str(archive),'--output',str(root/'proof')]
         if replay is not None:
             record=root/'retained.json';record.write_text(json.dumps(replay));args+=['--replay-record',str(record)]
+        if expected is not None:
+            qualified=root/'qualified.nupkg';qualified.write_bytes(archive.read_bytes() if expected else b'unqualified different bytes');args+=['--expected-archive',str(qualified)]
         def git(command, **kwargs):
             if command[1:]==['rev-parse','HEAD']:return 'a'*40+'\n'
             if command[1:]==['status','--porcelain','--untracked-files=no']:return ''
@@ -57,6 +59,19 @@ class PublicationStateTests(unittest.TestCase):
             self.assertEqual(proof['stage'],'available-and-identity-verified')
             self.assertTrue(proof['indexVersionVerified'])
             self.assertEqual(proof['archiveSha256'],proof['remoteArchiveSha256'])
+
+    def test_unqualified_archive_is_rejected_before_registry_or_publication(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError,'qualified producer archive'):
+                self.invoke(Path(folder),lambda data:[],expected=False)
+            self.assertEqual(self.calls,[])
+            self.assertFalse((Path(folder)/'proof').exists())
+
+    def test_qualified_archive_identity_is_retained_in_registry_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            proof=self.invoke(Path(folder),lambda data:[data],expected=True)
+            self.assertEqual(proof['qualifiedArchiveSha256'],proof['archiveSha256'])
+            self.assertEqual(self.calls,[])
 
     def test_existing_different_payload_stops_without_publish(self):
         with tempfile.TemporaryDirectory() as folder:

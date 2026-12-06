@@ -6,6 +6,9 @@ namespace InstrumentComponents.Runtime;
 public sealed record DriverSelection(string? DriverId = null,
     IReadOnlyDictionary<string, int>? Preferences = null, bool AllowStandardScpi = false);
 public sealed record MatchEvidence(string DriverId, int Preference, byte Rank, bool Explicit);
+/// <summary>Passive registration envelope. It is not proof of endpoint or provider capabilities.</summary>
+public sealed record DriverRegistrationSnapshot(MatchEvidence Evidence,
+    IReadOnlySet<Operation> Operations, IReadOnlySet<ExecutionMode> ExecutionModes);
 
 /// <summary>Frozen instance registry of factories referenced explicitly by the application.</summary>
 public sealed partial class DriverRegistry
@@ -108,6 +111,14 @@ public sealed partial class DriverRegistry
     {
         if (!Enum.IsDefined(ownership))
             throw Error(DriverErrorKind.InvalidArgument, "Unknown connection ownership.");
+    }
+
+    /// <summary>Select from frozen registration metadata without opening or probing a device.</summary>
+    public DriverRegistrationSnapshot Inspect(DeviceCandidate candidate, DriverSelection? selection = null)
+    {
+        var evidence = Select(candidate, selection);
+        var registration = _registrations[evidence.DriverId];
+        return new(evidence, registration.Descriptor.Operations.ToFrozenSet(), registration.Modes);
     }
 
     public DeviceHandle Open(DeviceCandidate candidate, DriverSelection? selection = null,

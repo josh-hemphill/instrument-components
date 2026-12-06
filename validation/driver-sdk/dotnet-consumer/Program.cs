@@ -110,3 +110,5 @@ var transcript=InstrumentComponents.Mock.Transcript.FromJson("{\"steps\":[{\"op\
 if(InstrumentComponents.Mock.Transcript.FromJson(transcript.ToJson()).Steps.Count!=1)throw new InvalidOperationException("AOT transcript source metadata missing");
 var explicitHints=InstrumentComponents.Registry.ModelRegistry.FromJson("{\"entries\":[{\"manufacturer\":\"Example\",\"model\":\"Device\",\"kinds\":[\"Dmm\"]}]}");
 if(explicitHints.LookupModel("Example","Device")?.Count!=1)throw new InvalidOperationException("AOT explicit registry parser failed");
+
+await HelperProof.Run();

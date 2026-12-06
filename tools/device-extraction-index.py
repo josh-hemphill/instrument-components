@@ -7,6 +7,7 @@ index without fetching, building or loading any external device implementation.
 import argparse
 import hashlib
 import json
+from managed_opentap_evidence import validate_history, validate_graph, validate_current, validate_roots
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -106,11 +107,13 @@ def generate(parent):
         step['testCaseIds']=['opentap:'+step['id']+':nondefault','opentap:'+step['id']+':loaded-nondefault']
         step['oracle']='validation/neutral/opentap-oracle.json'
         step['oracleSha256']=digest(ROOT/step['oracle']) if (ROOT/step['oracle']).exists() else None
-        step['executionCellIds']=sorted(cell['id'] for cell in active_opentap_cells(cells))
+        previous_path=ROOT/'spec/device-extraction-index.json'
+        previous={row['id']:row['executionCellIds'] for row in read(previous_path)['openTapSteps']} if previous_path.exists() else {}
+        step['executionCellIds']=previous.get(step['id'], sorted(cell['id'] for cell in active_opentap_cells(cells)))
         if current[step['id']]['publish']['mode'] in ['sample','sampleAndScalar']:step['changedSemantics']=(step['changedSemantics'] or '')+' Sample rows additionally preserve the actual physical Unit.'
     return dict(executionEvidenceFile='spec/device-execution-evidence.json',executionEvidenceSha256=digest(evidencePath) if evidencePath.exists() else None,schemaVersion=1,baselineCommit='5eb92b17f775d326e5a3542ee40855b156321745',hardwareValidated=False,apiCompatibilityRequired=False,publicationStatus='not-published-by-this-migration',sourceHashes=baseline['sourceSha256']|baseline['extractionSources'],models=models,usbHints=[dict(row,repository=canonical[(row['manufacturer'],row['model'])]['repository'],driver=canonical[(row['manufacturer'],row['model'])]['driver']) for row in baseline['usbHints']],profiles=profiles,operations=baseline['implementedNeutralOperationIds'],publicSymbols=symbols,openTapSteps=steps,packages=packages,operationCoverage=coverage)
 
-def check(index,parent=None,complete=False):
+def check(index,parent=None,complete=False,prospective_evidence=None,proposed_artifacts=None):
     assert len(index['models'])==47 and sum(len(m['kinds']) for m in index['models'])==48
     assert len(index['usbHints'])==1 and len(index['profiles'])==15
     assert sum(p['disposition']=='development-only-synthetic' for p in index['profiles'])==2
@@ -178,9 +181,21 @@ def check(index,parent=None,complete=False):
     assert len({(m['manufacturer'],m['model']) for m in index['models']})==47
     assert {row['operation'] for row in index['operationCoverage']}==set(index['operations']),'Operation coverage does not reconcile all83 operations'
     assert len(index['packages'])==5 and all(r['cases'] for r in index['operationCoverage'])
-    evidence=read(ROOT/index['executionEvidenceFile'])
-    assert digest(ROOT/index['executionEvidenceFile'])==index['executionEvidenceSha256'],'Execution index drift'
+    evidence=prospective_evidence if prospective_evidence is not None else read(ROOT/index['executionEvidenceFile'])
+    actual_evidence_hash=hashlib.sha256((json.dumps(evidence,indent=2,sort_keys=True)+'\n').encode()).hexdigest() if prospective_evidence is not None else digest(ROOT/index['executionEvidenceFile'])
+    assert actual_evidence_hash==index['executionEvidenceSha256'],'Execution index drift'
     cells={cell['id']:cell for cell in evidence['cells']};assert len(cells)==len(evidence['cells'])
+    history=validate_history(ROOT,cells)
+    validate_roots(history,index,additions,guidance)
+    assert not set(proposed_artifacts or {}) & set(history['files']),'Prospective evidence cannot replace historical artifacts'
+    resolve=validate_graph(cells,history)
+    validated=set()
+    def managed_cell(identity):
+        cell=resolve(identity)
+        if cell['id'] not in history['cells'] and cell['id'] not in validated:
+            validate_current(ROOT,cell,proposed_artifacts);validated.add(cell['id'])
+        return cell
+
     if additions:
         assert additions['executionCellIds'],'Added steps require executed proof'
         assert digest(ROOT/additions['oracle'])==additions['oracleSha256']
@@ -191,7 +206,7 @@ def check(index,parent=None,complete=False):
             assert [call['operation'] for call in oracle[row['id']]['calls']]==[row['targetOperation']]
         required_cases={'opentap:'+identity+':'+mode for identity in old_extra_steps for mode in ['nondefault','loaded-nondefault']}
         for identity in additions['executionCellIds']:
-            cell=cells[identity]
+            cell=managed_cell(identity)
             assert cell['status']=='PASS' and cell['kind']=='opentap-exact-and-loaded'
             assert required_cases<=set(cell['caseIds'])
             assert cell['additionalOracle']==additions['oracle'] and cell['additionalOracleSha256']==additions['oracleSha256']
@@ -200,7 +215,7 @@ def check(index,parent=None,complete=False):
         required_plugin_cases={'extended-opentap:'+row['stepTypeName']+':'+lane+':'+mode for row in guidance['openTapSteps'] for lane in ['direct','loaded'] for mode in ['sync','native']}
         assert guidance['executionCellIds']
         for identity in guidance['executionCellIds']:
-            cell=cells[identity]
+            cell=managed_cell(identity)
             assert cell['status']=='PASS' and cell['kind']=='opentap-exact-and-loaded'
             assert required_plugin_cases<=set(cell['caseIds']),'Missing executed direct/loaded sync/native plugin case'
             assert cell['pluginOracle']==guidance['oracle'] and cell['pluginOracleSha256']==guidance['oracleSha256']
@@ -208,7 +223,8 @@ def check(index,parent=None,complete=False):
             for file,expected in cell['sourceFileSha256'].items():assert qualified_source_matches(file,expected),'Tested plugin source drift: '+file
     for cell in cells.values():
         for phase in cell.get('phaseLogs',[]):assert digest(ROOT/phase['log'])==phase['logSha256'],'Composition phase log drift'
-        assert digest(ROOT/cell['log'])==cell['logSha256'],'Executed log drift: '+cell['id']
+        log=(proposed_artifacts or {}).get(cell['log']) or ROOT/cell['log']
+        assert digest(log)==cell['logSha256'],'Executed log drift: '+cell['id']
     for row in index['operationCoverage']:
         assert row['executionCellIds'],'Missing execution join: '+row['id']
         for identity in row['executionCellIds']:
@@ -230,7 +246,7 @@ def check(index,parent=None,complete=False):
     for row in index['openTapSteps']:
         assert row['executionCellIds'] and digest(ROOT/row['oracle'])==row['oracleSha256'],'Missing/current OpenTAP evidence'
         for identity in row['executionCellIds']:
-            cell=cells[identity];assert cell['kind']=='opentap-exact-and-loaded' and cell['status']=='PASS'
+            cell=managed_cell(identity);assert cell['kind']=='opentap-exact-and-loaded' and cell['status']=='PASS'
             assert set(row['testCaseIds'])<=set(cell['caseIds']) and cell['oracleSha256']==row['oracleSha256']
             for file,expected in cell['sourceFileSha256'].items():assert qualified_source_matches(file,expected),'Tested OpenTAP source drift: '+file
 

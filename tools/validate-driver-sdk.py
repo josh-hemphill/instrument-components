@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SDK_RELEASE = json.loads((ROOT/'spec/driver-sdk-release.json').read_text())
 SDK_VERSION = SDK_RELEASE['version']
 PYTHON_VERSION = SDK_RELEASE['pythonVersion']
+HELPERS_RELEASE = json.loads((ROOT/'spec/helpers-release.json').read_text())
+HELPERS_VERSION = HELPERS_RELEASE['version']
 IGNORE = shutil.ignore_patterns('target', 'bin', 'obj', '__pycache__', '.git', 'build', 'dist', '*.egg-info')
 
 
@@ -32,7 +34,7 @@ def check_rust_pins(manifest):
     version=manifest['package']['version']
     for name,settings in manifest.get('dependencies',{}).items():
         requirement=settings.get('version') if isinstance(settings,dict) else settings
-        if name.startswith('instrument-') and requirement!='='+version:
+        if name.startswith('instrument-') and requirement!='='+SDK_VERSION:
             raise ValueError('Packed SDK dependency is not exact: '+name)
 
 
@@ -120,7 +122,7 @@ def main():
         run('installed-choice-'+label,command,extra=tool_env);run('installed-choice-'+label+'-check',command+['--check'],extra=tool_env)
 
     registry = work/'cargo-registry'; registry.mkdir()
-    run('vendor-ordinary-dependencies', ['cargo', 'vendor', '--locked', '--sync', ROOT/'validation/driver-sdk/driver-dependencies/Cargo.toml', '--versioned-dirs', registry], ROOT)
+    run('vendor-ordinary-dependencies', ['cargo', 'vendor', '--locked', '--sync', ROOT/'validation/driver-sdk/driver-dependencies/Cargo.toml', '--sync', ROOT/'validation/driver-sdk/rust-provider/Cargo.toml', '--versioned-dirs', registry], ROOT)
     # Development bootstrap source feed, separate from all production SDK packages.
     with tarfile.open(work/'cargo-dependencies.tar.gz','w:gz') as archive:
         for dependency in sorted(registry.iterdir()):archive.add(dependency,arcname=dependency.name)
@@ -128,22 +130,15 @@ def main():
     (cargo_home/'config.toml').write_text('[source.crates-io]\nreplace-with="sdk"\n[source.sdk]\ndirectory='+json.dumps(str(registry))+'\n')
     cargo_env = dict(CARGO_HOME=str(cargo_home), CARGO_TARGET_DIR=str(work/'cargo-target'))
     workspace = tomllib.loads((ROOT/'Cargo.toml').read_text())['workspace']['package']; inventory = [dict(package='cargo-dependencies', archive=str(work/'cargo-dependencies.tar.gz'), sha256=hashlib.sha256((work/'cargo-dependencies.tar.gz').read_bytes()).hexdigest())]
-    crate_sources = [ROOT/'crates'/n for n in ['instrument-api', 'instrument-runtime', 'instrument-scpi', 'instrument-testkit', 'instrument']]+[ROOT/'validation/driver-sdk/rust-provider']
+    crate_sources = [ROOT/'crates'/n for n in ['instrument-api', 'instrument-runtime', 'instrument-scpi', 'instrument-testkit', 'instrument', *HELPERS_RELEASE['rustPackages']]]+[ROOT/'validation/driver-sdk/rust-provider']
     for source in crate_sources:
-        manifest = (source/'Cargo.toml').read_text()
-        for key, value in workspace.items():
-            manifest = re.sub(rf'(?m)^{re.escape(key)}\.workspace\s*=\s*true\s*$', f'{key} = {json.dumps(value)}', manifest)
-        # Preserve the real requirement verbatim; do not strengthen proof metadata.
-        manifest = re.sub(r'(?m)^(instrument-[\w-]+)\s*=\s*\{\s*path\s*=\s*"[^"]+",\s*version\s*=\s*"([^"]+)"\s*\}', r'\1 = "\2"', manifest)
-        manifest=re.sub(r'(?m)^(instrument-[\w-]+)\s*=\s*\{\s*path\s*=\s*"[^"]+",\s*version\s*=\s*"([^"]+)"\s*\}',r'\1 = "\2"',manifest)
-        if source.name=='instrument':manifest=manifest.replace('readme = "../../README.md"','readme = "README.md"')
-        if '[workspace]' not in manifest: manifest += '\n[workspace]\n'
-        meta = tomllib.loads(manifest); name = meta['package']['name']; version = meta['package']['version']
-        check_rust_pins(meta)
-        stage = work/'rust-packages'/name; shutil.copytree(source/'src', stage/'src', ignore=IGNORE); (stage/'Cargo.toml').write_text(manifest)
-        if source.name=='instrument':shutil.copy2(ROOT/'README.md',stage/'README.md')
-        if 'path =' in manifest: raise RuntimeError('Source path dependency in staged crate')
-        run('pack-'+name, ['cargo', 'package', '--offline', '--allow-dirty', '--no-verify'], stage, cargo_env)
+        # Use the actual release producer rather than rewriting a staged manifest.
+        # cargo includes tests/data, Cargo.toml.orig and VCS provenance itself.
+        source_manifest = tomllib.loads((source/'Cargo.toml').read_text())
+        name = source_manifest['package']['name']
+        declared_version = source_manifest['package']['version']
+        version = declared_version if isinstance(declared_version, str) else workspace['version']
+        run('pack-'+name, ['cargo', 'package', '--offline', '--locked', '--allow-dirty', '--no-verify', '--manifest-path', source/'Cargo.toml'], source, cargo_env)
         archive = work/'cargo-target/package'/f'{name}-{version}.crate'
         with tarfile.open(archive) as packed:
             check_rust_pins(tomllib.loads(packed.extractfile(f'{name}-{version}/Cargo.toml').read().decode('utf-8')))
@@ -154,7 +149,7 @@ def main():
         files = {str(p.relative_to(directory)).replace('\\','/'):hashlib.sha256(p.read_bytes()).hexdigest() for p in directory.rglob('*') if p.is_file()}
         digest = hashlib.sha256(archive.read_bytes()).hexdigest(); (directory/'.cargo-checksum.json').write_text(json.dumps(dict(files=files, package=digest)))
         inventory.append(dict(package=name, version=version, archive=str(archive), sha256=digest, files=sorted(files)))
-    for label, source in [('binary', ROOT/'validation/driver-sdk/rust-consumer'), ('scpi', ROOT/'validation/scpi/rust-consumer')]:
+    for label, source in [('binary', ROOT/'validation/driver-sdk/rust-consumer'), ('scpi', ROOT/'validation/scpi/rust-consumer'), ('helpers', ROOT/'validation/helpers/rust-consumer')]:
         consumer = work/('rust-'+label+'-consumer'); shutil.copytree(source, consumer, ignore=IGNORE)
         if label == 'scpi':
             shutil.copy2(ROOT/'validation/scpi/endpoint-proof.rs',consumer/'src/endpoint_proof.rs')
@@ -179,7 +174,7 @@ def main():
     (work/'dotnet-pack-sources/dotnet').mkdir(parents=True)
     shutil.copy2(ROOT/'dotnet/DriverSdk.Package.targets',work/'dotnet-pack-sources/dotnet/DriverSdk.Package.targets')
     shutil.copy2(ROOT/'dotnet/README.md',work/'dotnet-pack-sources/dotnet/README.md')
-    expected={'InstrumentComponents.Abstractions':set(),'InstrumentComponents.Runtime':{'InstrumentComponents.Abstractions'},'InstrumentComponents.Scpi':{'InstrumentComponents.Abstractions'},'InstrumentComponents.TestKit':{'InstrumentComponents.Scpi'},'InstrumentComponents.SyntheticDriver':{'InstrumentComponents.Abstractions'},'InstrumentComponents':{'InstrumentComponents.Runtime'}}
+    expected={'InstrumentComponents.Abstractions':set(),'InstrumentComponents.Runtime':{'InstrumentComponents.Abstractions'},'InstrumentComponents.Scpi':{'InstrumentComponents.Abstractions'},'InstrumentComponents.TestKit':{'InstrumentComponents.Scpi'},'InstrumentComponents.SyntheticDriver':{'InstrumentComponents.Abstractions'},'InstrumentComponents':{'InstrumentComponents.Runtime'},'InstrumentComponents.IO':set(),'InstrumentComponents.Analysis':{'InstrumentComponents.Abstractions'},'InstrumentComponents.Workflows':{'InstrumentComponents.Runtime'}}
     for name in expected:
         source=ROOT/'validation/driver-sdk/dotnet-provider' if name.endswith('SyntheticDriver') else ROOT/'dotnet/src'/name
         stage=work/'dotnet-pack-sources'/source.relative_to(ROOT)
@@ -197,7 +192,8 @@ def main():
             ranges={d.attrib['id']:d.attrib['version'] for d in metadata.findall('.//{*}dependency')}
             check_nuget_pins(ranges)
             if not name.endswith('SyntheticDriver'):
-                if packed.read('README.md').replace(b'\r\n',b'\n')!=(ROOT/'dotnet/README.md').read_bytes().replace(b'\r\n',b'\n'):
+                readme = ROOT/'dotnet/src'/name/'README.md' if name in HELPERS_RELEASE['nugetPackages'] else ROOT/'dotnet/README.md'
+                if packed.read('README.md').replace(b'\r\n',b'\n')!=readme.read_bytes().replace(b'\r\n',b'\n'):
                     raise RuntimeError('Packaged SDK documentation differs from current source')
                 if name in {'InstrumentComponents.Abstractions','InstrumentComponents.Runtime','InstrumentComponents.Scpi','InstrumentComponents.TestKit'}:
                     expected_url='https://github.com/josh-hemphill/instrument-components/blob/driver-sdk-v'+SDK_VERSION+'/docs-site/docs/getting-started.md'
