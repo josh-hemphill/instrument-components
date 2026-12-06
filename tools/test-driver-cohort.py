@@ -68,6 +68,10 @@ class Intake(unittest.TestCase):
                         row=zipfile.ZipInfo(name)
                         if link:row.external_attr=(stat.S_IFLNK|0o777)<<16
                         packed.writestr(row,'target')
+                # ZipInfo normalizes native separators on Windows. Put the unsafe
+                # separator into both ZIP headers after writing a valid archive so
+                # every platform actually exercises the same malformed input.
+                if names==['a\\b']:archive.write_bytes(archive.read_bytes().replace(b'a/b',b'a\\b'))
                 with self.assertRaises(ValueError):intake.unpack(archive,root/'output')
                 self.assertFalse((root/'output').exists())
 
