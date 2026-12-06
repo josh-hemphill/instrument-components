@@ -50,6 +50,12 @@ impl WorkflowError {
         self.caller_stop_at_failure = Some(requested);
         self
     }
+    pub(crate) fn record_observation_failure(&mut self, failure: DriverError) {
+        match &mut self.observation_failure {
+            Some(previous) => previous.message.push_str(&format!("; {failure}")),
+            None => self.observation_failure = Some(failure),
+        }
+    }
     /// SDK generated views retain their DriverError return type. Inherent
     /// workflow methods preserve the structured workflow code and original cause.
     pub fn into_driver(self) -> DriverError {
@@ -212,8 +218,19 @@ pub struct WorkflowOptions {
     timeout: Duration,
     cleanup_timeout: Duration,
     clock: Arc<dyn WorkflowClock>,
+    forward_origin: Option<Duration>,
 }
 impl WorkflowOptions {
+    /// Use an earlier start coordinate from this same clock for all forward work.
+    /// Future coordinates refuse when sampled; cleanup always gets a fresh origin.
+    pub fn with_forward_origin(mut self, origin: Duration) -> Self {
+        self.forward_origin = Some(origin);
+        self
+    }
+    pub fn forward_origin(&self) -> Option<Duration> {
+        self.forward_origin
+    }
+
     pub fn new(timeout: Duration) -> WorkflowResult<Self> {
         Self::with_clock(
             timeout,
@@ -240,6 +257,7 @@ impl WorkflowOptions {
             timeout,
             cleanup_timeout,
             clock,
+            forward_origin: None,
         })
     }
     pub fn timeout(&self) -> Duration {

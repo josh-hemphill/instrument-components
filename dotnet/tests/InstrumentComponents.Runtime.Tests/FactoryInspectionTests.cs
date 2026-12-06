@@ -38,6 +38,26 @@ public sealed class FactoryInspectionTests
         }
         Assert.Equal(0, connector.Opens); Assert.Equal(0, connector.Closes); connector.AssertComplete();
     }
+    [Fact]
+    public void Unknown_engine_operation_is_a_contract_failure_and_invalid_endpoint_is_local()
+    {
+        var bad = Assert.Throws<DriverException>(() => MessageOperationInspection.Inspect(new UndefinedEngine(), new()));
+        Assert.Equal(DriverErrorKind.DriverContractViolation, bad.Kind);
+        var connector = new Script([]); var profile = GeneratedProfiles.Create().Single();
+        IScpiFactoryInspection[] factories = [new ScpiFactory(profile, "scpi", connector), new AsyncScpiFactory(profile, "scpi", connector)];
+        foreach (var factory in factories)
+        foreach (var endpoint in new[]{new Endpoint("", "address"), new Endpoint(" ", "address"), new Endpoint("scpi", " "), new Endpoint("µ", "address")})
+        {
+            var failure = Assert.Throws<DriverException>(() => factory.InspectOperations(new(new(endpoint, new()), ConnectionOwnership.Owned), new()));
+            Assert.Equal(DriverErrorKind.InvalidArgument, failure.Kind);
+        }
+        Assert.Equal(0, connector.Opens);
+    }
+    private sealed class UndefinedEngine : IMessageEngine
+    {
+        public IReadOnlySet<Operation> Operations => new[]{(Operation)int.MaxValue}.ToFrozenSet();
+        public IReadOnlyList<MessageStep> Prepare(CatalogRequest request) => throw new InvalidOperationException("Inspection cannot prepare.");
+    }
     private sealed class MetadataEngine : IMessageEngine
     {
         public IReadOnlySet<Operation> Operations => new[]{Operation.Reset, Operation.CatalogReset}.ToFrozenSet();

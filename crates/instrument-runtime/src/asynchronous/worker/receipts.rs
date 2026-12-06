@@ -24,6 +24,8 @@ pub struct WorkerInvocationReceipt<T> {
     pub deadline_before_dispatch: bool,
     pub admission_refused_before_dispatch: bool,
     pub actual_request: Option<CatalogRequest>,
+    /// Host authority disposal/observation fault, separate from the actual provider result.
+    pub observation_failure: Option<DriverError>,
 }
 struct ReceiptState {
     deadline_expired: bool,
@@ -109,7 +111,15 @@ impl ReceiptCell {
             .terminal
             .is_some()
     }
-    pub(super) fn finish(&self, mut result: Result<Value>, driver_proof: bool) {
+    pub(super) fn finish(&self, result: Result<Value>, driver_proof: bool) {
+        self.finish_observed(result, driver_proof, None);
+    }
+    pub(super) fn finish_observed(
+        &self,
+        result: Result<Value>,
+        driver_proof: bool,
+        mut observation_failure: Option<DriverError>,
+    ) {
         // Every terminal path, including queued cancellation/teardown, releases
         // unused host deadline/admission authority BEFORE any receipt/wake lock.
         let deadline = self
@@ -120,19 +130,18 @@ impl ReceiptCell {
         if let Err(failure) =
             catch_provider_panic(|| drop(deadline), "unused deadline cleanup panicked")
         {
-            result = Err(match result {
-                Err(primary) => error(
-                    ErrorKind::DriverContractViolation,
-                    format!("{primary}; {failure}"),
-                ),
-                Ok(_) => failure,
-            });
+            if let Some(previous) = &mut observation_failure {
+                previous.message.push_str(&format!("; {failure}"));
+            } else {
+                observation_failure = Some(failure);
+            }
         }
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
         if state.terminal.is_some() {
             return;
         }
         state.terminal = Some(WorkerInvocationReceipt {
+            observation_failure,
             deadline_before_dispatch: state.deadline_expired,
             admission_refused_before_dispatch: state.admission_denied,
             actual_request: state.actual_request.clone(),
@@ -247,6 +256,7 @@ fn catalog_receipt(
         )),
     });
     WorkerInvocationReceipt {
+        observation_failure: receipt.observation_failure,
         deadline_before_dispatch: receipt.deadline_before_dispatch,
         admission_refused_before_dispatch: receipt.admission_refused_before_dispatch,
         actual_request: receipt.actual_request,

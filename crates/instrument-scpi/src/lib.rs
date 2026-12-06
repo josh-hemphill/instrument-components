@@ -245,6 +245,15 @@ fn selected_profile(
     routes: &ProfileRoutes,
     context: &OpenContext<'_>,
 ) -> Result<Profile> {
+    if context.candidate.endpoint.scheme.trim().is_empty()
+        || !context.candidate.endpoint.scheme.is_ascii()
+        || context.candidate.endpoint.address.trim().is_empty()
+    {
+        return Err(error(
+            ErrorKind::InvalidArgument,
+            "Nonempty ASCII scheme and resource address required",
+        ));
+    }
     let profile = routes
         .get(&endpoint_key(&context.candidate.endpoint))
         .unwrap_or(default);

@@ -1018,4 +1018,44 @@ public sealed class WorkflowClientTests
         Assert.True(larger < 3 * smaller, $"Doubling samples allocated {smaller} -> {larger} bytes; journal snapshots must not grow quadratically.");
     }
 
+    [Theory]
+    [InlineData(0)] [InlineData(1)] [InlineData(2)]
+    public async Task ForwardOriginIsSharedExpiredAndFutureRefuseBeforeDispatchWhileDefaultStaysFresh(int mode)
+    {
+        var backend = new Backend(); var clock = new Clock { Current = TimeSpan.FromSeconds(2) };
+        var options = new WorkflowOptions(TimeSpan.FromSeconds(1), clock: clock);
+        ScalarSeriesPlan Plan(WorkflowOptions candidate) => new(new DmmMeasureVoltageDcRequest(null), Unit.Volt, 1, TimeSpan.Zero, candidate);
+        if (mode == 0)
+        {
+            using var client = Open(backend);
+            Assert.Equal(WorkflowErrorCode.Deadline, Assert.Throws<WorkflowException>(() => client.Sample(Plan(options.WithForwardOrigin(TimeSpan.Zero)))).Code);
+            Assert.Equal(WorkflowErrorCode.InvalidPlan, Assert.Throws<WorkflowException>(() => client.Sample(Plan(options.WithForwardOrigin(TimeSpan.FromSeconds(3))))).Code);
+            Assert.Empty(backend.Calls); Assert.Null(options.ForwardOrigin);
+            Assert.Single(client.Sample(Plan(options)).RequireComplete().Observations);
+        }
+        else
+        {
+            await using var client = await OpenAsync(backend, mode == 2);
+            Assert.Equal(WorkflowErrorCode.Deadline, (await Assert.ThrowsAsync<WorkflowException>(() => client.SampleAsync(Plan(options.WithForwardOrigin(TimeSpan.Zero))))).Code);
+            Assert.Equal(WorkflowErrorCode.InvalidPlan, (await Assert.ThrowsAsync<WorkflowException>(() => client.SampleAsync(Plan(options.WithForwardOrigin(TimeSpan.FromSeconds(3)))))).Code);
+            Assert.Empty(backend.Calls); Assert.Single((await client.SampleAsync(Plan(options))).RequireComplete().Observations);
+        }
+        Assert.Equal([CatalogOperation.DmmMeasureVoltageDc], backend.Calls);
+    }
+    [Fact]
+    public void FreshCleanupIgnoresAnExpiredForwardOrigin()
+    {
+        var backend = new Backend(); var clock = new Clock();
+        var options = new WorkflowOptions(TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(2), clock).WithForwardOrigin(TimeSpan.Zero);
+        using var client = Open(backend);
+        using var owner = client.Reserve([CatalogOperation.DcPowerSupplyOutputEnable, CatalogOperation.DcPowerSupplyOutputStateQuery], options);
+        clock.Current = TimeSpan.FromSeconds(2);
+        var cleanup = new CleanupPlan([new("off", client.Binding.ClientId, new CleanupAction.DisableDcOutput(1), true),
+            new("verify", client.Binding.ClientId, new CleanupAction.VerifyDcOutputOff(1), true, ["off"])]);
+        var outcomes = CleanupRunner.Run(cleanup, [CleanupParticipant.From(owner)], options);
+        Assert.All(outcomes, outcome => Assert.True(outcome.Succeeded));
+        Assert.Equal([CatalogOperation.DcPowerSupplyOutputEnable, CatalogOperation.DcPowerSupplyOutputStateQuery], backend.Calls);
+        owner.Complete();
+    }
+
 }

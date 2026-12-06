@@ -737,24 +737,33 @@ fn execute_job(
     drop(stage);
     // Drop the captured authority before consumer delivery. Scope removal and
     // foreign probe destructors run outside metadata gates, with panic containment.
-    if let Err(failure) = catch_provider_panic(
+    let observation_failure = catch_provider_panic(
         || drop(_cancellation),
         "ambient stop authority cleanup panicked",
-    ) {
-        result = Err(match result {
-            Err(primary) => error(
-                ErrorKind::DriverContractViolation,
-                format!("{primary}; {failure}"),
-            ),
-            Ok(_) => failure,
-        });
-    }
+    )
+    .err();
     drop(provider_scope); // consumer wake must not inherit producer context
     if let Some(receipt) = &job.receipt {
         drop(job.reply.take());
-        receipt.finish(result, dispatched && before_dispatch); // move, no duplicate bulk array
-    } else if !job.reply.take().unwrap().send(result) && dispatched && !before_dispatch {
-        state.common.recovery.store(true, Ordering::Release);
+        receipt.finish_observed(result, dispatched && before_dispatch, observation_failure);
+    // actual result is retained, not a duplicate bulk array
+    } else {
+        // Historical non-receipt APIs cannot carry a secondary diagnostic separately.
+        // Keep any actual provider error kind; suppress a success if host teardown failed.
+        if let Some(failure) = observation_failure {
+            result = Err(match result {
+                Err(mut primary) => {
+                    primary
+                        .message
+                        .push_str(&format!("; host observation: {failure}"));
+                    primary
+                }
+                Ok(_) => failure,
+            });
+        }
+        if !job.reply.take().unwrap().send(result) && dispatched && !before_dispatch {
+            state.common.recovery.store(true, Ordering::Release);
+        }
     }
 }
 impl WorkerDeviceHandle {

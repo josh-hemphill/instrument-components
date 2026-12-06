@@ -67,6 +67,8 @@ internal sealed class EndpointProfiles
     }
     public ScpiProfile Select(DriverOpenContext context)
     {
+        ArgumentNullException.ThrowIfNull(context); ArgumentNullException.ThrowIfNull(context.Candidate); ArgumentNullException.ThrowIfNull(context.Candidate.Endpoint);
+        if(string.IsNullOrWhiteSpace(context.Candidate.Endpoint.Scheme)||context.Candidate.Endpoint.Scheme.Any(c=>!char.IsAscii(c))||string.IsNullOrWhiteSpace(context.Candidate.Endpoint.Address))throw new DriverException(DriverErrorKind.InvalidArgument,"Nonempty ASCII scheme and resource address required.");
         if(!Enum.IsDefined(context.Ownership))throw new DriverException(DriverErrorKind.InvalidArgument,"Unknown connection ownership.");
         var profile=_routes.GetValueOrDefault(Key(context.Candidate.Endpoint),_default);
         if(context.RequiredOperations is {} required && !required.IsSubsetOf(profile.Operations))throw new DriverException(DriverErrorKind.UnsupportedOperation,"Required capability unavailable for this endpoint");

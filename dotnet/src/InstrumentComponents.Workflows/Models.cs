@@ -57,13 +57,20 @@ public sealed record WorkflowOptions
     public TimeSpan Timeout { get; }
     public TimeSpan CleanupTimeout { get; }
     public IWorkflowClock Clock { get; }
+    /// <summary>Optional start coordinate in this same monotonic clock. Forward budgets
+    /// share it; cleanup always starts a fresh independent window.</summary>
+    public TimeSpan? ForwardOrigin { get; }
+    public WorkflowOptions WithForwardOrigin(TimeSpan origin) => new(Timeout, CleanupTimeout, Clock, origin);
     public WorkflowOptions(TimeSpan timeout, TimeSpan? cleanupTimeout = null, IWorkflowClock? clock = null)
+        : this(timeout, cleanupTimeout, clock, null) { }
+    private WorkflowOptions(TimeSpan timeout, TimeSpan? cleanupTimeout, IWorkflowClock? clock, TimeSpan? forwardOrigin)
     {
         Timeout = timeout; CleanupTimeout = cleanupTimeout ?? TimeSpan.FromSeconds(5);
         if (timeout <= TimeSpan.Zero || timeout > TimeSpan.FromDays(1)
             || CleanupTimeout <= TimeSpan.Zero || CleanupTimeout > TimeSpan.FromSeconds(600))
             throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Workflow timeout must be in (0,24h], cleanup timeout in (0,600s].");
-        Clock = clock ?? MonotonicWorkflowClock.Instance;
+        if (forwardOrigin < TimeSpan.Zero) throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Forward origin must be nonnegative.");
+        Clock = clock ?? MonotonicWorkflowClock.Instance; ForwardOrigin = forwardOrigin;
     }
 }
 internal sealed class Budget
@@ -75,8 +82,10 @@ internal sealed class Budget
     internal Budget(WorkflowOptions options, bool cleanup = false)
     {
         _options = options; _limit = cleanup ? options.CleanupTimeout : options.Timeout;
-        _origin = _last = options.Clock.Now;
-        if (_origin < TimeSpan.Zero) throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Clock must return nonnegative monotonic time.");
+        _last = options.Clock.Now;
+        _origin = cleanup ? _last : options.ForwardOrigin ?? _last;
+        if (_last < TimeSpan.Zero || _origin < TimeSpan.Zero || _origin > _last)
+            throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Clock must be nonnegative and forward origin must not be in the future.");
     }
     private sealed class AdmissionClock(Budget budget) : IInvocationClock
     { public TimeSpan Now => budget.Elapsed + budget._origin; }

@@ -19,7 +19,18 @@ public static class MessageOperationInspection
     {
         ArgumentNullException.ThrowIfNull(engine); ArgumentNullException.ThrowIfNull(declared);
         if (declared.MaxBodyBytes < 0) throw new DriverException(DriverErrorKind.InvalidArgument, "Negative declared message bound.");
-        return Require(Policy.Available(engine, declared), required);
+        var domain = Enum.GetValues<Operation>();
+        var operations = engine.Operations.Take(domain.Length + 1).ToArray();
+        if (operations.Length > domain.Length || operations.Any(operation => !Enum.IsDefined(operation)) || operations.Distinct().Count() != operations.Length)
+            throw new DriverException(DriverErrorKind.DriverContractViolation, "Inspection requires bounded, known, unique operations.");
+        // Freeze foreign metadata once; the shared filter must see this exact set.
+        return Require(Policy.Available(new InspectionEngine(engine, operations.ToFrozenSet()), declared), required);
+    }
+    private sealed class InspectionEngine(IMessageEngine source, IReadOnlySet<Operation> operations) : IMessageEngine
+    {
+        public IReadOnlySet<Operation> Operations => operations;
+        public MessageCapabilities Requirements(InstrumentComponents.Drivers.Catalog.CatalogOperation operation) => source.Requirements(operation);
+        public IReadOnlyList<MessageStep> Prepare(InstrumentComponents.Drivers.Catalog.CatalogRequest request) => throw new InvalidOperationException("Passive inspection cannot prepare commands.");
     }
     internal static IReadOnlySet<Operation> Require(IEnumerable<Operation> operations, IReadOnlySet<Operation>? required)
     {

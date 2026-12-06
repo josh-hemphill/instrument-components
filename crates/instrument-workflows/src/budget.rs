@@ -27,7 +27,18 @@ pub(crate) struct Budget {
 }
 impl Budget {
     pub fn new(options: WorkflowOptions, cleanup: bool) -> WorkflowResult<Arc<Self>> {
-        let origin = host_call(|| options.clock().now())?;
+        let sampled = host_call(|| options.clock().now())?;
+        let origin = if cleanup {
+            sampled
+        } else {
+            options.forward_origin().unwrap_or(sampled)
+        };
+        if origin > sampled {
+            return Err(err(
+                WorkflowErrorCode::InvalidPlan,
+                "Forward origin must not be in the future",
+            ));
+        }
         let limit = if cleanup {
             options.cleanup_timeout()
         } else {
@@ -37,7 +48,7 @@ impl Budget {
             options,
             origin,
             limit,
-            last: Mutex::new(origin),
+            last: Mutex::new(sampled),
         }))
     }
     pub fn observe(&self) -> WorkflowResult<Duration> {

@@ -525,7 +525,7 @@ mod asynchronous {
             let mut outcome = worker_outcome(permit, receipt, stop);
             if let Some(failure) = observer_failure {
                 if let Some(primary) = &mut outcome.failure {
-                    primary.observation_failure = Some(failure);
+                    primary.record_observation_failure(failure);
                 } else {
                     outcome.failure = Some(failure.into());
                 }
@@ -851,6 +851,11 @@ mod asynchronous {
             if let Some(failure) = &mut failure {
                 failure.code = WorkflowErrorCode::PrerequisiteRevoked;
             }
+        }
+        if let Some(observation) = terminal.observation_failure {
+            let host = failure.get_or_insert_with(|| WorkflowError::new(WorkflowErrorCode::Incomplete,
+                "Host authority cleanup failed after the actual provider outcome; publication is refused.").with_caller_stop(terminal.caller_cancellation));
+            host.record_observation_failure(observation);
         }
         Outcome {
             value,

@@ -44,6 +44,10 @@ impl LocalCatalogBackend for Backend {
             2 => Err(DriverError::new(ErrorKind::Transport, "provider failure")),
             3 => Ok(CatalogReply::Boolean(true)),
             4 => panic!("provider invocation panicked"),
+            5 => Err(DriverError::new(
+                ErrorKind::InvalidArgument,
+                "actual provider argument failure",
+            )),
             _ => Ok(CatalogReply::Unit),
         }
     }
@@ -487,4 +491,56 @@ fn captured_probe_fault_is_local_but_async_submission_and_passive_observation_ig
     assert_eq!(probes.load(Ordering::Acquire), 1);
     drop(_scope);
     handle.close_sync(false).unwrap();
+}
+
+#[test]
+fn authority_disposal_fault_is_separate_from_actual_provider_success_and_failure() {
+    struct DropPanic;
+    impl Drop for DropPanic {
+        fn drop(&mut self) {
+            panic!("injected host authority destructor");
+        }
+    }
+    for mode in [0, 5] {
+        let (_runtime, handle, trace, started, release) = fixture(true);
+        trace.mode.store(mode, Ordering::Release);
+        let invocation = {
+            let bomb = DropPanic;
+            let _scope = instrument_api::cancellation::Scope::enter(Arc::new(move || {
+                std::hint::black_box(&bomb);
+                false
+            }));
+            handle
+                .start_invoke_blocking_with_deadline(
+                    CatalogRequest::SwitchOpenAll,
+                    CancellationFlag::default(),
+                    None,
+                )
+                .unwrap()
+        };
+        started.recv_timeout(Duration::from_secs(5)).unwrap();
+        release.send(()).unwrap();
+        let terminal = invocation.receipt().terminal_sync().unwrap();
+        assert!(
+            terminal.backend_started
+                && terminal.provider_terminal
+                && !terminal.caller_cancellation
+                && !terminal.recovery_required
+        );
+        assert_eq!(
+            terminal.observation_failure.unwrap().kind,
+            ErrorKind::DriverContractViolation
+        );
+        if mode == 0 {
+            assert!(terminal.value_validated);
+            assert_eq!(terminal.result.unwrap(), CatalogReply::Unit);
+        } else {
+            assert!(!terminal.value_validated);
+            let primary = terminal.result.unwrap_err();
+            assert_eq!(primary.kind, ErrorKind::InvalidArgument);
+            assert_eq!(primary.message, "actual provider argument failure");
+        }
+        handle.close_sync(false).unwrap();
+        assert_eq!(trace.closes.load(Ordering::Acquire), 1);
+    }
 }

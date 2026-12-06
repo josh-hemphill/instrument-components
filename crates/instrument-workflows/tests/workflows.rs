@@ -2149,3 +2149,146 @@ fn zero_span_rejected_metadata_retains_fence_after_consumed_trace() {
     assert_eq!(calls(&t).len(), before);
     c.close(false).unwrap();
 }
+
+#[test]
+fn shared_forward_origin_expires_before_sync_admission_and_future_is_invalid() {
+    let trace = Arc::new(Trace::default());
+    let client = open(&trace);
+    let clock = Arc::new(TestClock::default());
+    clock.nanos.store(2_000_000_000, Ordering::Release);
+    let options =
+        WorkflowOptions::with_clock(Duration::from_secs(1), Duration::from_secs(2), clock).unwrap();
+    let plan = |options| {
+        ScalarSeriesPlan::new(
+            CatalogRequest::DmmMeasureVoltageDc { range: None },
+            Unit::Volt,
+            1,
+            Duration::ZERO,
+            options,
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        client
+            .sample_series(
+                &plan(options.clone().with_forward_origin(Duration::ZERO)),
+                stop()
+            )
+            .err()
+            .expect("forward admission must refuse")
+            .code,
+        WorkflowErrorCode::Deadline
+    );
+    assert_eq!(
+        client
+            .sample_series(
+                &plan(options.clone().with_forward_origin(Duration::from_secs(3))),
+                stop()
+            )
+            .err()
+            .expect("forward admission must refuse")
+            .code,
+        WorkflowErrorCode::InvalidPlan
+    );
+    assert!(trace.calls.lock().unwrap().is_empty());
+    assert_eq!(
+        client
+            .sample_series(&plan(options), stop())
+            .unwrap()
+            .require_complete()
+            .unwrap()
+            .observations
+            .len(),
+        1
+    );
+    client.close(false).unwrap();
+}
+#[cfg(feature = "async")]
+#[test]
+fn shared_forward_origin_expires_before_native_and_worker_admission() {
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        for worker in [false, true] {
+            let trace = Arc::new(Trace::default());
+            let registry = registry(&trace);
+            let candidate = candidate();
+            let selection = Selection::default();
+            let client = if worker {
+                AsyncDeviceClient::open_worker(
+                    &registry,
+                    &candidate,
+                    &selection,
+                    [],
+                    ConnectionOwnership::Owned,
+                )
+                .await
+                .unwrap()
+            } else {
+                AsyncDeviceClient::open_native(
+                    &registry,
+                    &candidate,
+                    &selection,
+                    [],
+                    ConnectionOwnership::Owned,
+                )
+                .await
+                .unwrap()
+            };
+            let clock = Arc::new(TestClock::default());
+            clock.nanos.store(2_000_000_000, Ordering::Release);
+            let options =
+                WorkflowOptions::with_clock(Duration::from_secs(1), Duration::from_secs(2), clock)
+                    .unwrap();
+            let plan = |options| {
+                ScalarSeriesPlan::new(
+                    CatalogRequest::DmmMeasureVoltageDc { range: None },
+                    Unit::Volt,
+                    1,
+                    Duration::ZERO,
+                    options,
+                )
+                .unwrap()
+            };
+            assert_eq!(
+                client
+                    .sample_series(
+                        &plan(options.clone().with_forward_origin(Duration::ZERO)),
+                        stop()
+                    )
+                    .await
+                    .err()
+                    .expect("forward admission must refuse")
+                    .code,
+                WorkflowErrorCode::Deadline
+            );
+            assert_eq!(
+                client
+                    .sample_series(
+                        &plan(options.clone().with_forward_origin(Duration::from_secs(3))),
+                        stop()
+                    )
+                    .await
+                    .err()
+                    .expect("forward admission must refuse")
+                    .code,
+                WorkflowErrorCode::InvalidPlan
+            );
+            assert!(trace.calls.lock().unwrap().is_empty());
+            assert_eq!(
+                client
+                    .sample_series(&plan(options), stop())
+                    .await
+                    .unwrap()
+                    .require_complete()
+                    .unwrap()
+                    .observations
+                    .len(),
+                1
+            );
+            client.close(false).await.unwrap();
+        }
+    });
+}

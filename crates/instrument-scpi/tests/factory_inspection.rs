@@ -87,6 +87,33 @@ fn generic_inspection_is_selected_profile_membership_with_global_declared_bound(
         .inspect_operations(&context, Default::default())
         .unwrap();
     assert_eq!(inspected, factory.descriptor().operations);
+    for (scheme, address) in [
+        ("", "address"),
+        (" ", "address"),
+        ("scpi", " "),
+        ("µ", "address"),
+    ] {
+        let invalid = Candidate {
+            endpoint: Endpoint {
+                scheme: scheme.into(),
+                address: address.into(),
+            },
+            identity: Identity::default(),
+        };
+        let invalid_context = OpenContext {
+            candidate: &invalid,
+            ownership: ConnectionOwnership::Owned,
+            required: &required,
+        };
+        assert_eq!(
+            factory
+                .inspect_operations(&invalid_context, Default::default())
+                .unwrap_err()
+                .kind,
+            ErrorKind::InvalidArgument
+        );
+    }
+
     assert_eq!(
         factory
             .inspect_operations(
