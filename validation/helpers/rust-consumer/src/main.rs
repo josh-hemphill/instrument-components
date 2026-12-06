@@ -87,6 +87,9 @@ fn stop() -> CancellationFlag {
     CancellationFlag::default()
 }
 fn main() {
+    assert_eq!(Unit::Ohm.symbol(), "Ohm");
+    assert_eq!(Unit::Percent.symbol(), "%");
+    assert_eq!(Unit::ConfiguredDmm.symbol(), "Unknown");
     let summary = summarize(
         [quantity(1.0), quantity(3.0)],
         Unit::Volt,

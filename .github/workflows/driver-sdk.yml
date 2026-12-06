@@ -61,6 +61,7 @@ jobs:
           python tools/generate-helper-roles.py --check
           python tools/generate-helper-numeric-oracle.py --check
           python tools/generate-publication-policy.py --check
+          python tools/generate-unit-symbols.py --check
           python -m pip install ./tools/driver-tools
           instrument-driver contracts --input spec/driver-operations.json --rust-output crates/instrument-api/src --dotnet-output dotnet/src/InstrumentComponents.Abstractions --check
           instrument-driver generate --input validation/scpi/profiles.json --output-dir validation/scpi/generated --contract-major 1 --check
@@ -185,6 +186,8 @@ jobs:
           repository: ${{ inputs.source_repository }}
           ref: ${{ inputs.source_ref }}
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
@@ -227,5 +230,6 @@ jobs:
           path: |
             ${{ runner.temp }}/canonical-proof/*.json
             ${{ runner.temp }}/canonical-proof/*.log
+            ${{ runner.temp }}/canonical-proof/*.lock
             ${{ runner.temp }}/canonical-proof/native/*
           if-no-files-found: error

@@ -16,6 +16,42 @@ ROOT_PACKAGES = ('InstrumentComponents', 'InstrumentComponents.Visa', 'Instrumen
 TAP_MEMBERS = ('InstrumentComponents.dll', 'InstrumentComponents.OpenTap.dll', 'InstrumentComponents.Abstractions.dll', 'InstrumentComponents.Runtime.dll', 'InstrumentComponents.Workflows.dll')
 
 
+def validate_nuget(path, name, version, expected_dependencies):
+    with zipfile.ZipFile(path) as archive:
+        names = archive.namelist()
+        if len(names) != len(set(names)) or sum(entry.file_size for entry in archive.infolist()) > 64_000_000:
+            raise ValueError('Invalid bounded NuGet archive: ' + name)
+        manifests = [item for item in names if item.endswith('.nuspec')]
+        if len(manifests) != 1:
+            raise ValueError('Missing unique NuGet manifest: ' + name)
+        manifest = ET.fromstring(archive.read(manifests[0]))
+        metadata = manifest.findall('{*}metadata')
+        if manifest.tag.split('}')[-1] != 'package' or len(metadata) != 1:
+            raise ValueError('Invalid NuGet metadata envelope: ' + name)
+        metadata = metadata[0]
+        ids = metadata.findall('{*}id'); versions = metadata.findall('{*}version')
+        if len(ids) != 1 or ids[0].text != name or len(versions) != 1 or versions[0].text != version:
+            raise ValueError('NuGet identity differs from release metadata: ' + name)
+        containers = metadata.findall('{*}dependencies')
+        if len(containers) != 1 or len(containers[0]) != 1:
+            raise ValueError('Expected one net8.0 dependency group: ' + name)
+        group = containers[0][0]
+        if group.tag.split('}')[-1] != 'group' or group.attrib != {'targetFramework': 'net8.0'}:
+            raise ValueError('Expected one net8.0 dependency group: ' + name)
+        dependencies = {}
+        for dependency in group:
+            identity = dependency.attrib.get('id')
+            excluded = {value.strip() for value in dependency.attrib.get('exclude', '').split(',') if value.strip()}
+            if dependency.tag.split('}')[-1] != 'dependency' or identity in dependencies or not set(dependency.attrib) <= {'id', 'version', 'exclude'} or not excluded <= {'Build', 'Analyzers'}:
+                raise ValueError('Duplicate or invalid dependency asset policy: ' + name)
+            dependencies[identity] = dependency.attrib.get('version')
+        if dependencies != expected_dependencies:
+            raise ValueError('Unexpected root NuGet dependency graph: ' + name + ' ' + str(dependencies))
+        dlls = [item for item in names if item.lower().endswith('.dll')]
+        if dlls != ['lib/net8.0/' + name + '.dll']:
+            raise ValueError('Unexpected NuGet implementation closure: ' + name)
+
+
 def inspect(tap, packages, sdk_cache):
     sdk = json.loads((ROOT / 'spec/driver-sdk-release.json').read_text())
     helpers = json.loads((ROOT / 'spec/helpers-release.json').read_text())
@@ -27,35 +63,19 @@ def inspect(tap, packages, sdk_cache):
         'InstrumentComponents.Visa': {'InstrumentComponents': pin('InstrumentComponents'), 'InstrumentComponents.Scpi': pin('InstrumentComponents.Scpi'), 'IviFoundation.Visa': '8.0.2'},
         'InstrumentComponents.OpenTap': {'InstrumentComponents': pin('InstrumentComponents'), 'InstrumentComponents.Workflows': pin('InstrumentComponents.Workflows'), 'OpenTAP': '9.32.2'},
         'InstrumentComponents.OpenTap.Visa': {'InstrumentComponents.Scpi': pin('InstrumentComponents.Scpi'), 'InstrumentComponents.OpenTap': pin('InstrumentComponents.OpenTap'), 'InstrumentComponents.Visa': pin('InstrumentComponents.Visa')},
+        'InstrumentComponents.Abstractions': {},
+        'InstrumentComponents.Runtime': {'InstrumentComponents.Abstractions': pin('InstrumentComponents.Abstractions')},
+        'InstrumentComponents.Workflows': {'InstrumentComponents.Runtime': pin('InstrumentComponents.Runtime')},
     }
     archives = {}
     for name in ROOT_PACKAGES:
         path = packages / (name + '.' + versions[name] + '.nupkg')
-        with zipfile.ZipFile(path) as archive:
-            names = archive.namelist()
-            if len(names) != len(set(names)) or sum(entry.file_size for entry in archive.infolist()) > 64_000_000:
-                raise ValueError('Invalid bounded NuGet archive: ' + name)
-            manifests = [item for item in names if item.endswith('.nuspec')]
-            if len(manifests) != 1:
-                raise ValueError('Missing unique NuGet manifest: ' + name)
-            manifest = ET.fromstring(archive.read(manifests[0]))
-            if manifest.findtext('.//{*}id') != name or manifest.findtext('.//{*}version') != versions[name]:
-                raise ValueError('NuGet identity differs from release metadata: ' + name)
-            dependencies = {dependency.attrib['id']: dependency.attrib['version'] for dependency in manifest.findall('.//{*}dependency')}
-            if dependencies != expected_dependencies[name]:
-                raise ValueError('Unexpected root NuGet dependency graph: ' + name + ' ' + str(dependencies))
-            for dependency in manifest.findall('.//{*}dependency'):
-                dependency_name = dependency.attrib['id']
-                if dependency_name.startswith('InstrumentComponents'):
-                    if dependency_name not in versions or dependency.attrib['version'] != '[' + versions[dependency_name] + ']':
-                        raise ValueError('Incorrect SDK/helper dependency version: ' + name + ' -> ' + str(dependency.attrib))
-            dlls = [item for item in names if item.lower().endswith('.dll')]
-            if dlls != ['lib/net8.0/' + name + '.dll']:
-                raise ValueError('Unexpected NuGet implementation closure: ' + name)
+        validate_nuget(path, name, versions[name], expected_dependencies[name])
         archives[name] = path
     for name in ('InstrumentComponents.Abstractions', 'InstrumentComponents.Runtime', 'InstrumentComponents.Workflows'):
         version = versions[name]
         archives[name] = sdk_cache / name.lower() / version / (name.lower() + '.' + version + '.nupkg')
+        validate_nuget(archives[name], name, version, expected_dependencies[name])
     with zipfile.ZipFile(tap) as archive:
         names = archive.namelist()
         manifest_path = 'Packages/InstrumentComponents.OpenTap/package.xml'

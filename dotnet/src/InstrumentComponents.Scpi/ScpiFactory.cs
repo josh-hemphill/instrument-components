@@ -104,9 +104,19 @@ public sealed class ScpiFactory : IDriverFactory, IScpiFactoryInspection
         return MessageOperationInspection.Require(profile.Operations, context.RequiredOperations);
     }
     public IDeviceBackend Open(DriverOpenContext context){var profile=_profiles.Select(context);return new ScpiDevice(profile,_connector.Open(context),context.Ownership);}
+    public NumericChannelInventory? InspectNumericChannels(DriverOpenContext context, MessageCapabilities declared)
+    {
+        _ = InspectOperations(context, declared);
+        return _profiles.Select(context).ChannelIds is { } channels ? new(channels) : null;
+    }
 }
 public sealed class AsyncScpiFactory : IDriverFactory, IScpiFactoryInspection
 {
+    public NumericChannelInventory? InspectNumericChannels(DriverOpenContext context, MessageCapabilities declared)
+    {
+        _ = InspectOperations(context, declared);
+        return _profiles.Select(context).ChannelIds is { } channels ? new(channels) : null;
+    }
     private readonly EndpointProfiles _profiles;private readonly IAsyncScpiConnector _connector;
     public DriverDescriptor Descriptor{get;}
     public IReadOnlySet<ExecutionMode> ExecutionModes=>new HashSet<ExecutionMode>{ExecutionMode.NativeAsync}.ToFrozenSet();

@@ -544,3 +544,50 @@ fn authority_disposal_fault_is_separate_from_actual_provider_success_and_failure
         assert_eq!(trace.closes.load(Ordering::Acquire), 1);
     }
 }
+
+#[test]
+fn queued_stop_retains_actual_disposition_when_host_authority_disposal_panics() {
+    struct DropPanic;
+    impl Drop for DropPanic {
+        fn drop(&mut self) {
+            panic!("queued host authority destructor");
+        }
+    }
+    let (_runtime, handle, trace, started, release) = fixture(true);
+    let first = handle
+        .start_invoke(CatalogRequest::SwitchOpenAll, CancellationFlag::default())
+        .unwrap();
+    started.recv_timeout(Duration::from_secs(5)).unwrap();
+    let stop = CancellationFlag::default();
+    let second = {
+        let bomb = DropPanic;
+        let _scope = instrument_api::cancellation::Scope::enter(Arc::new(move || {
+            std::hint::black_box(&bomb);
+            false
+        }));
+        handle
+            .start_invoke_blocking_with_deadline(CatalogRequest::SwitchOpenAll, stop.clone(), None)
+            .unwrap()
+    };
+    let passive = second.receipt();
+    stop.cancel();
+    release.send(()).unwrap();
+    assert!(first.receipt().terminal_sync().unwrap().result.is_ok());
+    let terminal = passive.terminal_sync().unwrap();
+    assert_eq!(trace.calls.load(Ordering::Acquire), 1);
+    assert!(
+        !terminal.backend_started && terminal.provider_terminal && terminal.caller_cancellation
+    );
+    assert!(!terminal.recovery_required && terminal.actual_request.is_none());
+    handle.close_sync(false).unwrap();
+    assert_eq!(trace.closes.load(Ordering::Acquire), 1);
+    let result_kind = terminal.result.unwrap_err().kind;
+    let observation_kind = terminal.observation_failure.map(|error| error.kind);
+    assert_eq!(
+        (result_kind, observation_kind),
+        (
+            ErrorKind::CancelledBeforeDispatch,
+            Some(ErrorKind::DriverContractViolation)
+        )
+    );
+}

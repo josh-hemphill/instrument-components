@@ -15,6 +15,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import venv
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/driver-tools/src'))
@@ -65,17 +66,24 @@ def main():
     shutil.copy2(matches[0], Path(feed['nugetFeed']) / name)
     expected_packages = feed['packages'] | {row['package']: row['sha256']}
 
+    # Each platform job has a fresh Python environment. Install the checked
+    # producer wheel and its declared runtime dependencies before generation.
+    tool_home = output / 'tool-venv'
+    venv.EnvBuilder(with_pip=True).create(tool_home)
+    tool_python = tool_home / ('Scripts/python.exe' if os.name == 'nt' else 'bin/python')
+    run('tool-install', [tool_python, '-m', 'pip', 'install', '--report', output / 'tool-install-report.json', feed['wheel']], output, {'PYTHONPATH': ''})
+
     # Generate only fixture C# from this exact checked source. No producer code
     # is compiled into the consumer through a project or file reference.
     generated = output / 'generated'; choices = output / 'choice-generated'
-    tool_environment = {'PYTHONPATH': str(ROOT / 'tools/driver-tools/src')}
+    tool_environment = {'PYTHONPATH': ''}
     for label, command in [
         ('profiles', ['generate', '--input', ROOT / 'validation/scpi/profiles.json', '--output-dir', generated, '--contract-major', '1']),
         ('cases', ['generate-tests', '--input', ROOT / 'spec/driver-scpi-cases.json', '--output-dir', generated]),
         ('choice-profiles', ['generate', '--input', ROOT / 'validation/scpi/choice-profiles.json', '--output-dir', choices, '--contract-major', '1', '--module', 'choice_profiles', '--namespace', 'GeneratedChoice']),
         ('choice-cases', ['generate-tests', '--input', ROOT / 'spec/driver-choice-cases.json', '--output-dir', choices, '--module', 'choice_cases', '--namespace', 'GeneratedChoice']),
     ]:
-        run('generate-' + label, [sys.executable, '-m', 'instrument_driver_tools.cli', *command], ROOT, tool_environment)
+        run('generate-' + label, [tool_python, '-m', 'instrument_driver_tools.cli', *command], output, tool_environment)
     consumer = output / 'dotnet-consumer'
     shutil.copytree(ROOT / 'validation/driver-sdk/dotnet-consumer', consumer, ignore=shutil.ignore_patterns('bin', 'obj'))
     shutil.copy2(ROOT / 'validation/scpi/EndpointProof.cs', consumer / 'EndpointProof.cs')
@@ -88,7 +96,8 @@ def main():
     windows = platform.system() == 'Windows'; rid = 'win-x64' if windows else 'linux-x64'
     environment.update({'NUGET_PACKAGES': feed['NUGET_PACKAGES'], 'CARGO_HOME': feed['CARGO_HOME'], 'CARGO_TARGET_DIR': str(output / 'cargo-target'), 'CARGO_INCREMENTAL': '0'})
     run('native-publish', ['dotnet', 'publish', project, '-c', 'Release', '-r', rid, '--configfile', consumer / 'NuGet.Config', '-o', output / 'native'], consumer)
-    assets = json.loads((consumer / 'obj/project.assets.json').read_text())
+    shutil.copy2(consumer / 'obj/project.assets.json', output / 'dotnet-project.assets.json')
+    assets = json.loads((output / 'dotnet-project.assets.json').read_text())
     if any(value['type'] != 'package' for value in assets['libraries'].values()): raise ValueError('Source project leaked into canonical consumer.')
     consumed = {}
     for key in assets['libraries']:
@@ -123,6 +132,7 @@ def main():
         retained = output / 'native' / ('RustHelpers-' + label + ('.exe' if windows else ''))
         shutil.copy2(executable, retained)
         rust_binaries[label] = {'file': str(retained.relative_to(output)), 'sha256': sha(retained)}
+    shutil.copy2(rust / 'Cargo.lock', output / 'RustHelpers.Cargo.lock')
     inputs = {str(path.relative_to(output)): sha(path) for folder in [consumer, rust] for path in folder.rglob('*')
               if path.is_file() and not {'bin', 'obj', 'target'} & set(path.relative_to(folder).parts)}
     proof = {'sourceCommit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip(),

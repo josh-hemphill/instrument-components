@@ -267,13 +267,8 @@ fn selected_profile(
 }
 /// Optional passive operation inspection. Results concern fresh configuration and
 /// host declarations only; no connector, mode, physical or future-state proof.
-pub trait ScpiFactoryInspection {
-    fn inspect_operations(
-        &self,
-        context: &OpenContext<'_>,
-        declared: MessageCapabilities,
-    ) -> Result<BTreeSet<Operation>>;
-}
+mod inspection;
+pub use inspection::{NumericChannelInventory, ScpiFactoryInspection};
 fn inspect_profile(
     profile: &Profile,
     declared: MessageCapabilities,
@@ -295,6 +290,17 @@ fn inspect_profile(
     Ok(selected)
 }
 impl ScpiFactoryInspection for ScpiFactory {
+    fn inspect_numeric_channels(
+        &self,
+        context: &OpenContext<'_>,
+        declared: MessageCapabilities,
+    ) -> Result<Option<NumericChannelInventory>> {
+        self.inspect_operations(context, declared)?;
+        selected_profile(&self.profile, &self.routes, context)?
+            .channel_ids()
+            .map(|channels| NumericChannelInventory::new(channels.iter().copied()))
+            .transpose()
+    }
     fn inspect_operations(
         &self,
         context: &OpenContext<'_>,

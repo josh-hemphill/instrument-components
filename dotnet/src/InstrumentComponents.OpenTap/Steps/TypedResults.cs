@@ -183,13 +183,8 @@ public static class TypedResults
         metadata.Add(new ResultParameter("MeasuredElectricalAccuracyClaim", false));
         Publish(results, AmplitudeTable, [new("ObservedValue", new[] { value.Value }), new("AmplitudeUnit", new[] { value.Unit.ToString() })], metadata);
     }
-    public static string UnitSymbol(InstrumentComponents.Drivers.Catalog.Unit unit) => unit switch
-    {
-        InstrumentComponents.Drivers.Catalog.Unit.Percent => "%",
-        InstrumentComponents.Drivers.Catalog.Unit.PowerLineCycle => "NPLC",
-        InstrumentComponents.Drivers.Catalog.Unit.Division => "div",
-        _ => PhaseIResults.UnitSymbol(unit),
-    };
+    public static string UnitSymbol(InstrumentComponents.Drivers.Catalog.Unit unit)
+        => InstrumentComponents.Drivers.Catalog.UnitSymbols.Symbol(unit);
     private static IConvertible Value(double? value) => value is {} number ? number : "Unreported";
     private static DriverException Invalid() => new(DriverErrorKind.DriverContractViolation, "Invalid typed OpenTAP result.");
 }

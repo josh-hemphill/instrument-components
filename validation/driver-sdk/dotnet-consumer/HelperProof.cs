@@ -14,6 +14,8 @@ internal static class HelperProof
     private static readonly DeviceCandidate Candidate = new(new("opaque", "helpers-native-proof"), new("Example", "Helpers"));
     public static async Task Run()
     {
+        Check(Unit.Ohm.Symbol() == "Ohm" && Unit.Percent.Symbol() == "%" && Unit.PowerLineCycle.Symbol() == "NPLC" && Unit.Division.Symbol() == "div");
+        Check(Unit.ConfiguredDmm.Symbol() == "Unknown" && Unit.Temperature.Symbol() == "Unknown");
         var statistics = Calculations.Summarize([new(1, Unit.Volt), new(3, Unit.Volt)], Unit.Volt);
         Check(statistics.Mean == 2 && statistics.PopulationStandardDeviation == 1 && Math.Abs(statistics.Rms - Math.Sqrt(5)) < 1e-14);
         Check(Calculations.CounterDelta(250, 3, 8, KnownWrapCount.One) == 9);

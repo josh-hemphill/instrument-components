@@ -23,7 +23,7 @@
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <!-- The TAP archive reuses the actual qualified SDK/helper package DLLs. -->
-    <CopyLocalLockFileAssemblies Condition="'$(UsePackagedDriverSdk)' == 'true'">true</CopyLocalLockFileAssemblies>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>

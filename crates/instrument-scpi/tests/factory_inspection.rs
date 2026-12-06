@@ -128,3 +128,124 @@ fn generic_inspection_is_selected_profile_membership_with_global_declared_bound(
         ErrorKind::UnsupportedOperation
     );
 }
+
+#[test]
+fn numeric_inventory_is_owned_bounded_and_independent_of_message_size() {
+    let source = vec![1, 1_000_001, u32::MAX];
+    let inventory = NumericChannelInventory::new(source.clone()).unwrap();
+    assert_eq!(inventory.channels(), &source.into_iter().collect());
+    assert!(NumericChannelInventory::new([])
+        .unwrap()
+        .channels()
+        .is_empty());
+    for invalid in [vec![0], vec![1, 1], (1..=4097).collect()] {
+        assert_eq!(
+            NumericChannelInventory::new(invalid).unwrap_err().kind,
+            ErrorKind::InvalidArgument
+        );
+    }
+    assert_eq!(
+        NumericChannelInventory::new(1..=4096)
+            .unwrap()
+            .channels()
+            .len(),
+        4096
+    );
+}
+
+#[test]
+fn selected_generic_inventory_distinguishes_unknown_and_known_empty_without_open() {
+    let candidate = Candidate {
+        endpoint: Endpoint {
+            scheme: "scpi".into(),
+            address: "metadata-only".into(),
+        },
+        identity: Identity::default(),
+    };
+    let required = BTreeSet::new();
+    let context = OpenContext {
+        candidate: &candidate,
+        ownership: ConnectionOwnership::Owned,
+        required: &required,
+    };
+    for keys in [None, Some(vec![]), Some(vec![1, 1_000_001, u32::MAX])] {
+        let profile = Profile::new(
+            "synthetic.inventory",
+            keys.clone(),
+            None,
+            vec![Plan::new(
+                CatalogOperation::Reset,
+                vec![Step::write("*RST")],
+            )],
+        )
+        .unwrap();
+        let factory = ScpiFactory::new(profile, "scpi", Arc::new(NeverOpen));
+        let actual = factory
+            .inspect_numeric_channels(&context, Default::default())
+            .unwrap();
+        assert_eq!(
+            actual.map(|inventory| inventory.channels().iter().copied().collect::<Vec<_>>()),
+            keys
+        );
+    }
+}
+
+#[cfg(feature = "async")]
+#[test]
+fn native_async_selected_inventory_is_passive_and_preserves_unknown_empty_and_large_keys() {
+    struct NeverAsyncOpen;
+    impl AsyncConnector for NeverAsyncOpen {
+        fn open<'a>(&'a self, _: &'a OpenContext<'_>) -> DriverFuture<'a, Box<dyn AsyncMessageIo>> {
+            panic!("passive async inspection opened a connector")
+        }
+    }
+    let candidate = Candidate {
+        endpoint: Endpoint {
+            scheme: "scpi".into(),
+            address: "metadata-only".into(),
+        },
+        identity: Identity::default(),
+    };
+    let required = BTreeSet::new();
+    let context = OpenContext {
+        candidate: &candidate,
+        ownership: ConnectionOwnership::Owned,
+        required: &required,
+    };
+    for keys in [None, Some(vec![]), Some(vec![1, 1_000_001, u32::MAX])] {
+        let factory = AsyncScpiFactory::new(
+            Profile::new(
+                "synthetic.inventory",
+                keys.clone(),
+                None,
+                vec![Plan::new(
+                    CatalogOperation::Reset,
+                    vec![Step::write("*RST")],
+                )],
+            )
+            .unwrap(),
+            "scpi",
+            Arc::new(NeverAsyncOpen),
+        );
+        let actual = factory
+            .inspect_numeric_channels(&context, Default::default())
+            .unwrap();
+        assert_eq!(
+            actual.map(|inventory| inventory.channels().iter().copied().collect::<Vec<_>>()),
+            keys
+        );
+        assert_eq!(
+            factory
+                .inspect_numeric_channels(
+                    &context,
+                    MessageCapabilities {
+                        max_body_bytes: 1_000_001,
+                        ..Default::default()
+                    }
+                )
+                .unwrap_err()
+                .kind,
+            ErrorKind::UnsupportedOperation
+        );
+    }
+}

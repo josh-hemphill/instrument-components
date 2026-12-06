@@ -35,22 +35,36 @@ class CohortTests(unittest.TestCase):
             version = self.helper if name.endswith('Workflows') else self.sdk
             path = self.cache / name.lower() / version / (name.lower() + '.' + version + '.nupkg')
             path.parent.mkdir(parents=True)
+            dependencies = {} if name.endswith('Abstractions') else {
+                'InstrumentComponents.Abstractions' if name.endswith('Runtime') else 'InstrumentComponents.Runtime': pin}
             with zipfile.ZipFile(path, 'w') as output:
+                output.writestr(name + '.nuspec', self.manifest(name, version, dependencies))
                 output.writestr('lib/net8.0/' + name + '.dll', self.payloads[name + '.dll'])
         manifest = ET.Element('Package', Name='InstrumentComponents.OpenTap', Version=self.sdk)
         with zipfile.ZipFile(self.tap, 'w') as output:
             output.writestr('Packages/InstrumentComponents.OpenTap/package.xml', ET.tostring(manifest))
             for name, data in self.payloads.items(): output.writestr(name, data)
 
-    def write_package(self, name, dependencies, payload=None):
+    def manifest(self, name, version, dependencies):
         root = ET.Element('package'); metadata = ET.SubElement(root, 'metadata')
         ET.SubElement(metadata, 'id').text = name
-        ET.SubElement(metadata, 'version').text = self.sdk
+        ET.SubElement(metadata, 'version').text = version
         group = ET.SubElement(ET.SubElement(metadata, 'dependencies'), 'group', targetFramework='net8.0')
         for dependency, version in dependencies.items(): ET.SubElement(group, 'dependency', id=dependency, version=version)
+        return ET.tostring(root)
+
+    def write_package(self, name, dependencies, payload=None):
         with zipfile.ZipFile(self.packages / (name + '.' + self.sdk + '.nupkg'), 'w') as output:
-            output.writestr(name + '.nuspec', ET.tostring(root))
+            output.writestr(name + '.nuspec', self.manifest(name, self.sdk, dependencies))
             output.writestr('lib/net8.0/' + name + '.dll', payload or self.payloads.get(name + '.dll', name.encode()))
+
+    def mutate(self, path, mutation):
+        with zipfile.ZipFile(path) as archive:
+            entries = {entry.filename: archive.read(entry) for entry in archive.infolist()}
+        key = next(name for name in entries if name.endswith('.nuspec'))
+        root = ET.fromstring(entries[key]); mutation(root); entries[key] = ET.tostring(root)
+        with zipfile.ZipFile(path, 'w') as archive:
+            for name, data in entries.items(): archive.writestr(name, data)
 
     def inspect(self): return MODULE['inspect'](self.tap, self.packages, self.cache)
 
@@ -81,6 +95,26 @@ class CohortTests(unittest.TestCase):
     def test_extra_tap_payload_cannot_enter_a_matching_cohort(self):
         with zipfile.ZipFile(self.tap, 'a') as output: output.writestr('Vendor.dll', b'external implementation')
         with self.assertRaisesRegex(ValueError, 'implementation closure'): self.inspect()
+
+    def test_other_framework_dependency_group_is_not_a_net8_dependency(self):
+        path = self.packages / ('InstrumentComponents.OpenTap.' + self.sdk + '.nupkg')
+        self.mutate(path, lambda root: root.find('.//group').set('targetFramework', 'net9.0'))
+        with self.assertRaisesRegex(ValueError, 'net8.0 dependency group'): self.inspect()
+
+    def test_duplicate_dependency_is_not_flattened_into_an_accepted_graph(self):
+        path = self.packages / ('InstrumentComponents.OpenTap.' + self.sdk + '.nupkg')
+        self.mutate(path, lambda root: ET.SubElement(root.find('.//group'), 'dependency', id='InstrumentComponents.Workflows', version='[' + self.helper + ']'))
+        with self.assertRaisesRegex(ValueError, 'Duplicate'): self.inspect()
+
+    def test_sdk_cached_member_has_the_correct_framework_and_identity(self):
+        path = self.cache / 'instrumentcomponents.workflows' / self.helper / ('instrumentcomponents.workflows.' + self.helper + '.nupkg')
+        self.mutate(path, lambda root: root.find('.//group').set('targetFramework', 'net9.0'))
+        with self.assertRaisesRegex(ValueError, 'net8.0 dependency group'): self.inspect()
+
+    def test_dependency_cannot_exclude_required_runtime_assets(self):
+        path = self.packages / ('InstrumentComponents.OpenTap.' + self.sdk + '.nupkg')
+        self.mutate(path, lambda root: root.find('.//dependency').set('exclude', 'Runtime'))
+        with self.assertRaisesRegex(ValueError, 'asset policy'): self.inspect()
 
 
 if __name__ == '__main__': unittest.main()

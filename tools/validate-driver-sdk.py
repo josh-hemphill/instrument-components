@@ -122,7 +122,7 @@ def main():
         run('installed-choice-'+label,command,extra=tool_env);run('installed-choice-'+label+'-check',command+['--check'],extra=tool_env)
 
     registry = work/'cargo-registry'; registry.mkdir()
-    run('vendor-ordinary-dependencies', ['cargo', 'vendor', '--locked', '--sync', ROOT/'validation/driver-sdk/driver-dependencies/Cargo.toml', '--versioned-dirs', registry], ROOT)
+    run('vendor-ordinary-dependencies', ['cargo', 'vendor', '--locked', '--sync', ROOT/'validation/driver-sdk/driver-dependencies/Cargo.toml', '--sync', ROOT/'validation/driver-sdk/rust-provider/Cargo.toml', '--versioned-dirs', registry], ROOT)
     # Development bootstrap source feed, separate from all production SDK packages.
     with tarfile.open(work/'cargo-dependencies.tar.gz','w:gz') as archive:
         for dependency in sorted(registry.iterdir()):archive.add(dependency,arcname=dependency.name)

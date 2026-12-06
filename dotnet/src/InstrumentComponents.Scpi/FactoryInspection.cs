@@ -10,6 +10,28 @@ namespace InstrumentComponents.Scpi;
 public interface IScpiFactoryInspection
 {
     IReadOnlySet<Operation> InspectOperations(DriverOpenContext context, MessageCapabilities declared);
+    /// <summary>Null is Unknown; empty is known empty. This describes configured numeric keys,
+    /// not prefixed relay identifiers, output topology, or physical installation.</summary>
+    NumericChannelInventory? InspectNumericChannels(DriverOpenContext context, MessageCapabilities declared)
+    {
+        _ = InspectOperations(context, declared);
+        return null;
+    }
+}
+
+/// <summary>Owned bounded configured numeric keys, independent of transport byte bounds.</summary>
+public sealed class NumericChannelInventory
+{
+    public const int MaximumCount = 4096;
+    public IReadOnlySet<uint> Channels { get; }
+    public NumericChannelInventory(IEnumerable<uint> channels)
+    {
+        ArgumentNullException.ThrowIfNull(channels);
+        var values = channels.Take(MaximumCount + 1).ToArray();
+        if (values.Length > MaximumCount || values.Any(value => value == 0) || values.Distinct().Count() != values.Length)
+            throw new DriverException(DriverErrorKind.InvalidArgument, "Numeric inventory requires at most 4096 unique positive UInt32 keys.");
+        Channels = values.ToFrozenSet();
+    }
 }
 
 /// <summary>Shares the actual procedural backend's initial-state availability policy.</summary>

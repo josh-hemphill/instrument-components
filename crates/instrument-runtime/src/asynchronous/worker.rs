@@ -137,14 +137,13 @@ impl Drop for Job {
                     self.owner.common.recovery.store(true, Ordering::Release);
                 }
                 drop(stage);
-                receipt.finish(
-                    Err(ambient_failure.unwrap_or_else(|| {
-                        error(
-                            ErrorKind::DriverContractViolation,
-                            "worker terminated before terminal result",
-                        )
-                    })),
+                receipt.finish_observed(
+                    Err(error(
+                        ErrorKind::DriverContractViolation,
+                        "worker terminated before terminal result",
+                    )),
                     false,
+                    ambient_failure,
                 );
             }
         }
@@ -563,11 +562,13 @@ fn execute_job(
             )
             .err();
             if let Some(receipt) = &job.receipt {
-                receipt.finish(
-                    Err(ambient_failure.unwrap_or_else(|| {
-                        error(ErrorKind::CancelledBeforeDispatch, "canceled while queued")
-                    })),
+                receipt.finish_observed(
+                    Err(error(
+                        ErrorKind::CancelledBeforeDispatch,
+                        "canceled while queued",
+                    )),
                     false,
+                    ambient_failure,
                 );
             }
             return;
@@ -839,11 +840,18 @@ impl WorkerDeviceHandle {
         if let Err(unsent) = self.client.tx.send(command) {
             let Command { kind, waiting } = unsent.0;
             drop(waiting);
-            if let CommandKind::Job(job) = kind {
+            if let CommandKind::Job(mut job) = kind {
+                let ambient = job.ambient.take();
+                let observation_failure = catch_provider_panic(
+                    || drop(ambient),
+                    "disconnected ambient stop authority cleanup panicked",
+                )
+                .err();
                 if let Some(receipt) = &job.receipt {
-                    receipt.finish(
+                    receipt.finish_observed(
                         Err(error(ErrorKind::SessionClosed, "worker disconnected")),
                         false,
+                        observation_failure,
                     );
                 }
             }

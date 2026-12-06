@@ -15,6 +15,7 @@
     <ProjectReference Include="../../src/InstrumentComponents.Workflows/InstrumentComponents.Workflows.csproj" />
     <Using Include="Xunit" />
     <Content Include="../../../crates/instrument-analysis/tests/data/helper-numeric-cases.json" Link="helper-numeric-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../crates/instrument-api/tests/data/unit-symbols.tsv" Link="unit-symbols.tsv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 

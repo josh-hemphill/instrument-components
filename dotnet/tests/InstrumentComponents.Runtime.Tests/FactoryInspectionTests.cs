@@ -53,6 +53,35 @@ public sealed class FactoryInspectionTests
         }
         Assert.Equal(0, connector.Opens);
     }
+    [Fact]
+    public void Numeric_inventory_preserves_full_positive_UInt32_domain_and_owns_its_snapshot()
+    {
+        uint[] source = [1, 1000001, uint.MaxValue];
+        var inventory = new NumericChannelInventory(source);
+        source[0] = 2;
+        Assert.True(inventory.Channels.SetEquals(new uint[]{1, 1000001, uint.MaxValue}));
+        Assert.Empty(new NumericChannelInventory([]).Channels);
+        Assert.Equal(4096, new NumericChannelInventory(Enumerable.Range(1, 4096).Select(value => (uint)value)).Channels.Count);
+        foreach (var invalid in new[]{new uint[]{0}, new uint[]{1,1}, Enumerable.Range(1,4097).Select(value => (uint)value).ToArray()})
+            Assert.Equal(DriverErrorKind.InvalidArgument, Assert.Throws<DriverException>(() => new NumericChannelInventory(invalid)).Kind);
+    }
+    [Fact]
+    public void Selected_inventory_is_unknown_or_known_empty_and_opens_no_connector_in_either_mode()
+    {
+        foreach (uint[]? keys in new uint[]?[]{null, [], [1,1000001,uint.MaxValue]})
+        {
+            var profile = new ScpiProfile("synthetic.inventory", keys, null, [new Plan(CatalogOperation.Reset, [new Step("*RST")])]);
+            var script = new Script([]);
+            IScpiFactoryInspection[] factories = [new ScpiFactory(profile, "scpi", script), new AsyncScpiFactory(profile, "scpi", script)];
+            foreach (var factory in factories)
+            {
+                var actual = factory.InspectNumericChannels(new(new(new("scpi", "metadata-only"), new()), ConnectionOwnership.Owned), new());
+                if (keys is null) Assert.Null(actual);
+                else Assert.True(actual!.Channels.SetEquals(keys));
+            }
+            Assert.Equal(0, script.Opens); Assert.Equal(0, script.Closes); script.AssertComplete();
+        }
+    }
     private sealed class UndefinedEngine : IMessageEngine
     {
         public IReadOnlySet<Operation> Operations => new[]{(Operation)int.MaxValue}.ToFrozenSet();
