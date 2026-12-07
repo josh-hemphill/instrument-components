@@ -4,7 +4,7 @@ namespace InstrumentComponents.Runtime;
 
 /// <summary>Pure, nonnegative monotonic host time. A worker may sample this on its actor thread; implementations must be thread safe and perform no I/O.</summary>
 public interface IInvocationClock { TimeSpan Now { get; } }
-/// <summary>Pure metadata admission check at the actor boundary after its final clock sample. Must perform no I/O, wait, or provider call. An exception refuses provider admission.</summary>
+/// <summary>Pure metadata admission check at the actor boundary. May be evaluated before capability lookup and again after the final clock sample. Must perform no I/O, wait, or provider call. An exception refuses provider admission.</summary>
 public interface IInvocationAdmission { void Validate(); }
 /// <summary>
 /// One backend-admission ticket for a bounded catalog call. Queue time counts.
@@ -24,15 +24,25 @@ public sealed class InvocationDeadline
             throw new DriverException(DriverErrorKind.InvalidArgument, "Invalid monotonic invocation deadline.");
         _clock = clock; _origin = origin; _duration = duration; _lastObserved = lastObserved; _admission = admission;
     }
-    internal readonly record struct Decision(CatalogRequest? Request, Exception? Failure, bool Expired);
+    internal readonly record struct Decision(CatalogRequest? Request, Exception? Failure, bool Expired, TimeSpan Observed = default);
     internal Decision Prepare(CatalogRequest request)
     {
-        if (Interlocked.Exchange(ref _used, 1) != 0)
+        if (Interlocked.CompareExchange(ref _used, 1, 0) != 0)
             return new(null, new DriverException(DriverErrorKind.InvalidArgument, "An invocation deadline ticket can be consumed only once."), false);
+        return Evaluate(request, _lastObserved);
+    }
+    internal Decision Recheck(Decision prepared)
+    {
+        if (prepared.Request is not { } request || prepared.Failure is not null || Interlocked.CompareExchange(ref _used, 2, 1) != 1)
+            return new(null, new DriverException(DriverErrorKind.DriverContractViolation, "An invocation deadline must have one successful preparation before final admission."), false);
+        return Evaluate(request, prepared.Observed);
+    }
+    private Decision Evaluate(CatalogRequest request, TimeSpan lastObserved)
+    {
         TimeSpan now;
         try { now = _clock.Now; }
         catch (Exception failure) { return new(null, new DriverException(DriverErrorKind.DriverContractViolation, "Admission clock failed.", failure), false); }
-        if (now < _lastObserved)
+        if (now < lastObserved)
             return new(null, new DriverException(DriverErrorKind.DriverContractViolation, "Admission clock regressed."), false);
         var elapsed = now - _origin;
         if (elapsed >= _duration) return Expired("Invocation deadline expired before backend admission.");
@@ -46,7 +56,7 @@ public sealed class InvocationDeadline
         }
         try { _admission?.Validate(); }
         catch (Exception failure) { return new(null, failure, false); }
-        return new(request, null, false);
+        return new(request, null, false, now);
     }
     public static long WholeReadinessMilliseconds(double seconds)
     {

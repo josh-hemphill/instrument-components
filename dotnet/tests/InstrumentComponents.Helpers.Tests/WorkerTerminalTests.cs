@@ -13,10 +13,17 @@ public sealed class WorkerTerminalTests
         internal int Calls, Closes;
         internal bool Block, InvalidReply, FailClose, CheckAmbientCancellation;
         internal Exception? Failure;
-        internal Action? Hook, OnClose;
+        internal Action? Hook, OnClose, OnCatalog;
         internal Func<CatalogReply>? CustomReply;
-        public IReadOnlySet<Operation> Operations => new HashSet<Operation> { Operation.CatalogSwitchOpenAll };
-        public ICatalogBackend Catalog => this;
+        public IReadOnlySet<Operation> Operations => new HashSet<Operation> { Operation.CatalogSwitchOpenAll, Operation.CatalogSpectrumAnalyzerReadSweepComplete };
+        public ICatalogBackend Catalog
+        {
+            get
+            {
+                OnCatalog?.Invoke();
+                return this;
+            }
+        }
         public CatalogReply Invoke(CatalogRequest request)
         {
             Interlocked.Increment(ref Calls);
@@ -40,6 +47,141 @@ public sealed class WorkerTerminalTests
     }
     private static async Task<WorkerDeviceHandle> Open(Backend backend)
         => await new DriverRegistry([new Factory(backend)]).OpenWorkerAsync(Candidate, new(DriverId: "test.receipts"));
+
+    private sealed class MutableInvocationClock : IInvocationClock
+    {
+        internal long Ticks;
+        public TimeSpan Now => TimeSpan.FromTicks(Interlocked.Read(ref Ticks));
+    }
+
+    private sealed class RevocableAdmission : IInvocationAdmission
+    {
+        internal volatile bool Revoked;
+        internal readonly InvalidOperationException Refusal = new("Test admission revoked.");
+        public void Validate()
+        {
+            if (Revoked) throw Refusal;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Held_capability_accessor_cannot_start_provider_after_cancel_or_close(bool close)
+    {
+        var backend = new Backend();
+        await using var handle = await Open(backend);
+        using var accessorEntered = new ManualResetEventSlim();
+        using var releaseAccessor = new ManualResetEventSlim();
+        using var caller = new CancellationTokenSource();
+        backend.OnCatalog = () =>
+        {
+            accessorEntered.Set();
+            Assert.True(releaseAccessor.Wait(TimeSpan.FromSeconds(5)));
+        };
+        var invocation = handle.StartInvoke(new SwitchOpenAllRequest(), caller.Token);
+        try
+        {
+            Assert.True(accessorEntered.Wait(TimeSpan.FromSeconds(5)));
+            if (close) handle.RequestClose();
+            else caller.Cancel();
+            Assert.False(invocation.Terminal.IsCompleted);
+            Assert.Equal(0, backend.Calls);
+            Assert.Equal(0, backend.Closes);
+        }
+        finally { releaseAccessor.Set(); }
+
+        var receipt = await invocation.Terminal.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(receipt.ProviderTerminal);
+        Assert.False(receipt.BackendStarted);
+        Assert.False(receipt.DriverReportedCancelledBeforeDispatch);
+        Assert.Equal(!close, receipt.CallerCancellation);
+        Assert.Null(receipt.ActualRequest);
+        Assert.Equal(close ? DriverErrorKind.SessionClosing : DriverErrorKind.CancelledBeforeDispatch,
+            Assert.IsType<DriverException>(receipt.Error).Kind);
+        Assert.Equal(0, backend.Calls);
+        await handle.CloseAsync();
+        Assert.Equal(1, backend.Closes);
+    }
+
+    [Fact]
+    public async Task Failed_capability_accessor_preserves_failure_without_claiming_backend_start()
+    {
+        var backend = new Backend();
+        await using var handle = await Open(backend);
+        var accessorFailure = new DriverException(DriverErrorKind.CancelledBeforeDispatch, "Accessor cannot claim provider cancellation.");
+        backend.OnCatalog = () => throw accessorFailure;
+
+        var receipt = await handle.InvokeAndDrainAsync(new SwitchOpenAllRequest());
+
+        Assert.True(receipt.ProviderTerminal);
+        Assert.False(receipt.BackendStarted);
+        Assert.False(receipt.DriverReportedCancelledBeforeDispatch);
+        Assert.True(receipt.RecoveryRequired);
+        Assert.Null(receipt.ActualRequest);
+        var error = Assert.IsType<DriverException>(receipt.Error);
+        Assert.Equal(DriverErrorKind.DriverContractViolation, error.Kind);
+        Assert.Same(accessorFailure, error.InnerException);
+        Assert.Equal(0, backend.Calls);
+    }
+
+    [Theory]
+    [InlineData("expire")]
+    [InlineData("regress")]
+    [InlineData("revoke")]
+    public async Task Held_capability_accessor_does_not_preserve_old_deadline_or_admission(string change)
+    {
+        var backend = new Backend();
+        await using var handle = await Open(backend);
+        using var accessorEntered = new ManualResetEventSlim();
+        using var releaseAccessor = new ManualResetEventSlim();
+        var clock = new MutableInvocationClock { Ticks = 10 };
+        var admission = new RevocableAdmission();
+        backend.OnCatalog = () =>
+        {
+            accessorEntered.Set();
+            Assert.True(releaseAccessor.Wait(TimeSpan.FromSeconds(5)));
+        };
+        var deadline = new InvocationDeadline(clock, TimeSpan.Zero, TimeSpan.FromTicks(100), TimeSpan.Zero, admission);
+        var invocation = handle.StartInvoke(new SwitchOpenAllRequest(), deadline: deadline);
+        try
+        {
+            Assert.True(accessorEntered.Wait(TimeSpan.FromSeconds(5)));
+            if (change == "expire") Interlocked.Exchange(ref clock.Ticks, 100);
+            if (change == "regress") Interlocked.Exchange(ref clock.Ticks, 9);
+            if (change == "revoke") admission.Revoked = true;
+        }
+        finally { releaseAccessor.Set(); }
+
+        var receipt = await invocation.Terminal.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(receipt.ProviderTerminal);
+        Assert.False(receipt.BackendStarted);
+        Assert.False(receipt.DriverReportedCancelledBeforeDispatch);
+        Assert.False(receipt.RecoveryRequired);
+        Assert.Equal(change == "expire", receipt.DeadlineBeforeDispatch);
+        Assert.Null(receipt.ActualRequest);
+        if (change == "revoke") Assert.Same(admission.Refusal, receipt.Error);
+        else Assert.Equal(change == "expire" ? DriverErrorKind.Timeout : DriverErrorKind.DriverContractViolation,
+            Assert.IsType<DriverException>(receipt.Error).Kind);
+        Assert.Equal(0, backend.Calls);
+    }
+
+    [Fact]
+    public async Task Readiness_request_is_clipped_to_budget_remaining_after_capability_lookup()
+    {
+        var backend = new Backend { CustomReply = static () => new CatalogReply.State(true) };
+        await using var handle = await Open(backend);
+        var clock = new MutableInvocationClock { Ticks = TimeSpan.FromMilliseconds(1).Ticks };
+        backend.OnCatalog = () => Interlocked.Exchange(ref clock.Ticks, TimeSpan.FromMilliseconds(8).Ticks);
+        var deadline = new InvocationDeadline(clock, TimeSpan.Zero, TimeSpan.FromMilliseconds(10), TimeSpan.Zero);
+
+        var receipt = await handle.InvokeAndDrainAsync(new SpectrumAnalyzerReadSweepCompleteRequest(0.005), deadline: deadline);
+
+        Assert.Null(receipt.Error);
+        Assert.True(receipt.BackendStarted && receipt.ValueValidated && receipt.ProviderTerminal);
+        Assert.Equal(0.002, Assert.IsType<SpectrumAnalyzerReadSweepCompleteRequest>(receipt.ActualRequest).TimeoutSeconds);
+        Assert.Equal(1, backend.Calls);
+    }
 
     [Fact]
     public async Task LateSuccessReceiptRetainsValidatedValueAfterCancellationAndActualDrain()

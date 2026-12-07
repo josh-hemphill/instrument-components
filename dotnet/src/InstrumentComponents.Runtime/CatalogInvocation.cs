@@ -9,10 +9,16 @@ namespace InstrumentComponents.Runtime;
 internal static class CatalogInvocation
 {
     internal static CatalogReply Invoke(IDeviceBackend backend, CatalogRequest request)
+        => Invoke(Resolve(backend), request);
+
+    internal static ICatalogBackend Resolve(IDeviceBackend backend)
     {
-        ICatalogBackend catalog;
-        try { catalog = DeviceHandle.Capability(backend.Catalog); }
+        try { return DeviceHandle.Capability(backend.Catalog); }
         catch (Exception failure) { throw Contract("Catalog capability accessor failed.", failure); }
+    }
+
+    internal static CatalogReply Invoke(ICatalogBackend catalog, CatalogRequest request)
+    {
         var reply = catalog.Invoke(request);
         return Copy(reply, request);
     }

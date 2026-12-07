@@ -221,16 +221,46 @@ internal sealed class WorkerState(IDriverFactory factory, DriverOpenContext cont
                         if (Volatile.Read(ref State.Recovery) != 0 && !DeviceHandle.ExplicitRecovery(job.Operation.Value)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Recovery required.");
                         if (!operations.Contains(job.Operation.Value)) throw Error(DriverErrorKind.UnsupportedOperation, "Operation unavailable.");
                         var request = job.Request;
+                        InvocationDeadline.Decision? prepared = null;
                         if (job.Deadline is { } deadline && request is not null)
                         {
                             var decision = deadline.Prepare(request); // no job/state mutex; before any provider accessor
                             if (decision.Expired) job.MarkDeadlineExpired();
                             if (decision.Failure is { } refusal) throw refusal;
                             request = decision.Request!;
+                            prepared = decision;
                         }
                         State.Check(); // a clock callback may have requested close
-                        if (!job.Dispatch(request)) throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before backend dispatch.");
-                        result = request is not null ? WorkerDeviceHandle.InvokeCatalog(backend, request) : job.Action(backend);
+                        if (request is not null)
+                        {
+                            if (job.Token.IsCancellationRequested)
+                                throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before catalog inspection.");
+                            Drivers.Catalog.ICatalogBackend catalog;
+                            try { catalog = CatalogInvocation.Resolve(backend); }
+                            catch
+                            {
+                                // The provider accessor may have changed internal
+                                // state even though its operation never started.
+                                Volatile.Write(ref State.Recovery, 1);
+                                throw;
+                            }
+                            State.Check(); // a capability accessor may have requested close
+                            if (prepared is { } ticket)
+                            {
+                                var decision = job.Deadline!.Recheck(ticket);
+                                if (decision.Expired) job.MarkDeadlineExpired();
+                                if (decision.Failure is { } refusal) throw refusal;
+                                request = decision.Request!;
+                            }
+                            State.Check(); // a final clock or admission check may also close the session
+                            if (!job.Dispatch(request)) throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before backend dispatch.");
+                            result = WorkerDeviceHandle.InvokeCatalog(catalog, request);
+                        }
+                        else
+                        {
+                            if (!job.Dispatch()) throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before backend dispatch.");
+                            result = job.Action(backend);
+                        }
                     }
                 }
                 catch (WorkerUntouchedException untouched) { job.MarkDriverUntouched(); error = untouched.Original; }
@@ -297,8 +327,11 @@ public sealed class WorkerDeviceHandle : IAsyncDisposable, IDisposable, Drivers.
         catch { wait.Dispose(); job?.DisposeUnqueued(); throw; }
     }
     internal static Drivers.Catalog.CatalogReply InvokeCatalog(IDeviceBackend backend, Drivers.Catalog.CatalogRequest request)
+        => InvokeCatalog(CatalogInvocation.Resolve(backend), request);
+
+    internal static Drivers.Catalog.CatalogReply InvokeCatalog(Drivers.Catalog.ICatalogBackend catalog, Drivers.Catalog.CatalogRequest request)
     {
-        try { return CatalogInvocation.Invoke(backend, request); }
+        try { return CatalogInvocation.Invoke(catalog, request); }
         catch (DriverException failure) when (failure.Kind == DriverErrorKind.CancelledBeforeDispatch)
         { throw new WorkerUntouchedException(failure); }
     }
