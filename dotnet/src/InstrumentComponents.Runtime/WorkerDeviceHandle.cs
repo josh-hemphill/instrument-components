@@ -2,6 +2,10 @@ using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using InstrumentComponents.Drivers;
 using static InstrumentComponents.Runtime.DriverRegistry;
+using CatalogReply = InstrumentComponents.Drivers.Catalog.CatalogReply;
+using CatalogRequest = InstrumentComponents.Drivers.Catalog.CatalogRequest;
+using ICatalogBackend = InstrumentComponents.Drivers.Catalog.ICatalogBackend;
+using SpectrumAnalyzerReadSweepCompleteRequest = InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerReadSweepCompleteRequest;
 
 namespace InstrumentComponents.Runtime;
 
@@ -10,12 +14,17 @@ public sealed partial class DriverRegistry
     public async Task<WorkerDeviceHandle> OpenWorkerAsync(DeviceCandidate candidate, DriverSelection? selection = null,
         IEnumerable<Operation>? required = null, ConnectionOwnership ownership = ConnectionOwnership.Owned, CancellationToken cancellationToken = default)
     {
+        using var shadow = CatalogInvocationFrame.Shadow();
         ValidateOwnership(ownership);
         cancellationToken.ThrowIfCancellationRequested();
         var evidence = Select(candidate, selection); var registration = _registrations[evidence.DriverId];
         if (!registration.Modes.Contains(ExecutionMode.WorkerAsync)) throw Error(DriverErrorKind.UnsupportedExecutionMode, "Worker mode unavailable.");
-        var requested = (required ?? []).ToFrozenSet();
-        if (!requested.IsSubsetOf(registration.Descriptor.Operations)) throw Error(DriverErrorKind.UnsupportedOperation, "Required operation outside envelope.");
+        FrozenSet<Operation> requested;
+        using (CatalogInvocationFrame.ShadowSynchronous())
+        {
+            requested = (required ?? []).ToFrozenSet();
+            if (!requested.IsSubsetOf(registration.Descriptor.Operations)) throw Error(DriverErrorKind.UnsupportedOperation, "Required operation outside envelope.");
+        }
         var state = new WorkerState(registration.Factory, new(candidate, ownership, requested), registration.Descriptor.Operations, requested);
         state.Start();
         try
@@ -46,6 +55,8 @@ internal sealed class WorkerJob
     private Drivers.Catalog.CatalogRequest? _actualRequest;
     internal readonly Drivers.Catalog.CatalogRequest? Request;
     internal readonly InvocationDeadline? Deadline;
+    internal readonly ICatalogInvocationAttachment? Attachment;
+    internal Exception? AttachmentEntryFailure, AttachmentRetirementFailure;
     private static long _nextJobId;
     internal readonly long JobId = Interlocked.Increment(ref _nextJobId);
     private readonly TaskCompletionSource<WorkerInvocationReceipt<object?>>? _terminal;
@@ -56,9 +67,10 @@ internal sealed class WorkerJob
     internal CancellationToken Token => _token;
     internal readonly Operation? Operation;
     internal readonly Func<IDeviceBackend, object?> Action;
-    internal WorkerJob(WorkerState owner, Operation? operation, Func<IDeviceBackend, object?> action, bool asynchronous, CancellationToken token, bool terminalOnly = false, Drivers.Catalog.CatalogRequest? request = null, InvocationDeadline? deadline = null)
+    internal WorkerJob(WorkerState owner, Operation? operation, Func<IDeviceBackend, object?> action, bool asynchronous, CancellationToken token, bool terminalOnly = false, Drivers.Catalog.CatalogRequest? request = null, InvocationDeadline? deadline = null, ICatalogInvocationAttachment? attachment = null)
     {
         _owner = owner; Operation = operation; Action = action; _token = token; Request = request; Deadline = deadline;
+        Attachment = attachment;
         if (terminalOnly) _terminal = new(TaskCreationOptions.RunContinuationsAsynchronously);
         else if (asynchronous) _completion = new(TaskCreationOptions.RunContinuationsAsynchronously); else _ready = new();
         if (token.CanBeCanceled) _registration = token.Register(Cancel);
@@ -82,12 +94,15 @@ internal sealed class WorkerJob
             _stage = Stage.Running; return true;
         }
     }
-    internal bool Dispatch(Drivers.Catalog.CatalogRequest? request = null)
+    internal bool Dispatch(CatalogRequest? request = null, CatalogInvocationFrame? frame = null, CatalogInvocationFence? fence = null)
     {
         lock (_gate)
         {
             if (_stage == Stage.CanceledRunning || _token.IsCancellationRequested)
             { _stage = Stage.CanceledRunning; return false; }
+            if (fence is { IsRevoked: true })
+                throw Error(DriverErrorKind.InvalidArgument, "The invocation attachment was revoked before backend dispatch.");
+            if (frame is not null) frame.Commit(request!);
             _dispatched = true; _actualRequest = request; return true;
         }
     }
@@ -115,7 +130,11 @@ internal sealed class WorkerJob
             if (_terminal is not null)
                 receipt = new(_owner.Generation, JobId, _admissionAttempted, _dispatched, value, failure,
                     _dispatched && failure is null, true, canceled, _dispatched && _driverUntouched,
-                    Volatile.Read(ref _owner.State.Recovery) != 0, _deadlineExpired, _actualRequest);
+                    Volatile.Read(ref _owner.State.Recovery) != 0, _deadlineExpired, _actualRequest)
+                {
+                    AttachmentEntryFailure = AttachmentEntryFailure,
+                    AttachmentRetirementFailure = AttachmentRetirementFailure,
+                };
         }
         // Dispose can join a cancellation callback, so it must run outside _gate.
         _registration.Dispose();
@@ -162,8 +181,66 @@ internal sealed class WorkerState(IDriverFactory factory, DriverOpenContext cont
         try { _queue.Add(new(null, shutdown, default)); }
         catch { Interlocked.Decrement(ref State.Waiting); State.FinishClose(Error(DriverErrorKind.SessionClosed, "Worker disconnected.")); }
     }
+
+    private CatalogReply RunTerminalCatalog(IDeviceBackend backend, WorkerJob job, CatalogRequest request,
+        InvocationDeadline.Decision? prepared)
+    {
+        var attachment = job.Attachment;
+        var frame = attachment is null ? null : new CatalogInvocationFrame(Generation, job.Request!);
+        var registrar = attachment is null ? null : new CatalogInvocationRegistrar();
+        try
+        {
+            CheckCatalogInspection(job);
+            if (attachment is not null)
+            {
+                try { attachment.Enter(frame!, registrar!); }
+                catch (Exception failure)
+                {
+                    job.AttachmentEntryFailure = failure;
+                    throw new DriverException(DriverErrorKind.DriverContractViolation, "Invocation attachment entry failed.", failure);
+                }
+                finally { registrar!.Seal(); }
+                CheckCatalogInspection(job);
+            }
+
+            ICatalogBackend catalog;
+            try { catalog = CatalogInvocation.Resolve(backend); }
+            catch
+            {
+                // Accessor failure is a provider contract failure even when the
+                // requested catalog operation did not start.
+                Volatile.Write(ref State.Recovery, 1);
+                throw;
+            }
+            State.Check();
+            if (prepared is { } ticket)
+            {
+                var decision = job.Deadline!.Recheck(ticket, checkMetadataBeforeClock: attachment is not null);
+                if (decision.Expired) job.MarkDeadlineExpired();
+                if (decision.Failure is { } refusal) throw refusal;
+                request = decision.Request!;
+            }
+            if (!State.CommitCatalog(job, request, frame, registrar?.Fence))
+                throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before backend dispatch.");
+            return WorkerDeviceHandle.InvokeCatalog(catalog, request, frame);
+        }
+        finally
+        {
+            frame?.Revoke();
+            if (registrar is not null) job.AttachmentRetirementFailure = registrar.Retire();
+        }
+    }
+
+    private void CheckCatalogInspection(WorkerJob job)
+    {
+        State.Check();
+        if (job.Token.IsCancellationRequested)
+            throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before catalog inspection.");
+    }
+
     private void Run()
     {
+        using var shadow = CatalogInvocationFrame.Shadow();
         using var actorCancellation = InvocationCancellation.Enter(CancellationToken.None);
         _executing = this;
         IDeviceBackend? backend = null; Exception? failure = null;
@@ -232,30 +309,7 @@ internal sealed class WorkerState(IDriverFactory factory, DriverOpenContext cont
                         }
                         State.Check(); // a clock callback may have requested close
                         if (request is not null)
-                        {
-                            if (job.Token.IsCancellationRequested)
-                                throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before catalog inspection.");
-                            Drivers.Catalog.ICatalogBackend catalog;
-                            try { catalog = CatalogInvocation.Resolve(backend); }
-                            catch
-                            {
-                                // The provider accessor may have changed internal
-                                // state even though its operation never started.
-                                Volatile.Write(ref State.Recovery, 1);
-                                throw;
-                            }
-                            State.Check(); // a capability accessor may have requested close
-                            if (prepared is { } ticket)
-                            {
-                                var decision = job.Deadline!.Recheck(ticket);
-                                if (decision.Expired) job.MarkDeadlineExpired();
-                                if (decision.Failure is { } refusal) throw refusal;
-                                request = decision.Request!;
-                            }
-                            State.Check(); // a final clock or admission check may also close the session
-                            if (!job.Dispatch(request)) throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before backend dispatch.");
-                            result = WorkerDeviceHandle.InvokeCatalog(catalog, request);
-                        }
+                            result = RunTerminalCatalog(backend, job, request, prepared);
                         else
                         {
                             if (!job.Dispatch()) throw Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before backend dispatch.");
@@ -329,23 +383,42 @@ public sealed class WorkerDeviceHandle : IAsyncDisposable, IDisposable, Drivers.
     internal static Drivers.Catalog.CatalogReply InvokeCatalog(IDeviceBackend backend, Drivers.Catalog.CatalogRequest request)
         => InvokeCatalog(CatalogInvocation.Resolve(backend), request);
 
-    internal static Drivers.Catalog.CatalogReply InvokeCatalog(Drivers.Catalog.ICatalogBackend catalog, Drivers.Catalog.CatalogRequest request)
+    internal static CatalogReply InvokeCatalog(ICatalogBackend catalog, CatalogRequest request, CatalogInvocationFrame? frame = null)
     {
-        try { return CatalogInvocation.Invoke(catalog, request); }
+        try { return CatalogInvocation.Invoke(catalog, request, frame); }
         catch (DriverException failure) when (failure.Kind == DriverErrorKind.CancelledBeforeDispatch)
         { throw new WorkerUntouchedException(failure); }
     }
     /// <summary>Opt-in catalog dispatch whose terminal receipt outlives caller cancellation.</summary>
-    public WorkerCatalogInvocation StartInvoke(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken = default, InvocationDeadline? deadline = null)
+    public WorkerCatalogInvocation StartInvoke(CatalogRequest request, CancellationToken cancellationToken = default, InvocationDeadline? deadline = null)
+        => StartCatalog(request, cancellationToken, deadline, null);
+
+    /// <summary>
+    /// Invoke with a host attachment owned by the worker through terminal retirement.
+    /// A deadline and a sweep-complete request together require an explicit request timeout.
+    /// Inspect attachment failures separately from the provider result in the terminal receipt.
+    /// </summary>
+    public WorkerCatalogInvocation StartInvoke(CatalogRequest request, CancellationToken cancellationToken,
+        InvocationDeadline? deadline, ICatalogInvocationAttachment attachment)
     {
+        ArgumentNullException.ThrowIfNull(attachment);
+        return StartCatalog(request, cancellationToken, deadline, attachment);
+    }
+
+    private WorkerCatalogInvocation StartCatalog(CatalogRequest request, CancellationToken cancellationToken,
+        InvocationDeadline? deadline, ICatalogInvocationAttachment? attachment)
+    {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         ArgumentNullException.ThrowIfNull(request);
         request.Validate();
+        if (attachment is not null && deadline is not null && request is SpectrumAnalyzerReadSweepCompleteRequest { TimeoutSeconds: null })
+            throw Error(DriverErrorKind.InvalidArgument, "An attached sweep-complete deadline requires an explicit timeout.");
         _owner.CheckReentry();
         var job = new WorkerJob(_owner, Drivers.Catalog.CatalogOperations.Runtime(request.Operation), backend =>
         {
             using var scope = InvocationCancellation.Enter(cancellationToken);
             return InvokeCatalog(backend, request);
-        }, true, cancellationToken, terminalOnly: true, request: request, deadline: deadline);
+        }, true, cancellationToken, terminalOnly: true, request: request, deadline: deadline, attachment: attachment);
         var invocation = new WorkerCatalogInvocation(_owner, _owner.Generation, job.JobId, job.Terminal);
         if (cancellationToken.IsCancellationRequested)
             job.Complete(null, Error(DriverErrorKind.CancelledBeforeDispatch, "Canceled before runtime admission."));

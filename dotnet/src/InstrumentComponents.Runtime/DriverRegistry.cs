@@ -18,6 +18,7 @@ public sealed partial class DriverRegistry
 
     public DriverRegistry(IEnumerable<IDriverFactory> factories)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         foreach (var factory in factories)
         {
             var d = factory.Descriptor;
@@ -81,6 +82,7 @@ public sealed partial class DriverRegistry
     /// <summary>Pure passive discovery/selection: never opens a connection or probes.</summary>
     public MatchEvidence Select(DeviceCandidate candidate, DriverSelection? selection = null)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         selection ??= new();
         if (string.IsNullOrWhiteSpace(candidate.Endpoint.Scheme) || string.IsNullOrWhiteSpace(candidate.Endpoint.Address))
             throw Error(DriverErrorKind.InvalidArgument, "Endpoint scheme/address required.");
@@ -116,6 +118,7 @@ public sealed partial class DriverRegistry
     /// <summary>Select from frozen registration metadata without opening or probing a device.</summary>
     public DriverRegistrationSnapshot Inspect(DeviceCandidate candidate, DriverSelection? selection = null)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         var evidence = Select(candidate, selection);
         var registration = _registrations[evidence.DriverId];
         return new(evidence, registration.Descriptor.Operations.ToFrozenSet(), registration.Modes);
@@ -125,6 +128,7 @@ public sealed partial class DriverRegistry
         IEnumerable<Operation>? required = null, ExecutionMode mode = ExecutionMode.Sync,
         ConnectionOwnership ownership = ConnectionOwnership.Owned)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         ValidateOwnership(ownership);
         if (mode != ExecutionMode.Sync)
             throw Error(DriverErrorKind.UnsupportedExecutionMode, "Direct sync Open requires Sync; use OpenNativeAsync or OpenWorkerAsync.");

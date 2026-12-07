@@ -9,7 +9,10 @@ namespace InstrumentComponents.Runtime;
 internal static class CatalogInvocation
 {
     internal static CatalogReply Invoke(IDeviceBackend backend, CatalogRequest request)
-        => Invoke(Resolve(backend), request);
+    {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
+        return Invoke(Resolve(backend), request);
+    }
 
     internal static ICatalogBackend Resolve(IDeviceBackend backend)
     {
@@ -17,18 +20,31 @@ internal static class CatalogInvocation
         catch (Exception failure) { throw Contract("Catalog capability accessor failed.", failure); }
     }
 
-    internal static CatalogReply Invoke(ICatalogBackend catalog, CatalogRequest request)
+    internal static CatalogReply Invoke(ICatalogBackend catalog, CatalogRequest request, CatalogInvocationFrame? frame = null)
     {
-        var reply = catalog.Invoke(request);
+        CatalogReply reply;
+        if (frame is null) reply = catalog.Invoke(request);
+        else
+        {
+            using var provider = frame.EnterProvider();
+            reply = catalog.Invoke(request);
+        }
         return Copy(reply, request);
     }
     internal static async ValueTask<CatalogReply> InvokeAsync(IAsyncDeviceBackend backend,
         CatalogRequest request, CancellationToken cancellationToken)
     {
-        IAsyncCatalogBackend catalog;
-        try { catalog = DeviceHandle.Capability(backend.Catalog); }
-        catch (Exception failure) { throw Contract("Catalog capability accessor failed.", failure); }
-        var reply = await catalog.InvokeAsync(request, cancellationToken).ConfigureAwait(false);
+        using var shadow = CatalogInvocationFrame.Shadow();
+        ValueTask<CatalogReply> operation;
+        using (CatalogInvocationFrame.ShadowSynchronous())
+        {
+            IAsyncCatalogBackend catalog;
+            try { catalog = DeviceHandle.Capability(backend.Catalog); }
+            catch (Exception failure) { throw Contract("Catalog capability accessor failed.", failure); }
+            operation = catalog.InvokeAsync(request, cancellationToken);
+        }
+        var reply = await ProviderAwait.Observe(operation);
+        using var projection = CatalogInvocationFrame.ShadowSynchronous();
         return Copy(reply, request);
     }
     private static CatalogReply Copy(CatalogReply reply, CatalogRequest request)

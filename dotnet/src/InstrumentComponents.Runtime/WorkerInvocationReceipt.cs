@@ -11,7 +11,13 @@ namespace InstrumentComponents.Runtime;
 public sealed record WorkerInvocationReceipt<T>(Guid Generation, long JobId,
     bool RuntimeAdmissionAttempted, bool BackendStarted, T? Value, Exception? Error,
     bool ValueValidated, bool ProviderTerminal, bool CallerCancellation,
-    bool DriverReportedCancelledBeforeDispatch, bool RecoveryRequired, bool DeadlineBeforeDispatch = false, CatalogRequest? ActualRequest = null);
+    bool DriverReportedCancelledBeforeDispatch, bool RecoveryRequired, bool DeadlineBeforeDispatch = false, CatalogRequest? ActualRequest = null)
+{
+    /// <summary>The original host entry failure, if entry was attempted and threw.</summary>
+    public Exception? AttachmentEntryFailure { get; init; }
+    /// <summary>Host retirement failures. A valid provider result can coexist with these failures.</summary>
+    public Exception? AttachmentRetirementFailure { get; init; }
+}
 
 /// <summary>
 /// Retain this receipt before awaiting. Canceling the caller stops admission or
@@ -52,6 +58,10 @@ public sealed class WorkerCatalogInvocation
         return new(receipt.Generation, receipt.JobId, receipt.RuntimeAdmissionAttempted,
             receipt.BackendStarted, (CatalogReply?)receipt.Value, receipt.Error,
             receipt.ValueValidated, receipt.ProviderTerminal, receipt.CallerCancellation,
-            receipt.DriverReportedCancelledBeforeDispatch, receipt.RecoveryRequired, receipt.DeadlineBeforeDispatch, receipt.ActualRequest);
+            receipt.DriverReportedCancelledBeforeDispatch, receipt.RecoveryRequired, receipt.DeadlineBeforeDispatch, receipt.ActualRequest)
+        {
+            AttachmentEntryFailure = receipt.AttachmentEntryFailure,
+            AttachmentRetirementFailure = receipt.AttachmentRetirementFailure,
+        };
     }
 }

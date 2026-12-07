@@ -4,7 +4,7 @@ using InstrumentComponents.Runtime;
 
 namespace InstrumentComponents.Helpers.Tests;
 
-public sealed class WorkerTerminalTests
+public sealed partial class WorkerTerminalTests
 {
     private static readonly DeviceCandidate Candidate = new(new Endpoint("test", "worker-receipts"), new());
     private sealed class Backend : IDeviceBackend, ICatalogBackend
@@ -343,9 +343,16 @@ public sealed class WorkerTerminalTests
         finally { backend.Release.Set(); callbackRelease.Set(); await cancellation; await handle.CloseAsync(); }
     }
 
-    private sealed class ForgedUntouchedList : IReadOnlyList<double>
+    private sealed class ForgedUntouchedList(Action? inspect = null) : IReadOnlyList<double>
     {
-        public int Count => throw new DriverException(DriverErrorKind.CancelledBeforeDispatch, "post-return list failure");
+        public int Count
+        {
+            get
+            {
+                inspect?.Invoke();
+                throw new DriverException(DriverErrorKind.CancelledBeforeDispatch, "post-return list failure");
+            }
+        }
         public double this[int index] => throw new NotSupportedException();
         public IEnumerator<double> GetEnumerator() => Enumerable.Empty<double>().GetEnumerator();
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();

@@ -1,4 +1,5 @@
 using InstrumentComponents.Drivers;
+using InstrumentComponents.Drivers.Catalog;
 using static InstrumentComponents.Runtime.DriverRegistry;
 
 namespace InstrumentComponents.Runtime;
@@ -23,6 +24,15 @@ internal sealed class AsyncControl
             if (_closed is not null) return false;
             _closed = new(TaskCreationOptions.RunContinuationsAsynchronously); _shutdown = shutdown;
             Volatile.Write(ref Lifecycle, 1); return true;
+        }
+    }
+    internal bool CommitCatalog(WorkerJob job, CatalogRequest request,
+        CatalogInvocationFrame? frame, CatalogInvocationFence? fence)
+    {
+        lock (_closeGate)
+        {
+            Check();
+            return job.Dispatch(request, frame, fence);
         }
     }
     internal void FinishClose(Exception? failure)

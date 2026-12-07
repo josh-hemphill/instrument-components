@@ -44,6 +44,9 @@ def main():
     roots={row['id']:row['executionCellIds'] for row in index['openTapSteps']}
     assert sha(ROOT/guidance['oracle'])==guidance['oracleSha256']
     assert sha(ROOT/guidance['procedureOracle'])==guidance['procedureOracleSha256']
+    # OpenTAP 9.32.2 writes generated imports to the project-relative obj
+    # directory even when dotnet is given a separate artifacts path.
+    (ROOT/'dotnet/src/InstrumentComponents.OpenTap/obj').mkdir(exist_ok=True)
     before=sources()
     command=['dotnet','test','dotnet/tests/InstrumentComponents.OpenTap.Tests/InstrumentComponents.OpenTap.Tests.csproj','-c','Release','--artifacts-path',str(output/'build'),'-p:OpenTapTestFramework=net8.0','-p:OpenTapSdkVersion=9.32.2','--logger','trx;LogFileName=plugin.trx','--logger','console;verbosity=normal','--results-directory',str(output)]
     env=dict(os.environ,INSTRUMENT_COMPONENTS_REPO_ROOT=str(ROOT),INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR='8',INSTRUMENT_COMPONENTS_RUNTIME_RECEIPT=str(output/'runtime.json'))

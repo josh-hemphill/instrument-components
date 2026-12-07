@@ -4,7 +4,7 @@ namespace InstrumentComponents.Runtime;
 
 /// <summary>Pure, nonnegative monotonic host time. A worker may sample this on its actor thread; implementations must be thread safe and perform no I/O.</summary>
 public interface IInvocationClock { TimeSpan Now { get; } }
-/// <summary>Pure metadata admission check at the actor boundary. May be evaluated before capability lookup and again after the final clock sample. Must perform no I/O, wait, or provider call. An exception refuses provider admission.</summary>
+/// <summary>Pure metadata admission check at the actor boundary. May be evaluated before capability lookup and again at final admission. Must perform no I/O, wait, or provider call. An exception refuses provider admission.</summary>
 public interface IInvocationAdmission { void Validate(); }
 /// <summary>
 /// One backend-admission ticket for a bounded catalog call. Queue time counts.
@@ -31,14 +31,15 @@ public sealed class InvocationDeadline
             return new(null, new DriverException(DriverErrorKind.InvalidArgument, "An invocation deadline ticket can be consumed only once."), false);
         return Evaluate(request, _lastObserved);
     }
-    internal Decision Recheck(Decision prepared)
+    internal Decision Recheck(Decision prepared, bool checkMetadataBeforeClock = false)
     {
         if (prepared.Request is not { } request || prepared.Failure is not null || Interlocked.CompareExchange(ref _used, 2, 1) != 1)
             return new(null, new DriverException(DriverErrorKind.DriverContractViolation, "An invocation deadline must have one successful preparation before final admission."), false);
-        return Evaluate(request, prepared.Observed);
+        return Evaluate(request, prepared.Observed, checkMetadataBeforeClock);
     }
-    private Decision Evaluate(CatalogRequest request, TimeSpan lastObserved)
+    private Decision Evaluate(CatalogRequest request, TimeSpan lastObserved, bool checkMetadataBeforeClock = false)
     {
+        if (checkMetadataBeforeClock && ValidateAdmission() is { } denied) return new(null, denied, false);
         TimeSpan now;
         try { now = _clock.Now; }
         catch (Exception failure) { return new(null, new DriverException(DriverErrorKind.DriverContractViolation, "Admission clock failed.", failure), false); }
@@ -54,9 +55,13 @@ public sealed class InvocationDeadline
             if (milliseconds < 1) return Expired("Less than one millisecond remains; no readiness query admitted.");
             request = request is SpectrumAnalyzerReadSweepCompleteRequest ? new SpectrumAnalyzerReadSweepCompleteRequest(milliseconds / 1000d) : new SpectrumAnalyzerWaitOpcWithTimeoutRequest(milliseconds / 1000d);
         }
-        try { _admission?.Validate(); }
-        catch (Exception failure) { return new(null, failure, false); }
+        if (!checkMetadataBeforeClock && ValidateAdmission() is { } refused) return new(null, refused, false);
         return new(request, null, false, now);
+    }
+    private Exception? ValidateAdmission()
+    {
+        try { _admission?.Validate(); return null; }
+        catch (Exception failure) { return failure; }
     }
     public static long WholeReadinessMilliseconds(double seconds)
     {

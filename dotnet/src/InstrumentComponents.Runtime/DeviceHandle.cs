@@ -63,6 +63,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
 
     internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckLifecycle();
         using var wait = ProviderInvocationContext.BeginWait(this);
         ReserveOperation();
@@ -94,6 +95,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         });
     }
     public Drivers.Catalog.CatalogReply Invoke(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken) {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         using var scope=InvocationCancellation.Enter(cancellationToken);InvocationCancellation.Check(false);return Invoke(request);
     }
     public DmmView Dmm => new(this);
@@ -109,6 +111,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     }
     public void Recover()
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckLifecycle();
         using var wait = ProviderInvocationContext.BeginWait(this);
         ReserveOperation();
@@ -134,6 +137,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
 
     private void CloseCore(bool requireShutdown, bool replayOutcome)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckReentrancy();
         using var closeCancellation = InvocationCancellation.Enter(CancellationToken.None);
         using var wait = ProviderInvocationContext.BeginWait(this);
