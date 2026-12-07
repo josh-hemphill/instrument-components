@@ -245,6 +245,15 @@ fn selected_profile(
     routes: &ProfileRoutes,
     context: &OpenContext<'_>,
 ) -> Result<Profile> {
+    if context.candidate.endpoint.scheme.trim().is_empty()
+        || !context.candidate.endpoint.scheme.is_ascii()
+        || context.candidate.endpoint.address.trim().is_empty()
+    {
+        return Err(error(
+            ErrorKind::InvalidArgument,
+            "Nonempty ASCII scheme and resource address required",
+        ));
+    }
     let profile = routes
         .get(&endpoint_key(&context.candidate.endpoint))
         .unwrap_or(default);
@@ -255,6 +264,54 @@ fn selected_profile(
         ));
     }
     Ok(profile.clone())
+}
+/// Optional passive operation inspection. Results concern fresh configuration and
+/// host declarations only; no connector, mode, physical or future-state proof.
+mod inspection;
+pub use inspection::{NumericChannelInventory, ScpiFactoryInspection};
+fn inspect_profile(
+    profile: &Profile,
+    declared: MessageCapabilities,
+    required: &BTreeSet<Operation>,
+) -> Result<BTreeSet<Operation>> {
+    if declared.max_body_bytes == 0 || declared.max_body_bytes > 1_000_000 {
+        return Err(DriverError::new(
+            ErrorKind::UnsupportedOperation,
+            "Host response bound outside static engine limit",
+        ));
+    }
+    let selected = operations(profile);
+    if !required.is_subset(&selected) {
+        return Err(DriverError::new(
+            ErrorKind::UnsupportedOperation,
+            "Required operation unavailable under declarations",
+        ));
+    }
+    Ok(selected)
+}
+impl ScpiFactoryInspection for ScpiFactory {
+    fn inspect_numeric_channels(
+        &self,
+        context: &OpenContext<'_>,
+        declared: MessageCapabilities,
+    ) -> Result<Option<NumericChannelInventory>> {
+        self.inspect_operations(context, declared)?;
+        selected_profile(&self.profile, &self.routes, context)?
+            .channel_ids()
+            .map(|channels| NumericChannelInventory::new(channels.iter().copied()))
+            .transpose()
+    }
+    fn inspect_operations(
+        &self,
+        context: &OpenContext<'_>,
+        declared: MessageCapabilities,
+    ) -> Result<BTreeSet<Operation>> {
+        inspect_profile(
+            &selected_profile(&self.profile, &self.routes, context)?,
+            declared,
+            context.required,
+        )
+    }
 }
 #[derive(Clone)]
 pub struct ScpiFactory {

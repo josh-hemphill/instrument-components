@@ -2,13 +2,59 @@
 //! This crate does not depend on the legacy core, SCPI, VISA, or any device package.
 use instrument_api::catalog::{CatalogExecutor, CatalogReply, CatalogRequest};
 use instrument_api::*;
-use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{
     atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering},
     Arc, Mutex, MutexGuard,
 };
 
+#[cfg(feature = "async")]
+mod attachment;
+#[cfg(feature = "async")]
+pub use attachment::{
+    CatalogInvocationAttachment, CatalogInvocationFence, CatalogInvocationFrame,
+    CatalogInvocationRegistrar,
+};
+#[cfg(feature = "async")]
+mod deadline;
+mod invocation;
+mod timing;
+#[cfg(feature = "async")]
+pub use deadline::{InvocationAdmission, InvocationClock, InvocationDeadline};
+pub use timing::whole_readiness_milliseconds;
+/// Per-caller metadata wait edge; dropping it does not request or cancel close.
+pub struct CloseJoinGuard {
+    _wait: invocation::Wait,
+}
+mod release;
+#[cfg(feature = "async")]
+use release::discard_panic;
+use release::{catch_provider_panic, release_backend};
+/// Actual host resource release, independent of protocol shutdown or electrical
+/// safety. Failed release is terminal with unknown release, never success.
+#[derive(Clone, Debug)]
+pub struct ResourceReleaseSnapshot {
+    pub attempt_started: bool,
+    pub resource_terminal: bool,
+    pub release_result: Option<Result<()>>,
+    pub interrupted: bool,
+}
+#[derive(Default)]
+struct BackendReleaseState {
+    started: bool,
+    interrupted: bool,
+    result: Option<Result<()>>,
+}
+impl BackendReleaseState {
+    fn snapshot(&self) -> ResourceReleaseSnapshot {
+        ResourceReleaseSnapshot {
+            attempt_started: self.started,
+            resource_terminal: self.result.is_some(),
+            release_result: self.result.clone(),
+            interrupted: self.interrupted,
+        }
+    }
+}
 fn shutdown_supported(operations: &BTreeSet<Operation>) -> bool {
     operations.contains(&Operation::Shutdown)
         || operations.contains(&Operation::Catalog(
@@ -18,11 +64,18 @@ fn shutdown_supported(operations: &BTreeSet<Operation>) -> bool {
 fn error(kind: ErrorKind, message: impl Into<String>) -> DriverError {
     DriverError::new(kind, message)
 }
-thread_local! { static ACTIVE: RefCell<BTreeSet<usize>> = const { RefCell::new(BTreeSet::new()) }; }
-struct Active(usize);
-impl Active {
-    fn check(id: usize) -> Result<()> {
-        if ACTIVE.with(|a| a.borrow().contains(&id)) {
+// Per-session thread evidence has no destructor-order dependency on TLS.
+struct Active<'a> {
+    thread: &'a Mutex<Option<std::thread::ThreadId>>,
+    _context: invocation::Execution,
+}
+impl<'a> Active<'a> {
+    fn check(
+        owner: &Mutex<Option<std::thread::ThreadId>>,
+        identity: &invocation::Owner,
+    ) -> Result<()> {
+        invocation::reject(identity)?;
+        if *owner.lock().unwrap_or_else(|p| p.into_inner()) == Some(std::thread::current().id()) {
             Err(error(
                 ErrorKind::DriverContractViolation,
                 "backend must not reenter its device handle",
@@ -31,20 +84,23 @@ impl Active {
             Ok(())
         }
     }
-    fn enter(id: usize) -> Self {
-        ACTIVE.with(|a| {
-            a.borrow_mut().insert(id);
-        });
-        Self(id)
+    fn enter(
+        owner: &'a Mutex<Option<std::thread::ThreadId>>,
+        identity: &invocation::Owner,
+    ) -> Self {
+        *owner.lock().unwrap_or_else(|p| p.into_inner()) = Some(std::thread::current().id());
+        Self {
+            thread: owner,
+            _context: invocation::enter(identity),
+        }
     }
 }
-impl Drop for Active {
+impl Drop for Active<'_> {
     fn drop(&mut self) {
-        ACTIVE.with(|a| {
-            a.borrow_mut().remove(&self.0);
-        });
+        *self.thread.lock().unwrap_or_else(|p| p.into_inner()) = None;
     }
 }
+
 fn measurement(value: Measurement) -> Result<Measurement> {
     if value.status == MeasurementStatus::Valid && !value.value.is_finite() {
         Err(error(
@@ -153,6 +209,14 @@ pub struct MatchEvidence {
     pub explicit: bool,
 }
 
+/// Passive frozen registration envelope, not proof of endpoint/provider support.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RegistrationSnapshot {
+    pub evidence: MatchEvidence,
+    pub operations: BTreeSet<Operation>,
+    pub execution_modes: BTreeSet<ExecutionMode>,
+}
+
 struct Registration {
     descriptor: DriverDescriptor,
     factory: Arc<dyn DriverFactory>,
@@ -166,6 +230,8 @@ pub struct DriverRegistry {
 
 impl DriverRegistry {
     pub fn new(factories: impl IntoIterator<Item = Arc<dyn DriverFactory>>) -> Result<Self> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         let mut registrations = BTreeMap::new();
         for factory in factories {
             let descriptor = factory.descriptor();
@@ -316,6 +382,21 @@ impl DriverRegistry {
         Ok(first.clone())
     }
 
+    /// Select a frozen registration envelope without opening or probing a device.
+    pub fn inspect(
+        &self,
+        candidate: &Candidate,
+        selection: &Selection,
+    ) -> Result<RegistrationSnapshot> {
+        let evidence = self.select(candidate, selection)?;
+        let registration = &self.registrations[&evidence.driver_id];
+        Ok(RegistrationSnapshot {
+            evidence,
+            operations: registration.descriptor.operations.clone(),
+            execution_modes: registration.modes.clone(),
+        })
+    }
+
     /// Selection/passive discovery never opens or probes the endpoint.
     pub fn open(
         &self,
@@ -325,6 +406,8 @@ impl DriverRegistry {
         mode: ExecutionMode,
         ownership: ConnectionOwnership,
     ) -> Result<DeviceHandle> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         if mode != ExecutionMode::Sync {
             return Err(error(
                 ErrorKind::UnsupportedExecutionMode,
@@ -345,47 +428,70 @@ impl DriverRegistry {
                 "required operation outside driver support envelope",
             ));
         }
-        let mut backend = registration.factory.open(&OpenContext {
-            candidate,
-            ownership,
-            required,
-        })?;
-        let operations = backend.operations();
-        let invalid = operations
-            .iter()
-            .any(|o| matches!(o, Operation::Catalog(_)))
-            && backend.catalog().is_none()
-            || !operations.is_subset(&registration.descriptor.operations)
-            || (operations.contains(&Operation::MeasureVoltageDc) && backend.dmm().is_none())
-            || ([
-                Operation::SetVoltage,
-                Operation::ReadVoltage,
-                Operation::OutputEnable,
-            ]
-            .iter()
-            .any(|o| operations.contains(o))
-                && backend.psu().is_none())
-            || (operations.contains(&Operation::RemoteSense) && backend.remote_sense().is_none())
-            || (operations.contains(&Operation::Reset) && backend.reset().is_none())
-            || (operations.contains(&Operation::Shutdown) && backend.shutdown().is_none());
-        if invalid || !required.is_subset(&operations) {
-            let kind = if invalid {
-                ErrorKind::DriverContractViolation
-            } else {
-                ErrorKind::UnsupportedOperation
-            };
-            let cleanup = backend
-                .close()
-                .err()
-                .map(|e| format!("; cleanup: {e}"))
-                .unwrap_or_default();
-            return Err(error(
-                kind,
-                format!("invalid/insufficient opened capabilities{cleanup}"),
-            ));
-        }
+        let mut backend = catch_provider_panic(
+            || {
+                registration.factory.open(&OpenContext {
+                    candidate,
+                    ownership,
+                    required,
+                })
+            },
+            "provider factory open panicked",
+        )
+        .and_then(|value| value)?;
+        let validation = catch_provider_panic(
+            || {
+                let operations = backend.operations();
+                let invalid = operations
+                    .iter()
+                    .any(|o| matches!(o, Operation::Catalog(_)))
+                    && backend.catalog().is_none()
+                    || !operations.is_subset(&registration.descriptor.operations)
+                    || (operations.contains(&Operation::MeasureVoltageDc)
+                        && backend.dmm().is_none())
+                    || ([
+                        Operation::SetVoltage,
+                        Operation::ReadVoltage,
+                        Operation::OutputEnable,
+                    ]
+                    .iter()
+                    .any(|o| operations.contains(o))
+                        && backend.psu().is_none())
+                    || (operations.contains(&Operation::RemoteSense)
+                        && backend.remote_sense().is_none())
+                    || (operations.contains(&Operation::Reset) && backend.reset().is_none())
+                    || (operations.contains(&Operation::Shutdown) && backend.shutdown().is_none());
+                if invalid || !required.is_subset(&operations) {
+                    Err(error(
+                        if invalid {
+                            ErrorKind::DriverContractViolation
+                        } else {
+                            ErrorKind::UnsupportedOperation
+                        },
+                        "invalid/insufficient opened capabilities",
+                    ))
+                } else {
+                    Ok(operations)
+                }
+            },
+            "provider capability validation panicked",
+        )
+        .and_then(|value| value);
+        let operations = match validation {
+            Ok(operations) => operations,
+            Err(mut failure) => {
+                if let Err(cleanup) = release_backend(backend, |backend| backend.close()) {
+                    failure.message.push_str(&format!("; cleanup: {cleanup}"));
+                }
+                return Err(failure);
+            }
+        };
         Ok(DeviceHandle {
             inner: Arc::new(Inner {
+                owner: invocation::Owner::default(),
+                close_result: Mutex::new(None),
+                active_thread: Mutex::new(None),
+                release: Mutex::new(BackendReleaseState::default()),
                 close_request: AtomicU8::new(0),
                 closed: AtomicBool::new(false),
                 waiting: AtomicUsize::new(0),
@@ -407,6 +513,10 @@ struct Session {
     close_outcome: Option<(bool, Result<()>)>,
 }
 struct Inner {
+    close_result: Mutex<Option<Result<()>>>,
+    owner: invocation::Owner,
+    active_thread: Mutex<Option<std::thread::ThreadId>>,
+    release: Mutex<BackendReleaseState>,
     close_request: AtomicU8, // 0 open; 1 resource-only close; 2 shutdown close.
     closed: AtomicBool,
     waiting: AtomicUsize,
@@ -417,9 +527,18 @@ struct Inner {
 impl Drop for Inner {
     fn drop(&mut self) {
         // Resource release only, never implicit reset/output commands on Drop.
+        let _context = invocation::enter(&self.owner);
         let session = self.session.get_mut().unwrap_or_else(|p| p.into_inner());
-        if let Some(mut backend) = session.backend.take() {
-            let _ = backend.close();
+        if let Some(backend) = session.backend.take() {
+            self.release
+                .get_mut()
+                .unwrap_or_else(|p| p.into_inner())
+                .started = true;
+            let result = release_backend(backend, |backend| backend.close());
+            self.release
+                .get_mut()
+                .unwrap_or_else(|p| p.into_inner())
+                .result = Some(result);
         }
     }
 }
@@ -431,6 +550,13 @@ pub struct DeviceHandle {
 }
 
 impl DeviceHandle {
+    /// Validate and register this caller before any facade close fence changes.
+    pub fn begin_close_join(&self) -> Result<CloseJoinGuard> {
+        Active::check(&self.inner.active_thread, &self.inner.owner)?;
+        Ok(CloseJoinGuard {
+            _wait: invocation::begin_wait(&self.inner.owner)?,
+        })
+    }
     /// True as soon as close rejects new/queued work, including after close completes.
     pub fn closing_requested(&self) -> bool {
         self.inner.close_request.load(Ordering::Acquire) != 0
@@ -445,11 +571,31 @@ impl DeviceHandle {
     pub fn operations(&self) -> &BTreeSet<Operation> {
         &self.inner.operations
     }
-    fn id(&self) -> usize {
-        Arc::as_ptr(&self.inner) as usize
+    pub fn close_outcome_snapshot(&self) -> Option<Result<()>> {
+        self.inner
+            .close_result
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .clone()
+    }
+    pub fn resource_release_snapshot(&self) -> ResourceReleaseSnapshot {
+        self.inner
+            .release
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .snapshot()
+    }
+    /// Nonwaiting fence. Close performs actual joining and resource release.
+    pub fn request_close(&self, require_shutdown: bool) {
+        let _ = self.inner.close_request.compare_exchange(
+            0,
+            if require_shutdown { 2 } else { 1 },
+            Ordering::AcqRel,
+            Ordering::Acquire,
+        );
     }
     fn lifecycle(&self) -> Result<()> {
-        Active::check(self.id())?;
+        Active::check(&self.inner.active_thread, &self.inner.owner)?;
         if self.inner.closed.load(Ordering::Acquire) {
             return Err(error(ErrorKind::SessionClosed, "session closed"));
         }
@@ -486,7 +632,10 @@ impl DeviceHandle {
         operation: Operation,
         f: impl FnOnce(&mut dyn DeviceBackend) -> Result<T>,
     ) -> Result<T> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         self.lifecycle()?;
+        let _wait = invocation::begin_wait(&self.inner.owner)?;
         let mut session = self.lock()?;
         if session.backend.is_none() {
             return Err(error(ErrorKind::SessionClosed, "session closed"));
@@ -506,8 +655,12 @@ impl DeviceHandle {
                 format!("{operation:?}"),
             ));
         }
-        let _active = Active::enter(self.id());
-        let result = f(session.backend.as_deref_mut().unwrap());
+        let _active = Active::enter(&self.inner.active_thread, &self.inner.owner);
+        let result = catch_provider_panic(
+            || f(session.backend.as_deref_mut().unwrap()),
+            "provider invocation panicked",
+        )
+        .and_then(|value| value);
         let result = if matches!(&result,Err(e)if e.kind==ErrorKind::CancelledBeforeDispatch) {
             result
         } else {
@@ -550,7 +703,10 @@ impl DeviceHandle {
         })
     }
     pub fn recover(&self) -> Result<()> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         self.lifecycle()?;
+        let _wait = invocation::begin_wait(&self.inner.owner)?;
         let mut session = self.lock()?;
         if self.inner.close_request.load(Ordering::Acquire) != 0 {
             return Err(error(ErrorKind::SessionClosing, "close requested"));
@@ -558,12 +714,14 @@ impl DeviceHandle {
         if !session.needs_recovery {
             return Ok(());
         }
-        let _active = Active::enter(self.id());
+        let _active = Active::enter(&self.inner.active_thread, &self.inner.owner);
         let backend = session
             .backend
             .as_deref_mut()
             .ok_or_else(|| error(ErrorKind::SessionClosed, "closed"))?;
-        backend.recover()?;
+        catch_provider_panic(|| backend.recover(), "provider recovery panicked")
+            .and_then(|value| value)?;
+        instrument_api::cancellation::check(true)?;
         session.needs_recovery = false;
         Ok(())
     }
@@ -571,7 +729,11 @@ impl DeviceHandle {
     /// always closes resources even if shutdown fails. Repeated checked close replays
     /// the first outcome and cannot strengthen a resource-only close into shutdown.
     pub fn close(&self, require_shutdown: bool) -> Result<()> {
-        Active::check(self.id())?;
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
+        let _close_cancellation = instrument_api::cancellation::Scope::enter(Arc::new(|| false));
+        Active::check(&self.inner.active_thread, &self.inner.owner)?;
+        let _wait = invocation::begin_wait(&self.inner.owner)?;
         let requested = if require_shutdown { 2 } else { 1 };
         let first = match self.inner.close_request.compare_exchange(
             0,
@@ -598,62 +760,83 @@ impl DeviceHandle {
                 )),
             };
         };
-        let _active = Active::enter(self.id());
+        let _active = Active::enter(&self.inner.active_thread, &self.inner.owner);
         let mut failures = Vec::new();
-        if shutdown_requested && !shutdown_supported(&self.inner.operations) {
-            failures.push("safe shutdown is not enabled for this session".into());
-        } else if shutdown_requested {
-            let recovered = if session.needs_recovery {
-                match backend.recover() {
-                    Ok(()) => true,
-                    Err(e) => {
-                        failures.push(e.to_string());
-                        false
-                    }
-                }
-            } else {
-                true
-            };
-            if recovered {
-                if !self.inner.operations.contains(&Operation::Shutdown) {
-                    match backend
-                        .catalog()
-                        .ok_or_else(|| {
-                            error(
-                                ErrorKind::DriverContractViolation,
-                                "shutdown catalog removed",
-                            )
-                        })
-                        .and_then(|b| b.invoke(CatalogRequest::Shutdown))
-                        .and_then(|r| r.into_unit())
-                    {
-                        Ok(()) => (),
-                        Err(e) => failures.push(e.to_string()),
-                    }
-                } else {
-                    match backend.shutdown() {
-                        Some(shutdown) => {
-                            if let Err(e) = shutdown.shutdown() {
+        let protocol = catch_provider_panic(
+            || {
+                if shutdown_requested && !shutdown_supported(&self.inner.operations) {
+                    failures.push("safe shutdown is not enabled for this session".into());
+                } else if shutdown_requested {
+                    let recovered = if session.needs_recovery {
+                        match backend.recover() {
+                            Ok(()) => true,
+                            Err(e) => {
                                 failures.push(e.to_string());
+                                false
                             }
                         }
-                        None => failures.push("safe shutdown unsupported".into()),
+                    } else {
+                        true
+                    };
+                    if recovered {
+                        if !self.inner.operations.contains(&Operation::Shutdown) {
+                            match backend
+                                .catalog()
+                                .ok_or_else(|| {
+                                    error(
+                                        ErrorKind::DriverContractViolation,
+                                        "shutdown catalog removed",
+                                    )
+                                })
+                                .and_then(|b| b.invoke(CatalogRequest::Shutdown))
+                                .and_then(|r| r.into_unit())
+                            {
+                                Ok(()) => (),
+                                Err(e) => failures.push(e.to_string()),
+                            }
+                        } else {
+                            match backend.shutdown() {
+                                Some(shutdown) => {
+                                    if let Err(e) = shutdown.shutdown() {
+                                        failures.push(e.to_string());
+                                    }
+                                }
+                                None => failures.push("safe shutdown unsupported".into()),
+                            }
+                        }
                     }
                 }
-            }
+            },
+            "protocol shutdown panicked",
+        );
+        if let Err(failure) = protocol {
+            failures.push(failure.to_string());
         }
-        if let Err(e) = backend.close() {
-            failures.push(e.to_string());
+        self.inner
+            .release
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .started = true;
+        let released = release_backend(backend, |backend| backend.close());
+        self.inner
+            .release
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .result = Some(released.clone());
+        if let Err(failure) = released {
+            failures.push(failure.to_string());
         }
-        // Finish destruction while reentry is still guarded and before publishing
-        // completion. A provider's Drop must not reenter the held session mutex.
-        drop(backend);
         let outcome = if failures.is_empty() {
             Ok(())
         } else {
             Err(error(ErrorKind::Shutdown, failures.join("; ")))
         };
         session.close_outcome = Some((shutdown_requested, outcome.clone()));
+        *self
+            .inner
+            .close_result
+            .lock()
+            .unwrap_or_else(|p| p.into_inner()) = Some(outcome.clone());
         self.inner.closed.store(true, Ordering::Release);
         if outcome.is_err() {
             outcome

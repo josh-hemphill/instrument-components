@@ -110,7 +110,7 @@ jobs:
 
   nuget:
     name: Publish to NuGet
-    needs: [validate, ci, dotnet]
+    needs: [validate, ci, dotnet, tap-package]
     runs-on: windows-latest
     permissions:
       contents: read
@@ -125,10 +125,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: dotnet pack dotnet/src/InstrumentComponents/InstrumentComponents.csproj -c Release -o nupkg -p:Version=${{ needs.validate.outputs.version }}
-      - run: dotnet pack dotnet/src/InstrumentComponents.Visa/InstrumentComponents.Visa.csproj -c Release -o nupkg -p:Version=${{ needs.validate.outputs.version }}
-      - run: dotnet pack dotnet/src/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.csproj -c Release -o nupkg -p:Version=${{ needs.validate.outputs.version }}
-      - run: dotnet pack dotnet/src/InstrumentComponents.OpenTap.Visa/InstrumentComponents.OpenTap.Visa.csproj -c Release -o nupkg -p:Version=${{ needs.validate.outputs.version }}
+      # Publish the exact archives from the coordinated tested TAP/NuGet producer.
+      - uses: actions/download-artifact@v4
+        with:
+          name: root-nuget-cohort
+          path: nupkg
       - name: Authenticate to NuGet
         uses: NuGet/login@v1
         id: nuget-auth
@@ -171,8 +172,27 @@ jobs:
           dotnet-version: |
             8.0.x
             9.0.x
-      - run: dotnet build dotnet/src/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.csproj -c Release -p:CreateOpenTapPackage=true
+      - run: dotnet build dotnet/src/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.csproj -c Release -p:CreateOpenTapPackage=true -p:UsePackagedDriverSdk=true
       - run: node tools/verify-opentap-package.ts "${{ needs.validate.outputs.version }}"
+      - name: Produce matching root NuGet archives without overriding helper versions
+        shell: pwsh
+        run: |
+          foreach ($name in @('InstrumentComponents','InstrumentComponents.Visa','InstrumentComponents.OpenTap','InstrumentComponents.OpenTap.Visa')) {
+            dotnet pack "dotnet/src/$name/$name.csproj" -c Release -o nupkg -p:UsePackagedDriverSdk=true -p:CreateOpenTapPackage=false
+            if ($LASTEXITCODE -ne 0) { throw "Pack failed: $name" }
+          }
+      - name: Verify exact compiled TAP and NuGet cohort
+        run: python tools/validate-dotnet-cohort.py --tap dotnet/src/InstrumentComponents.OpenTap/bin/Release/net8.0/InstrumentComponents.OpenTap.${{ needs.validate.outputs.version }}.TapPackage --packages nupkg --output cohort/dotnet-cohort.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: root-nuget-cohort
+          path: nupkg/*.nupkg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: root-dotnet-cohort-proof
+          path: cohort/dotnet-cohort.json
+          if-no-files-found: error
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

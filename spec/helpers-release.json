@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "0.1.0-alpha.1",
+  "sdkVersion": "0.4.0-alpha.3",
+  "tagPrefix": "helpers-v",
+  "rustPackages": [
+    "instrument-io",
+    "instrument-analysis",
+    "instrument-workflows"
+  ],
+  "nugetPackages": [
+    "InstrumentComponents.IO",
+    "InstrumentComponents.Analysis",
+    "InstrumentComponents.Workflows"
+  ],
+  "frameworks": [
+    "net8.0",
+    "net10.0"
+  ],
+  "runtimeIdentifiers": [
+    "linux-x64",
+    "win-x64"
+  ],
+  "publicationRequiresNativePlatformJobs": true,
+  "hardwareValidated": false,
+  "published": false
+}

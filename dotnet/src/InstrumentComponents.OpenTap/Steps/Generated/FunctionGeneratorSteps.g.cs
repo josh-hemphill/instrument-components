@@ -146,8 +146,7 @@ public sealed class FunctionGeneratorProgramAmplitudeStep : InstrumentBoundStep<
 
         var request = new global::InstrumentComponents.Drivers.Catalog.FunctionGeneratorProgramAmplitudeRequest(Value, AmplitudeUnit, MaximumError);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoAmplitude();
-        TypedResults.PublishAmplitude(Results, "FunctionGeneratorProgramAmplitude", value, instrument, request.Value, request.MaximumError, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -162,8 +161,7 @@ public sealed class FunctionGeneratorReadAmplitudeStep : InstrumentBoundStep<Fun
 
         var request = new global::InstrumentComponents.Drivers.Catalog.FunctionGeneratorReadAmplitudeRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoAmplitude();
-        TypedResults.PublishAmplitude(Results, "FunctionGeneratorReadAmplitude", value, instrument, null, null, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -178,9 +176,8 @@ public sealed class FunctionGeneratorReadFrequencyStep : InstrumentBoundStep<Fun
 
         var request = new global::InstrumentComponents.Drivers.Catalog.FunctionGeneratorReadFrequencyRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "FunctionGeneratorReadFrequency", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -194,9 +191,8 @@ public sealed class FunctionGeneratorReadOffsetStep : InstrumentBoundStep<Functi
 
         var request = new global::InstrumentComponents.Drivers.Catalog.FunctionGeneratorReadOffsetRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "FunctionGeneratorReadOffset", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -210,9 +206,8 @@ public sealed class FunctionGeneratorReadPulseWidthStep : InstrumentBoundStep<Fu
 
         var request = new global::InstrumentComponents.Drivers.Catalog.FunctionGeneratorReadPulseWidthRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "FunctionGeneratorReadPulseWidth", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -226,9 +221,8 @@ public sealed class FunctionGeneratorReadRampSymmetryStep : InstrumentBoundStep<
 
         var request = new global::InstrumentComponents.Drivers.Catalog.FunctionGeneratorReadRampSymmetryRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "FunctionGeneratorReadRampSymmetry", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 

@@ -8,14 +8,27 @@ namespace InstrumentComponents.Runtime;
 /// <summary>Shared synchronous connection and whole-operation serialization boundary.</summary>
 public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
 {
-    private readonly object _gate = new();
+    // One logical reservation covers invocation and release. Waiting acquires
+    // the permit before provider or host code runs, without retaining a monitor.
+    private readonly SemaphoreSlim _reservation = new(1, 1);
     private IDeviceBackend? _backend;
     private bool _needsRecovery;
+    private readonly ResourceReleaseEvidence _release = new();
+    public ResourceReleaseSnapshot ResourceReleaseSnapshot => _release.Snapshot;
+    public bool RecoveryRequired => Volatile.Read(ref _needsRecovery);
     private bool _closeRequiresShutdown;
     private ExceptionDispatchInfo? _closeFailure;
     private int _operationThread;
     private int _waiting;
     private int _lifecycle; // 0 open, 1 resource-close requested, 3 shutdown-close requested, 2 closed.
+    /// <summary>Validate a join context without requesting close, invoking I/O, or waiting.</summary>
+    public void ValidateCloseJoin() => CheckReentrancy();
+    /// <summary>Track this caller's pending join independently of a shared cleanup task. No I/O or close is requested.</summary>
+    public IDisposable BeginCloseJoin()
+    {
+        CheckReentrancy();
+        return ProviderInvocationContext.BeginWait(this);
+    }
     public IReadOnlySet<Operation> Operations { get; }
     public int PendingOperations => Volatile.Read(ref _waiting);
     public bool ClosingRequested => Volatile.Read(ref _lifecycle) != 0;
@@ -26,6 +39,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
 
     private void CheckReentrancy()
     {
+        ProviderInvocationContext.Reject(this);
         if (Volatile.Read(ref _operationThread) == Environment.CurrentManagedThreadId)
             throw Error(DriverErrorKind.DriverContractViolation, "Backend must not reenter its device handle.");
     }
@@ -37,17 +51,22 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         if (state != 0) throw Error(DriverErrorKind.SessionClosing, "Close requested.");
     }
 
-    private void EnterGate()
+    private void ReserveOperation()
     {
         Interlocked.Increment(ref _waiting);
-        try { while(!Monitor.TryEnter(_gate,2)) InvocationCancellation.Check(false); }
+        try
+        {
+            while (!_reservation.Wait(2)) InvocationCancellation.Check(false);
+        }
         finally { Interlocked.Decrement(ref _waiting); }
     }
 
     internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckLifecycle();
-        EnterGate();
+        using var wait = ProviderInvocationContext.BeginWait(this);
+        ReserveOperation();
         try
         {
             InvocationCancellation.Check(false);
@@ -55,6 +74,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             if (_needsRecovery && !ExplicitRecovery(operation)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Provider recovery required.");
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, operation.ToString());
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
+            using var providerContext = ProviderInvocationContext.Enter(this);
             try { var result=action(_backend!);InvocationCancellation.Check(true);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
             catch (Exception ex)
             {
@@ -65,16 +85,17 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             }
             finally { Volatile.Write(ref _operationThread, 0); }
         }
-        finally { Monitor.Exit(_gate); }
+        finally { _reservation.Release(); }
     }
 
     internal static bool ExplicitRecovery(Operation operation)=>operation is Operation.CatalogDeviceClear or Operation.CatalogAbortAndReset;
     public Drivers.Catalog.CatalogReply Invoke(Drivers.Catalog.CatalogRequest request) {
         request.Validate(); return Run(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), b => {
-            var reply = Capability(b.Catalog).Invoke(request); reply = reply.OwnedCopy(); reply.Validate(request); return reply;
+            return CatalogInvocation.Invoke(b, request);
         });
     }
     public Drivers.Catalog.CatalogReply Invoke(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken) {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         using var scope=InvocationCancellation.Enter(cancellationToken);InvocationCancellation.Check(false);return Invoke(request);
     }
     public DmmView Dmm => new(this);
@@ -90,18 +111,25 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     }
     public void Recover()
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckLifecycle();
-        EnterGate();
+        using var wait = ProviderInvocationContext.BeginWait(this);
+        ReserveOperation();
         try
         {
             CheckLifecycle();
             if (!_needsRecovery) return;
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
+            using var providerContext = ProviderInvocationContext.Enter(this);
             try { _backend!.Recover(); _needsRecovery = false; }
             finally { Volatile.Write(ref _operationThread, 0); }
         }
-        finally { Monitor.Exit(_gate); }
+        finally { _reservation.Release(); }
     }
+
+    /// <summary>Nonwaiting close fence; Join is performed by Close/Dispose.</summary>
+    public void RequestClose(bool requireShutdown = false)
+        => Interlocked.CompareExchange(ref _lifecycle, requireShutdown ? 3 : 1, 0);
 
     /// <summary>Reject queued work, wait for active work, optionally shut down, always release owned resources.</summary>
     public void Close(bool requireShutdown = false)
@@ -109,10 +137,13 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
 
     private void CloseCore(bool requireShutdown, bool replayOutcome)
     {
+        using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckReentrancy();
+        using var closeCancellation = InvocationCancellation.Enter(CancellationToken.None);
+        using var wait = ProviderInvocationContext.BeginWait(this);
         var firstRequest = Interlocked.CompareExchange(ref _lifecycle, requireShutdown ? 3 : 1, 0) == 0;
         var reportOutcome = replayOutcome || firstRequest;
-        EnterGate();
+        ReserveOperation();
         try
         {
             if (_backend is not { } backend)
@@ -125,9 +156,11 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
                 }
                 return;
             }
+            reportOutcome = true; // first actual release reports failure even after an earlier fence
             _closeRequiresShutdown = Volatile.Read(ref _lifecycle) == 3;
             _backend = null;
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
+            using var providerContext = ProviderInvocationContext.Enter(this);
             var failures = new List<Exception>();
             try
             {
@@ -150,7 +183,10 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             }
             finally
             {
-                try { backend.Dispose(); } catch (Exception ex) { failures.Add(ex); }
+                Exception? releaseFailure = null;
+                _release.Begin();
+                try { backend.Dispose(); } catch (Exception ex) { releaseFailure = ex; failures.Add(ex); }
+                finally { _release.Finish(releaseFailure); }
                 if (failures.Count > 0)
                     _closeFailure = ExceptionDispatchInfo.Capture(new DriverException(DriverErrorKind.Shutdown, "Shutdown/resource release failed.", new AggregateException(failures)));
                 Volatile.Write(ref _lifecycle, 2);
@@ -163,7 +199,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
                     throw Error(DriverErrorKind.Shutdown, "Cannot strengthen the first close request.");
             }
         }
-        finally { Monitor.Exit(_gate); }
+        finally { _reservation.Release(); }
     }
     /// <summary>Resource release only: no implicit reset or output commands.</summary>
     public void Dispose() => CloseCore(false, replayOutcome: false);

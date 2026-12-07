@@ -667,7 +667,13 @@ async fn last_worker_frontend_drop_and_worker_panic_do_not_orphan_resources_or_w
         h.measure_voltage_dc_async(None).await.unwrap_err().kind,
         ErrorKind::DriverContractViolation
     );
-    assert!(h.close(false).await.is_err());
+    // A contained invocation panic quarantines protocol use; it does not make
+    // the later actual resource-only close fail when the provider releases it.
+    assert!(h.recovery_required());
+    h.close(false).await.unwrap();
+    let release = h.resource_release_snapshot();
+    assert!(release.attempt_started && release.resource_terminal);
+    assert!(release.release_result.unwrap().is_ok());
     until(|| {
         trace
             .affinity

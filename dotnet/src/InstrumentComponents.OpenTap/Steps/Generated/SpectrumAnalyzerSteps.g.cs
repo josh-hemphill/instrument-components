@@ -14,8 +14,7 @@ public sealed class SpectrumAnalyzerCaptureSpectrumStep : InstrumentBoundStep<Sp
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerFetchSpectrumRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoSpectrumCapture();
-        TypedResults.PublishSpectrumCapture(Results, value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -39,8 +38,7 @@ public sealed class SpectrumAnalyzerCaptureTimeTraceStep : InstrumentBoundStep<S
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerCaptureTimeTraceRequest(TimeoutSeconds);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoSpectrumTimeTrace();
-        TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -81,8 +79,7 @@ public sealed class SpectrumAnalyzerFetchCompletedTimeTraceStep : InstrumentBoun
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerFetchCompletedTimeTraceRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoSpectrumTimeTrace();
-        TypedResults.PublishSpectrumTimeTrace(Results, value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -97,8 +94,7 @@ public sealed class SpectrumAnalyzerFetchSpectrumStep : InstrumentBoundStep<Spec
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerFetchTraceRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoSpectrumTrace();
-        TypedResults.PublishSpectrum(Results, value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -151,9 +147,8 @@ public sealed class SpectrumAnalyzerMarkerXStep : InstrumentBoundStep<SpectrumAn
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerMarkerXRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "SpectrumAnalyzerMarkerX", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -167,9 +162,8 @@ public sealed class SpectrumAnalyzerMarkerYStep : InstrumentBoundStep<SpectrumAn
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerMarkerYRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "SpectrumAnalyzerMarkerY", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -192,8 +186,7 @@ public sealed class SpectrumAnalyzerReadSweepCompleteStep : InstrumentBoundStep<
 
         var request = new global::InstrumentComponents.Drivers.Catalog.SpectrumAnalyzerReadSweepCompleteRequest(TimeoutSeconds);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoBoolean();
-        TypedResults.PublishBoolean(Results, "SpectrumAnalyzerReadSweepComplete", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }

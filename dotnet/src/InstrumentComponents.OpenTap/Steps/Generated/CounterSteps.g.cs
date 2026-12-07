@@ -70,9 +70,8 @@ public sealed class CounterMeasureDutyCycleChannelStep : InstrumentBoundStep<Cou
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterMeasureDutyCycleChannelRequest(Channel, GateSeconds);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "CounterMeasureDutyCycleChannel", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -100,9 +99,8 @@ public sealed class CounterMeasureFrequencyChannelStep : InstrumentBoundStep<Cou
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterMeasureFrequencyChannelRequest(Channel, GateSeconds);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "CounterMeasureFrequencyChannel", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -116,9 +114,8 @@ public sealed class CounterMeasureFrequencyQuantityStep : InstrumentBoundStep<Co
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterMeasureFrequencyRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "CounterMeasureFrequency", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -146,9 +143,8 @@ public sealed class CounterMeasurePeriodChannelStep : InstrumentBoundStep<Counte
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterMeasurePeriodChannelRequest(Channel, GateSeconds);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "CounterMeasurePeriodChannel", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -162,9 +158,8 @@ public sealed class CounterMeasurePeriodQuantityStep : InstrumentBoundStep<Count
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterMeasurePeriodRequest();
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "CounterMeasurePeriod", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -192,9 +187,8 @@ public sealed class CounterMeasurePulseWidthChannelStep : InstrumentBoundStep<Co
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterMeasurePulseWidthChannelRequest(Channel, GateSeconds);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "CounterMeasurePulseWidthChannel", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -220,9 +214,8 @@ public sealed class CounterMeasureTimeIntervalStep : InstrumentBoundStep<Counter
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterMeasureTimeIntervalRequest(StartChannel, StopChannel);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "CounterMeasureTimeInterval", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -247,8 +240,7 @@ public sealed class CounterReadTotalizeChannelStep : InstrumentBoundStep<Counter
 
         var request = new global::InstrumentComponents.Drivers.Catalog.CounterReadTotalizeChannelRequest(Channel, ResetAfter);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoCount();
-        TypedResults.PublishCount(Results, "CounterReadTotalizeChannel", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }

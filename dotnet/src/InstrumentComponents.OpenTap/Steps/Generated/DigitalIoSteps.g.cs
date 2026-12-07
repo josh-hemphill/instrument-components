@@ -33,9 +33,8 @@ public sealed class DigitalIoProgramClockFrequencyStep : InstrumentBoundStep<Dig
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoProgramClockFrequencyRequest(Module, Hz, MaximumError);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DigitalIoProgramClockFrequency", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -78,8 +77,7 @@ public sealed class DigitalIoReadClockEnabledStep : InstrumentBoundStep<DigitalI
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoReadClockEnabledRequest(Module);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoBoolean();
-        TypedResults.PublishBoolean(Results, "DigitalIoReadClockEnabled", value, instrument, request, execution.Context);
+        CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
     }
 }
@@ -102,9 +100,8 @@ public sealed class DigitalIoReadClockFrequencyStep : InstrumentBoundStep<Digita
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoReadClockFrequencyRequest(Module);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DigitalIoReadClockFrequency", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -126,9 +123,8 @@ public sealed class DigitalIoReadClockLevelStep : InstrumentBoundStep<DigitalIoI
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoReadClockLevelRequest(Module);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DigitalIoReadClockLevel", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 
@@ -180,9 +176,8 @@ public sealed class DigitalIoSetClockFrequencyStep : InstrumentBoundStep<Digital
 
         var request = new global::InstrumentComponents.Drivers.Catalog.DigitalIoSetClockFrequencyRequest(Module, Hz);
         var execution = instrument.ExecuteForResult(request);
-        var value = execution.Reply.IntoQuantity();
-        TypedResults.PublishQuantity(Results, "DigitalIoSetClockFrequency", value, instrument, request, execution.Context);
-        UpgradeVerdict(value.Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(value.Value) ? Verdict.Pass : Verdict.Fail);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
     }
 }
 

@@ -25,6 +25,9 @@ pub trait AsyncSafeShutdown: Send {
 /// is quarantined by the runtime. Use a worker for calls that outlive cancellation.
 /// Resource-only close is synchronous/nonblocking and must preserve borrowed I/O.
 /// An abandoned open future must release everything it acquired (normally via RAII).
+/// Providers must not invoke/join their own handle, including through spawned
+/// child tasks. SDK-owned worker/native hops preserve logical ancestry; arbitrary
+/// tokio::spawn tasks do not inherit that context and cannot be checked by the SDK.
 pub trait AsyncDeviceBackend: Send {
     /// Opt into SDK admission progress only when the entire top-level operation
     /// performs no hidden I/O or owned-state mutation. Every transfer, mutation
@@ -82,11 +85,36 @@ pub trait LocalSafeShutdown {
     fn shutdown(&mut self) -> Result<()>;
 }
 
+/// A catalog capability borrowed from the actor-owned backend. An adapted
+/// synchronous backend lends its original capability without resolving it again.
+pub enum WorkerCatalog<'a> {
+    Local(&'a mut dyn crate::catalog::LocalCatalogBackend),
+    Sync(&'a mut dyn crate::catalog::CatalogBackend),
+}
+
+impl WorkerCatalog<'_> {
+    pub fn invoke(
+        &mut self,
+        request: crate::catalog::CatalogRequest,
+    ) -> Result<crate::catalog::CatalogReply> {
+        match self {
+            Self::Local(capability) => capability.invoke(request),
+            Self::Sync(capability) => capability.invoke(request),
+        }
+    }
+}
+
 /// All construction, invocation and destruction stay on the owning thread, including
 /// failure/abandonment. Requests/results contain owned Send data, never this backend.
 pub trait WorkerBackend {
+    /// Stable, side-effect-free capability lookup. It must not perform I/O.
     fn catalog(&mut self) -> Option<&mut dyn crate::catalog::LocalCatalogBackend> {
         None
+    }
+    /// Resolve the exact catalog capability used by the next runtime invocation.
+    /// This is a stable, side-effect-free lookup and must not perform I/O.
+    fn resolve_catalog(&mut self) -> Option<WorkerCatalog<'_>> {
+        self.catalog().map(WorkerCatalog::Local)
     }
     fn operations(&self) -> BTreeSet<Operation>;
     fn dmm(&mut self) -> Option<&mut dyn LocalDmmMeasurement> {
@@ -175,6 +203,9 @@ impl WorkerBackend for SyncWorker {
         } else {
             None
         }
+    }
+    fn resolve_catalog(&mut self) -> Option<WorkerCatalog<'_>> {
+        self.0.catalog().map(WorkerCatalog::Sync)
     }
     fn operations(&self) -> BTreeSet<Operation> {
         self.0.operations()

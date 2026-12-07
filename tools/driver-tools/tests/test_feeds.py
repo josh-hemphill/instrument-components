@@ -18,11 +18,12 @@ class FeedTests(unittest.TestCase):
     def fixture(self,root,version=VERSION):
         artifact=root/'artifact';artifact.mkdir();records=[]
         for package in sorted(RUST|DOTNET|{'instrument-driver-tools','cargo-dependencies'}):
-            name=package+'-'+version+'.crate' if package in RUST else package+'.'+version+'.nupkg' if package in DOTNET else 'cargo-dependencies.tar.gz' if package=='cargo-dependencies' else 'instrument_driver_tools-'+python_version(version)+'-py3-none-any.whl'
+            package_version = feeds.HELPERS_VERSION if package in feeds.HELPERS_RUST | feeds.HELPERS_DOTNET else version
+            name=package+'-'+package_version+'.crate' if package in RUST else package+'.'+package_version+'.nupkg' if package in DOTNET else 'cargo-dependencies.tar.gz' if package=='cargo-dependencies' else 'instrument_driver_tools-'+python_version(version)+'-py3-none-any.whl'
             archive=artifact/name
             if package in RUST or package=='cargo-dependencies':
                 with tarfile.open(archive,'w:gz') as tar:
-                    member=tarfile.TarInfo((package+'-'+version if package in RUST else 'ordinary-1.0.0')+'/Cargo.toml');data=b'[package]\n';member.size=len(data);tar.addfile(member,io.BytesIO(data))
+                    member=tarfile.TarInfo((package+'-'+package_version if package in RUST else 'ordinary-1.0.0')+'/Cargo.toml');data=b'[package]\n';member.size=len(data);tar.addfile(member,io.BytesIO(data))
             else:archive.write_bytes(b'transferred package')
             records.append(dict(package=package,archive='/producer/private/path/'+name,sha256=hashlib.sha256(archive.read_bytes()).hexdigest()))
         (artifact/'packages.json').write_text(json.dumps(records));return artifact

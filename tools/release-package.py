@@ -75,6 +75,7 @@ def main():
     group.add_argument('--nuget', type=Path, help='Already packed NuGet archive')
     parser.add_argument('--output', type=Path, default=Path('publication-proof'))
     parser.add_argument('--replay-record', type=Path, help='Retained original identity record; source/package/archive must all match')
+    parser.add_argument('--expected-archive', type=Path, help='Qualified producer archive; a source rebuild or supplied package must match every byte before publication')
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args()
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
@@ -113,6 +114,8 @@ def main():
             raise ValueError('Rust source rebuild differs from retained original; do not republish or retag')
         archive = original
     local = archive.read_bytes()
+    if args.expected_archive and local != args.expected_archive.read_bytes():
+        raise ValueError('Publication archive differs from the qualified producer archive; stop before contacting the registry')
     identity = digest(local) if args.crate else nuget_payload(local)
     args.output.mkdir(parents=True, exist_ok=True)
     # Retain the original local archive and preflight before attempting publication.
@@ -124,6 +127,8 @@ def main():
                  archiveSha256=digest(local), canonicalPayloadSha256=identity,
                  identityRule='archive-sha256' if args.crate else 'zip-member-names-and-bytes-excluding-root-nuget-signature',
                  registryUrl=url, stage='preflight', hardwareValidated=False)
+    if args.expected_archive:
+        proof['qualifiedArchiveSha256'] = digest(local)
     record = args.output / (name + '.json')
     def save():
         record.write_text(json.dumps(proof, indent=2) + '\n')

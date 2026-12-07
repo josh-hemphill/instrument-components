@@ -21,7 +21,7 @@ class VersionTransitionTests(unittest.TestCase):
             root = Path(directory)
             shutil.copytree(ROOT / 'tools/driver-tools', root / 'tools/driver-tools', ignore=shutil.ignore_patterns('__pycache__', '*.egg-info', 'build', 'dist'))
             manifest = json.loads((ROOT / 'spec/driver-sdk-release.json').read_text())
-            files = ['spec/driver-sdk-release.json', 'tools/validate-sdk-release.py', 'tools/validate-driver-sdk.py',
+            files = ['spec/helpers-release.json', 'spec/driver-sdk-release.json', 'tools/validate-sdk-release.py', 'tools/validate-driver-sdk.py',
                      'crates/instrument-api/src/lib.rs', 'dotnet/src/InstrumentComponents.Abstractions/Drivers.cs']
             files += [f'crates/{name}/Cargo.toml' for name in manifest['rustPackages']]
             files += [f'dotnet/src/{name}/{name}.csproj' for name in manifest['nugetPackages']]
@@ -57,20 +57,23 @@ class VersionTransitionTests(unittest.TestCase):
             records = []
             rust = ['instrument-api', 'instrument-runtime', 'instrument-scpi', 'instrument-testkit', 'instrument-components']
             dotnet = ['InstrumentComponents.Abstractions', 'InstrumentComponents.Runtime', 'InstrumentComponents.Scpi', 'InstrumentComponents.TestKit', 'InstrumentComponents']
+            helpers = json.loads((root/'spec/helpers-release.json').read_text())
+            rust += helpers['rustPackages']; dotnet += helpers['nugetPackages']
             for name in rust + dotnet + ['instrument-driver-tools', 'cargo-dependencies']:
+                package_version = helpers['version'] if name in helpers['rustPackages'] + helpers['nugetPackages'] else future
                 if name in rust or name == 'cargo-dependencies':
-                    filename = name + '-' + future + '.crate' if name in rust else name + '.tar.gz'
+                    filename = name + '-' + package_version + '.crate' if name in rust else name + '.tar.gz'
                     path = artifact / filename
                     with tarfile.open(path, 'w:gz') as archive:
-                        crate = name + '-' + future if name in rust else 'ordinary-1.0.0'
-                        data = ('[package]\nname="' + name + '"\nversion="' + future + '"\n').encode()
+                        crate = name + '-' + package_version if name in rust else 'ordinary-1.0.0'
+                        data = ('[package]\nname="' + name + '"\nversion="' + package_version + '"\n').encode()
                         member = tarfile.TarInfo(crate + '/Cargo.toml')
                         member.size = len(data)
                         archive.addfile(member, io.BytesIO(data))
                 elif name in dotnet:
-                    path = artifact / (name + '.' + future + '.nupkg')
+                    path = artifact / (name + '.' + package_version + '.nupkg')
                     with zipfile.ZipFile(path, 'w') as archive:
-                        archive.writestr(name + '.nuspec', '<package><metadata><id>' + name + '</id><version>' + future + '</version></metadata></package>')
+                        archive.writestr(name + '.nuspec', '<package><metadata><id>' + name + '</id><version>' + package_version + '</version></metadata></package>')
                 else:
                     path = artifact / wheel.name
                     shutil.copyfile(wheel, path)

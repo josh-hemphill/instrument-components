@@ -1,0 +1,712 @@
+{
+  "appendAnchors": [
+    {
+      "cellId": "core-opentap:linux-x64:net8.0:helpers-alpha3-r18",
+      "source": "Actual retained 132-test/614-marker managed receipt captured after the baseline; original baseline cells/files remain unchanged."
+    },
+    {
+      "cellId": "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v2",
+      "source": "Actual retained 132-test/614-marker managed receipt with expanded closed source and prospective index verification."
+    },
+    {
+      "cellId": "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v3",
+      "source": "Actual retained 132-test/614-marker managed receipt; stale concurrent append checks qualified independently."
+    },
+    {
+      "cellId": "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v4",
+      "source": "Actual retained 132-test/614-marker managed receipt; cell and four artifacts verified independently before append-only anchoring."
+    },
+    {
+      "cellId": "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v5",
+      "source": "Actual retained 132-test/614-marker managed receipt; cell and four artifacts verified independently before append-only anchoring."
+    },
+    {
+      "cellId": "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v6",
+      "source": "Actual retained 132-test/614-marker managed receipt; append-only verified before scanner extension hardening."
+    }
+  ],
+  "baselineCommit": "b43e7ff0935ff1dc32e654c77eec532daec4db0d",
+  "baselineEvidenceSha256": "525ca0abf7c50357e1a62c29c5fa07449fd76fab18ecae634af6acb7f47036e3",
+  "cells": {
+    "composition:linux-x64:net10.0": "92eef3fd90e2fa8ddbd93fc27072a59ddfda106c90d0c068a386da4a0f2069a5",
+    "composition:linux-x64:net8.0": "2b086072aa8f894e965564faa238751ceba5d01c55c677391143e66aa6a954ae",
+    "composition:win-x64:net10.0": "ef83de8f828a325d56a33bee3e654fcf6a7de3369a1c11f2e7de21b15357e1e4",
+    "composition:win-x64:net8.0": "d00e705be06c2e80647839fa2106ba9700da16fdf91371c1b939ce91ee7cd99e",
+    "core-opentap:linux-x64:net8.0:alpha2-release": "ffbf6ea367fa03e7a6a5c165174d2ad6a9eaebdf6c986554b7eedb9984e729cf",
+    "core-opentap:linux-x64:net8.0:counter-spectrum-I2": "648d4df6983ddcdc67300658b732744e342602d7071aac58b9fcdba2fab3fbac",
+    "core-opentap:linux-x64:net8.0:device-expansion": "dab5a0554fe667157f9d5c977573621b49dc772a53cae9f5e7ba14db9d333285",
+    "core-opentap:linux-x64:net8.0:extended-sdk-0.4": "213c2cd092185553b2681dfa8e01f285907e07a9ff344ce1e5aa1f240b3ee8f8",
+    "core-opentap:linux-x64:net8.0:extended-sdk-0.4-r2": "eb2949de37e6c00fde860c8a13a80c50b0d8c8843460fe37a7f0d2056ba20855",
+    "core-opentap:linux-x64:net8.0:followup-sdk-0.4": "7b3a71c833059b6c21b5faf4012a74f5c6f2327069aec877cd08405e7bc15561",
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4": "00a696f1c84f9f1bdb4977582ab78cd79544abd37c5f7467ddebcbe53f85a41e",
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-premerge-r1": "6ccf3bd6bd2e5d04bc548693ea7619b0f015135fd4ced8fa70dcf58008fa8889",
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-premerge-r2": "8fbe090f9ddd6dcef029d2775f0568a4d7f1a016891b6ec82983d29986ba9c19",
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-r2": "e165c313327ed59038a29cbe4cc0ea38d1bf438ae8df2a8f4d67f5c42f7e2e7b",
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-r3": "881fb0d07f15fecd4ca93341150aa3ab9991eac72c37abf74827903d89ba3ba3",
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4-r4": "0a159beeaa0ba75c8a295f49c62f83c5160ee47df68569d3a349e2fdce2fc76a",
+    "core-opentap:linux-x64:net8.0:helpers-alpha3-r18": "ca296a95e3912d824341494659ba186ca3eb8487d997d3ee608efa2ed5691b7b",
+    "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v2": "24553ec18f65ff30f4e68dd111e17ae75a280b5f06d2770b13235b4de8790f9f",
+    "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v3": "5b38f6b7a629eb7720cce6fc2723d396209be9fd6996c9427777532c7dd7692d",
+    "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v4": "426b845bef455e1c9a715fc68be8d79422f270dedc0b06c8f3ee5c7880a7d1b6",
+    "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v5": "ec3c719fd71b7732c7a62ca8d915c5d93534047560e3472d000a522b2f0447aa",
+    "core-opentap:linux-x64:net8.0:helpers-alpha3-r18-v6": "ba787e5530ce252e17e538421248dac21b023f62746421285a2f909c46a95a3b",
+    "core-opentap:linux-x64:net8.0:message-body": "f4c96e8db4c100eec6d51c47909d797b433eb446a5187244f01471b49aba737c",
+    "core-opentap:linux-x64:net8.0:neutral-additions": "29ccf384ce6205ce5a702eef0bab349285dee19dc254461571f5c20934c185bd",
+    "core-opentap:linux-x64:net8.0:nondefault-and-loaded": "61a648ef08e732aaf96456f86cebd930d82aa529a25e8278e93925d26a517c5e",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v1": "2ccb0cd938830b7b42417e3f58afad68eb07f97b280d48d20b915b7339dc6345",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v10": "a709a229166943284f219de1023961456bbf68bea6e21a5b385c42e16bf8014f",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v2": "c1df964db0c1c836a95652a3f4abaf2fd4e800647ceab74ebbadb9c37284fd51",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v3": "2d047d652bf5f20a2e56da25c247c4b28ea803d33cf17fd41ed7be3d164a10bf",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v4": "245788601469786a5a29cd819e2a2e5fee736ab9d2db8ddc8118fbfda87859ce",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v5": "d3f5996ab16d178bb9cdc034f05f41e4f24a1d8ef287b74d38d3286beb95a98e",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v6": "663d5e9ff8a63d41d7d18a53ba54d382f1997727524fb0f226824e59808e98dc",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v7": "b88035b7c1146f1cc9808fc0fc1159b25219b402ce61f8771e12440644a9e18f",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v8": "854b58c6cfd7d601de9f7aa8e3009c810b68763e58c149c8f4abd0396de697e8",
+    "core-opentap:linux-x64:net8.0:procedure-feedback-v9": "f90fcdcf2ed6ba96a15f79739657d0957ae4e6dba785c38767f34314a626486d",
+    "core-opentap:linux-x64:net8.0:strict-message-body": "8c81a8e6d227fd77798d7beb33105fb92dcd166cdbb3b73ca053049cb873394a",
+    "core-opentap:linux-x64:net8.0:wrong-forwarded-range": "327a32ff3f7bc3652b38ab3e6baa5aae98292e82da48f36ecd635d675361f296",
+    "keithley:linux-x64:net10.0:generated-native-execute": "0971a33b4f92c7e83f86297210fe60936bf6db8c07b2e3f557b600d52efd1e44",
+    "keithley:linux-x64:net10.0:generated-rust-async": "b17fdf47d33c782c9d4160761a3905b45357fe464c0a28a3ebd956bb4daa6489",
+    "keithley:linux-x64:net10.0:generated-rust-default": "c1168b2b593eeb9306fcfb550b8efd102a7c4fe99cac9c535f549040802a3856",
+    "keithley:linux-x64:net10.0:negative-native-warning-gate": "40f2350288c7c56aa4f0b023053840a05929e38b87b8404697e34fa63dce0cba",
+    "keithley:linux-x64:net10.0:packed-native-execute": "b6ab2d0c09db269e324235e1584293963bda3e1df5b47b53ec9012ba67778396",
+    "keithley:linux-x64:net10.0:packed-rust-async": "0caff3610e15969540f38b962197576d2f22c0e8088f20368244ccda76e4b8e3",
+    "keithley:linux-x64:net10.0:packed-rust-default": "6c56a1303cbef009c80ae203a369a33b0f90d0dc6f8cb831b5174ec569055713",
+    "keithley:linux-x64:net8.0:generated-native-execute": "2300c99500b3704e2bcdce78b61abde6c6329b81214afb35b169519f74c5a1e4",
+    "keithley:linux-x64:net8.0:generated-rust-async": "84e132bbe58e633daa8a9088bb180468d7aa776f7c9ab77dee3b9f7fa7e38b8d",
+    "keithley:linux-x64:net8.0:generated-rust-default": "bcb53bb7b389c61906238836761698437778c24df7045128bf1d180c6b3edf71",
+    "keithley:linux-x64:net8.0:negative-native-warning-gate": "03bc9769b746b34bd743e7131170b57e99fcfcc40125e1333327d0309bd72763",
+    "keithley:linux-x64:net8.0:packed-native-execute": "d1fa6dd5568aa29f91481cc516207e3b0dc935c9c4e3608adbb6a0a17c133f01",
+    "keithley:linux-x64:net8.0:packed-rust-async": "402dce7499f47786fe1a1e66cd3dad86dc49b83fe691ec8fba0333565d5e7a8b",
+    "keithley:linux-x64:net8.0:packed-rust-default": "57140112183765864d7be26e0b49ca93c0dfc8a8625486ae13440c62e2df628e",
+    "keithley:win-x64:net10.0:generated-native-execute": "f5fa934901d75c878dd4188c0ec31954a0a06fb3725775144fff308c599fa805",
+    "keithley:win-x64:net10.0:generated-rust-async": "876a09160170ca5a70e34361f0f4a0bf1b489b4856b2983f43250c423a2d21b5",
+    "keithley:win-x64:net10.0:generated-rust-default": "8b09292c6393bfd68295440d791532953b60b4d50fbdf6d8d737de24f28c8cf2",
+    "keithley:win-x64:net10.0:negative-native-warning-gate": "b5075d9d151d01d2bad5057fd74d5c9f4b926287fc068989f7f1d7251229d466",
+    "keithley:win-x64:net10.0:packed-native-execute": "8235f43f0bedbd9d706751804926b2bdcf2bf6dcb9451cb4ee64ce726dea9178",
+    "keithley:win-x64:net10.0:packed-rust-async": "339102e1e7d4e4be77df30ba07547ce2d881cc719bb1ce440ffa6fdb02b7b564",
+    "keithley:win-x64:net10.0:packed-rust-default": "1861649e7351aff1ac85a99366ae87bf9b2c9e87e3bad742c2a9c26cf75d5dc4",
+    "keithley:win-x64:net8.0:generated-native-execute": "82f04d1a3b69b2f05fc3915a220730ce6ce2b9edbdfb42afb92ea65789357b4f",
+    "keithley:win-x64:net8.0:generated-rust-async": "56d50ef86050e23ebe5524b7cc0a0908bd6317ee8b55834f16568e5894233fbc",
+    "keithley:win-x64:net8.0:generated-rust-default": "04a16fed3c96f4bc38986e6bc5c4e70d445fb1633d2084354eddf8dff546a82a",
+    "keithley:win-x64:net8.0:negative-native-warning-gate": "9b4e7856414fbb828199cd2689b8e0e6cf638ecbe012c493459a1968701381b3",
+    "keithley:win-x64:net8.0:packed-native-execute": "174094c58f255bf6346b9807165839f1017e2d1b512ec611ccabad283dad711f",
+    "keithley:win-x64:net8.0:packed-rust-async": "7903a656981346c377ca973d312e9e5427d219b5d7f2b70e302408c819ce0469",
+    "keithley:win-x64:net8.0:packed-rust-default": "8a1c7c8e306819d4082ffeac3c6a3dc8015466d7c1c34de721cfff337b388121",
+    "keysight:linux-x64:net10.0:generated-native-execute": "a5b64ee1041c914c83835461b9d7c67e134fc15049e135b08e7bd9903132274d",
+    "keysight:linux-x64:net10.0:generated-rust-async": "bf0f4820356076cd6037df3e785411b5186a5970369e19b83026d4a62195b5d1",
+    "keysight:linux-x64:net10.0:generated-rust-default": "9dcdddcfb309da048e139a76acdf48f097c22fa319e94f16afc37372365d1b68",
+    "keysight:linux-x64:net10.0:negative-native-warning-gate": "eebaee8f2103cccd6e076f8e5611c62c48c1bef41b1a8960be8dce60f7947214",
+    "keysight:linux-x64:net10.0:packed-native-execute": "9eb5cde6c7226bf6af95d8d2d6d133b43ebfdbf76bf494dcad2c36f33ba7bf3f",
+    "keysight:linux-x64:net10.0:packed-rust-async": "0067a2c548e42c2addf0da5e36bd2282ab57a781a99785d0831fc77a66817cbd",
+    "keysight:linux-x64:net10.0:packed-rust-default": "df2aedb4ef4427a11dc85e8be2b5e61297a05b169568fedaf93f1714c846ba25",
+    "keysight:linux-x64:net8.0:generated-native-execute": "c7279c6816f5e3c09b1075303e65068779b72fbd4341dfc0537a0933dc879d85",
+    "keysight:linux-x64:net8.0:generated-rust-async": "eff3081a3d0139d20a31e5342c61efcbe79e40a49094ce3ba64ae77ffcfb6517",
+    "keysight:linux-x64:net8.0:generated-rust-default": "5b1736f418c80a975997f77c4028022add05af7ddb2ccb73ea360d11056e716e",
+    "keysight:linux-x64:net8.0:negative-native-warning-gate": "ead85f3eb1d722bbb986f63a0fb160c10d33b830186dbdc6990a4f9560447fe7",
+    "keysight:linux-x64:net8.0:packed-native-execute": "60f1f39f77dfd55ede979e4107e867776310ef12211db776c4e976d9117feda3",
+    "keysight:linux-x64:net8.0:packed-rust-async": "32efc060784ad5d08cadb72788684e6822ea532dfe56f70474bd0d1a5853979a",
+    "keysight:linux-x64:net8.0:packed-rust-default": "6cfb24a9130e6ff87cfc70cf15b3e2bbb8de837d57e062f793a577a72eeb1d7c",
+    "keysight:win-x64:net10.0:generated-native-execute": "ad3c96dc2f1f397f28180c599beecf0746e6ab7b59ab29851faa9c6309252408",
+    "keysight:win-x64:net10.0:generated-rust-async": "e368c7051ec564b78d434d1c939f9b055b83e841ac7bf0b90439a86ea3b648ff",
+    "keysight:win-x64:net10.0:generated-rust-default": "016548d93fcd3eb701f13eda6e8307beaae3cf53a2f01f0eb9efb9774ffcfa13",
+    "keysight:win-x64:net10.0:negative-native-warning-gate": "47736b925afb2237f593c7f897376d70f0c149de5c97928fe2c1fc8feb3aae7e",
+    "keysight:win-x64:net10.0:packed-native-execute": "adf85f8c7df3c2b210f80658d269e300b9a4179831f19ca56154ede97ab0e3c5",
+    "keysight:win-x64:net10.0:packed-rust-async": "cf8af91c513f708861f7f9aa68118928b082d8af946f99b7ab4631461ead6273",
+    "keysight:win-x64:net10.0:packed-rust-default": "c2e581e27456bf058238f0a2fd4859c2d67318cda3b15f4236b08669f13a1206",
+    "keysight:win-x64:net8.0:generated-native-execute": "5499f99d0ea6094b127be1424b6e7c17b9b775fe4e21945ed23cfb700901b98f",
+    "keysight:win-x64:net8.0:generated-rust-async": "32c17cd0fac1bdb15f0fad5e77f61d4969dfd9d02a2574732816e07542a0fe23",
+    "keysight:win-x64:net8.0:generated-rust-default": "2589f33b04f406523764f42c737ca07608da33a551d65cf47cc70cf8065c9308",
+    "keysight:win-x64:net8.0:negative-native-warning-gate": "4035ea5ae00e7f21c21aaa32feeeb6bc4fe3ff3a4f030b7ace5010f3c3aff9aa",
+    "keysight:win-x64:net8.0:packed-native-execute": "5bb43e9e450849deed9b31f67419d1d60a23710db4a2134338c44c2fe5239aed",
+    "keysight:win-x64:net8.0:packed-rust-async": "324625b25b84dc0ea766b598898e9cf557e3cd0d3b820d2d8fa96c1513166b0d",
+    "keysight:win-x64:net8.0:packed-rust-default": "1a8f2ea5c4492b1a895bb8e7c268444f2970c114e58cb2fbb318403bba1094f4",
+    "rigol:linux-x64:net10.0:generated-native-execute": "79bad9aefa36f721f8223e2289e0e9f2f65af384a96b010aa90fc6334065be1e",
+    "rigol:linux-x64:net10.0:generated-rust-async": "efa2d37b4393af9bda174408f765e919617cff5823c6fa717efed276c08dbc4e",
+    "rigol:linux-x64:net10.0:generated-rust-default": "405d6425bb297ede69dd9aa63fc1d48a85e96eea17309a5cd5accf352137bfdb",
+    "rigol:linux-x64:net10.0:negative-native-warning-gate": "c31e0678ad9824e369ea3a499926a8e682bf8c98f9182ab70d5aab1ef8cc9c77",
+    "rigol:linux-x64:net10.0:packed-native-execute": "29d9d987d02dc00aebf81c6e2faf925cb6a230fad63c1f861afd8b37a037f53a",
+    "rigol:linux-x64:net10.0:packed-rust-async": "f7423dbec149f32e22e46d0145b6e5c5543139def3b6c5480ababa5d31d2d213",
+    "rigol:linux-x64:net10.0:packed-rust-default": "c5297a4380fdc9384278ee7ee5049e90246bead3382e749ba62410f7b8434470",
+    "rigol:linux-x64:net8.0:generated-native-execute": "5a9c5f2c578bf5bb691527c863d1a5146bd184d2e074f93cb0bddcbfb1adb167",
+    "rigol:linux-x64:net8.0:generated-rust-async": "496683a0ddbdd9a54c0137a3f46231dcbd826cfcf3e727fd346b812fb08be75a",
+    "rigol:linux-x64:net8.0:generated-rust-default": "3d4e33d4326f3806689c37dfc811933ad68d75821389362abb27f97ffc8adaee",
+    "rigol:linux-x64:net8.0:negative-native-warning-gate": "37ff8889ada46bddc534d00f49708b55106725adfccec00d97fd9fad8cbfa79b",
+    "rigol:linux-x64:net8.0:packed-native-execute": "3dd911376956ca2e699b2172202371506c182d52440e0312abda9de09b4b9828",
+    "rigol:linux-x64:net8.0:packed-rust-async": "c4a4168b56d17570779b07a6c76f8506c6773c837972eda3571a83f999deda42",
+    "rigol:linux-x64:net8.0:packed-rust-default": "fc03e36208a17643f155d77963f3ceede6b77986089bc11519e6949394b278d1",
+    "rigol:win-x64:net10.0:generated-native-execute": "0ec287e1c781904cc88bda666bcbd45afd0cd0cd6d6bc99299149c803710fe86",
+    "rigol:win-x64:net10.0:generated-rust-async": "f3127a958a1a9201257ad007f2586da97f0d9bbc4e87311af3bca642c6316040",
+    "rigol:win-x64:net10.0:generated-rust-default": "a971c6f323d03db8b39a4efa7ece3f198fc238dea6831fc800d28f4912e283f1",
+    "rigol:win-x64:net10.0:negative-native-warning-gate": "f4cf23eb96ba08a50f2723188549d9d56ec525d898b038474c71d6df28c341b5",
+    "rigol:win-x64:net10.0:packed-native-execute": "601c568d918324dac0dfb437330323cf8c2a6105978c344202741eb7d92984f6",
+    "rigol:win-x64:net10.0:packed-rust-async": "1e7d055f3e16461be75b54b9c2c33dadfd5729b7d450f19d09cb63890f70116d",
+    "rigol:win-x64:net10.0:packed-rust-default": "722609be4cd420076c39541e8b3c7c2beddde5f5b4a2f51f5fbe466ca66b222d",
+    "rigol:win-x64:net8.0:generated-native-execute": "c934de31b15769f359a97c13eb154859000215f242674062475e2cf102534f78",
+    "rigol:win-x64:net8.0:generated-rust-async": "313c54e08c33108f3c8f80ac39f6f589c4f1ace7f3401b2792f0c031d8d19c06",
+    "rigol:win-x64:net8.0:generated-rust-default": "4127f4bcb466f31f5b04bb5f819d4a4ee8ea1b2cfa04fe8490c9a75af4d41a1e",
+    "rigol:win-x64:net8.0:negative-native-warning-gate": "b9b6f101318a8cdc9491f3d0d23f8a4b5404edbea6596469bb4581c1bf7858b8",
+    "rigol:win-x64:net8.0:packed-native-execute": "6b78fbd52eb33dfd95def3fb4b86f26aef3c409f8b0b67b37c164cffea634d3b",
+    "rigol:win-x64:net8.0:packed-rust-async": "3cbfaf8332cd3fc16b1fc09e73390319e93c3380f94eff7785c8592c2cafeea2",
+    "rigol:win-x64:net8.0:packed-rust-default": "fc9eb2ef5374a3fea470a319857197f15179abf75389e7732d4092fab4808417",
+    "siglent:linux-x64:net10.0:generated-native-execute": "067742d9145e79a0dee0b104b31985109aeca7102fb62026e49b96e5d1ee2dcf",
+    "siglent:linux-x64:net10.0:generated-rust-async": "c5d69a818142a7bdbf254e482dd5125ccad9f1c2fb3239f3a2d4d62368e2ad4e",
+    "siglent:linux-x64:net10.0:generated-rust-default": "b9e829da65b6beb4c45465031fdf8e2698c73b0575be9a3e756f5e09a5f854e5",
+    "siglent:linux-x64:net10.0:negative-native-warning-gate": "779d1e3cf807180603711d1e12c1b677eb4cf4ef8024934e914e8edee67ec241",
+    "siglent:linux-x64:net10.0:packed-native-execute": "d3275b304fbc98b1476006f50b6dad5bd00675bc8894c5acf02c589363f64857",
+    "siglent:linux-x64:net10.0:packed-rust-async": "00ccf52ac0f618da0faac679cc358f31af99a9cb17a29ee972f7616417a51653",
+    "siglent:linux-x64:net10.0:packed-rust-default": "6f41fc8bd4e5bccfce9bb33030277a3bc5b1c2d7c272e7cc42f00f32321d6f8f",
+    "siglent:linux-x64:net8.0:generated-native-execute": "57a3a2c44b1f53b9d5d4762bb1af5242c8365ad248d04e1f8b26af1294133c6a",
+    "siglent:linux-x64:net8.0:generated-rust-async": "9960d18966bc854edac563ad4bbdcf3c7b23cea1a9eba9eaf32a6a9bef5df0a7",
+    "siglent:linux-x64:net8.0:generated-rust-default": "c0eb8c099212820b47e50195dffbf1558f6d621ae75ef81cb3dc50b81116ca66",
+    "siglent:linux-x64:net8.0:negative-native-warning-gate": "e528cf30c8469ae1a20744ebc693658cbfeeaf1899883ccd56c80a7c6b013dd2",
+    "siglent:linux-x64:net8.0:packed-native-execute": "32f6bb4f01e10149d04dc0cc01f2061774bed697880f76a1479ad76058e64871",
+    "siglent:linux-x64:net8.0:packed-rust-async": "add6d640d9195f92abc509a6c87e35b681fd96f336a28e07225fea6028330d10",
+    "siglent:linux-x64:net8.0:packed-rust-default": "2b930574d96e47fa75433e6b0664437b968fca2a0a2b676522b3b7d003c7c307",
+    "siglent:win-x64:net10.0:generated-native-execute": "aafe544641e585c268c06e6042416494d45ed33a026d150cd866debfa9200e7f",
+    "siglent:win-x64:net10.0:generated-rust-async": "ab93e909f566937eb1beedcd8c7754d38f18a707e8380f54bbaeca3011533104",
+    "siglent:win-x64:net10.0:generated-rust-default": "793e94297db677cf80372a35f60e3b62547510e1bc317d69c7ff88d557188ed4",
+    "siglent:win-x64:net10.0:negative-native-warning-gate": "17be6589bc942929e6df05889ec44cf45e2df0eef494811ec52925fc987c7ecd",
+    "siglent:win-x64:net10.0:packed-native-execute": "6f9c571b124405d923b74be3f330bf66afb5077300e9ff2687914a0e2e4fc41c",
+    "siglent:win-x64:net10.0:packed-rust-async": "562d8243ceca6b9ca446becb43cedbe527c220fc610d0f8dae53497fa0e2b178",
+    "siglent:win-x64:net10.0:packed-rust-default": "b5ca0a53520bc00e27d0a1db601f98b7b25690f9be1d7c5aa4d46bb4f36f365d",
+    "siglent:win-x64:net8.0:generated-native-execute": "28e6c877512d76632ef504f8763cd7dfdfd4849d66c70a06553a96cf901e820b",
+    "siglent:win-x64:net8.0:generated-rust-async": "91ebd62fde617a12cc2ff61df699ca0fd489e4e8b36e28d12b0d1b08553c2b80",
+    "siglent:win-x64:net8.0:generated-rust-default": "3fdec5733a11c2a292477adbd5b8f405e75c945b076fd5b20fafb01292a2ecd5",
+    "siglent:win-x64:net8.0:negative-native-warning-gate": "d6f47c8f03c5b40ba2b60e8be8429f5925638eeabaeaad1651ef69d3b8bef1c9",
+    "siglent:win-x64:net8.0:packed-native-execute": "9f9092e2af609b5e07119e2d29594abcceb2fd9f9cf70ddeed05003c36590aed",
+    "siglent:win-x64:net8.0:packed-rust-async": "59b80fb9d036bcb1283f2a9aaa0906edb6213ea3c2ffa7b55cfa0bf77e7356d6",
+    "siglent:win-x64:net8.0:packed-rust-default": "c0d109e06b97d4bce4e14f5f5024cbae5b92bf641dba676b353a08e591359089",
+    "tektronix:linux-x64:net10.0:generated-native-execute": "103c06b4769654f489d622332e4f89bf5a58e8d07478ef3e65baff1228f610de",
+    "tektronix:linux-x64:net10.0:generated-rust-async": "677cfaf359beadd435debcc98fa7177dc0b09228726490646ea271ba230e82f3",
+    "tektronix:linux-x64:net10.0:generated-rust-default": "ce341bfd90ef79e7d4d5d7338f5b6610a871f07b05840f8089718e256e3015c9",
+    "tektronix:linux-x64:net10.0:negative-native-warning-gate": "a66cdbaae2aec4eca6ab874d9e0e99556ed603281dc122698d0d59a3e55a2661",
+    "tektronix:linux-x64:net10.0:packed-native-execute": "3a879a787bee29acedd79efa8460f369805924bab7dccaad55c2d7479a03cd9a",
+    "tektronix:linux-x64:net10.0:packed-rust-async": "7090ac599c061bc43befcd3b6352353fb779bef4f84b7d5c17a0e6097838949c",
+    "tektronix:linux-x64:net10.0:packed-rust-default": "53b2161b3c01a5dfa7012dcf0452c493a5b4c71860429f6343a264f04062c3e3",
+    "tektronix:linux-x64:net8.0:generated-native-execute": "e097bc7360db3d60a7f93af816d1a710f782dca380bc1ed4e08ab26c3571a2f4",
+    "tektronix:linux-x64:net8.0:generated-rust-async": "6eaf0d2ef2c975a3f9773d5da8b8667e280560b38f254378d97c4c7fe521d489",
+    "tektronix:linux-x64:net8.0:generated-rust-default": "a594c664e43b2d7fbf54bc3e216e94dd96eedb866af87f19996f9030e867c878",
+    "tektronix:linux-x64:net8.0:negative-native-warning-gate": "8748c118596acc5a16449764e9fec72f8ae7da7e3d055128a10c764150d4702b",
+    "tektronix:linux-x64:net8.0:packed-native-execute": "599114bc6c5f461ea3f98139241e4821594dec72bfaf1cc3c5ec0f88ba082d8a",
+    "tektronix:linux-x64:net8.0:packed-rust-async": "8b9242b763a23e3e743f6d589accb9c77172fdc2c1bea6b63ec55f93566d2e76",
+    "tektronix:linux-x64:net8.0:packed-rust-default": "2b275415b98f798feef104ec01dc82f47383f38a487a3deb5250f741ab1ddca1",
+    "tektronix:win-x64:net10.0:generated-native-execute": "f24c3dcf307b5069d07ca24d68493c6feedf81c00cbfa09cc944c2fead75d833",
+    "tektronix:win-x64:net10.0:generated-rust-async": "4f45a93ed58d2e2985e3bf03caa6895c19f785a5c25578100ce6b5b19658e203",
+    "tektronix:win-x64:net10.0:generated-rust-default": "d1077e580874408ad0ebd6201455ba9bea77bc9c2788e26c3356e789929f7a2d",
+    "tektronix:win-x64:net10.0:negative-native-warning-gate": "ff15c9078b44e602266e64053172bde32bf7f49a706529c4ee0e4d08c78a3108",
+    "tektronix:win-x64:net10.0:packed-native-execute": "529499baa20da26cb771a339b92fce7c575cb42a99ca4a7f8eed459d057feacf",
+    "tektronix:win-x64:net10.0:packed-rust-async": "cdd30026838f8688f4ec5a5a90e2b96d06294cd17e786ad16294ec6c3ed70727",
+    "tektronix:win-x64:net10.0:packed-rust-default": "67b63accdcd6bab63eccec358cf4cc3be443cdcbe5b216e72a76d8a4a2e7d9fb",
+    "tektronix:win-x64:net8.0:generated-native-execute": "cf046f2e50ec6c4e84fa547618460aed258494cf6c7ade9071271eae01d50752",
+    "tektronix:win-x64:net8.0:generated-rust-async": "2da8e90229c0ef47ac9e2d60c6cfcf5b26c3e55fd7410c8e1d47ef821539affa",
+    "tektronix:win-x64:net8.0:generated-rust-default": "5499f43f14412195e55a734e750b53d2424a0b2bfd15c938385f325061fc1e46",
+    "tektronix:win-x64:net8.0:negative-native-warning-gate": "ed2bfac753eaf1acdc624a613dba54fcbf6d82b31bfe210d63d488da70ed59e7",
+    "tektronix:win-x64:net8.0:packed-native-execute": "ab03662366a6fc4b84af1e3dc49bd0aeb286885815c9a129fcc17a4c33cdd410",
+    "tektronix:win-x64:net8.0:packed-rust-async": "b02ce119d6388a578a5067fa08f3afbc069e0cd2506b899259467de4b761e59a",
+    "tektronix:win-x64:net8.0:packed-rust-default": "140fbfa0ad28c97f6889a3e5e63d73d0626cca3c2fd2e562184fbae443f59872"
+  },
+  "files": {
+    "validation/evidence/composition/linux-x64-net10.0/native-dependencies.log": "5bb13c11ac2c735a0bdb00f0137134fb803fda2709b36439c399e265e17293dc",
+    "validation/evidence/composition/linux-x64-net10.0/native-execute.log": "bf37ef60b39038e81f567901d9fbe897c936fafefd967d3330daef2b1716b9c5",
+    "validation/evidence/composition/linux-x64-net10.0/native-lifecycle-repeat.log": "bf37ef60b39038e81f567901d9fbe897c936fafefd967d3330daef2b1716b9c5",
+    "validation/evidence/composition/linux-x64-net10.0/native-publish.log": "995dfd183a73669bcfb235398006b1b16b533cfd6f80421dcc59db40094c3444",
+    "validation/evidence/composition/linux-x64-net10.0/native-runtime-isolation.log": "bf37ef60b39038e81f567901d9fbe897c936fafefd967d3330daef2b1716b9c5",
+    "validation/evidence/composition/linux-x64-net10.0/negative-native-warning.log": "7b4980a1440a045f49ef8bdc624a9e24b5c80e4c2552fa724f98dd772c4dcf2b",
+    "validation/evidence/composition/linux-x64-net10.0/rust-async.log": "93829e6ca7a392055c0c7a5dfc2639d17db7ea726a51fbb65115108bbf8125fd",
+    "validation/evidence/composition/linux-x64-net10.0/rust-default.log": "d60611ab93b2ec767841d8bf182f11143bece8cc7b7e3733b9225756ef7d8f5a",
+    "validation/evidence/composition/linux-x64-net8.0/native-dependencies.log": "fa72f0ec777b0dc05b4ee123feb1092b3c95cb6d75a2408202a378b2593442fa",
+    "validation/evidence/composition/linux-x64-net8.0/native-execute.log": "bf37ef60b39038e81f567901d9fbe897c936fafefd967d3330daef2b1716b9c5",
+    "validation/evidence/composition/linux-x64-net8.0/native-lifecycle-repeat.log": "bf37ef60b39038e81f567901d9fbe897c936fafefd967d3330daef2b1716b9c5",
+    "validation/evidence/composition/linux-x64-net8.0/native-publish.log": "1a54ecf5943d4e40eebbe0e2e93409fbe6e05a6519f9b57a072b02e92f74af2d",
+    "validation/evidence/composition/linux-x64-net8.0/native-runtime-isolation.log": "bf37ef60b39038e81f567901d9fbe897c936fafefd967d3330daef2b1716b9c5",
+    "validation/evidence/composition/linux-x64-net8.0/negative-native-warning.log": "57c5485f0da03ce9911c3df779b92d313a2ba644e54c63352578f5508d6d9762",
+    "validation/evidence/composition/linux-x64-net8.0/rust-async.log": "e7b4ae34fff4d9c548affd510ea6da82aaad2a0949c3f1201761e89b26e54ef0",
+    "validation/evidence/composition/linux-x64-net8.0/rust-default.log": "dac9b87baa0bac55a55b96bb2f9a1e485fd027741598d1597432fbb0e9546bf1",
+    "validation/evidence/composition/win-x64-net10.0/native-execute.log": "6521b6320750650eed9261992b37738a6c9b2409f3fb43bc9d551ad2113c6160",
+    "validation/evidence/composition/win-x64-net10.0/native-lifecycle-repeat.log": "6521b6320750650eed9261992b37738a6c9b2409f3fb43bc9d551ad2113c6160",
+    "validation/evidence/composition/win-x64-net10.0/native-publish.log": "636fed562e64cc311b0d848a684a53dac4d4ec398d659f56f717412d125100d4",
+    "validation/evidence/composition/win-x64-net10.0/negative-native-warning.log": "d4b689a240a0e0748d7f6a043fd7f7b2ffb963e49966f46a1e3271d119912a6f",
+    "validation/evidence/composition/win-x64-net10.0/rust-async.log": "8cfe84d940017c282aabfb334ef6a374f1214094b39b5e10b1f379f14facc937",
+    "validation/evidence/composition/win-x64-net10.0/rust-default.log": "1dc9e7af5677fadd4478253dda9180dd28aeb1f1372f8dcac32836fc10e5c124",
+    "validation/evidence/composition/win-x64-net8.0/native-execute.log": "6521b6320750650eed9261992b37738a6c9b2409f3fb43bc9d551ad2113c6160",
+    "validation/evidence/composition/win-x64-net8.0/native-lifecycle-repeat.log": "6521b6320750650eed9261992b37738a6c9b2409f3fb43bc9d551ad2113c6160",
+    "validation/evidence/composition/win-x64-net8.0/native-publish.log": "f27066a3f9265e7f5a59bc0e5e4c9dfee8dc378e3deb72181963b910d43f4add",
+    "validation/evidence/composition/win-x64-net8.0/negative-native-warning.log": "b38a455b927577e361f013e1e6989570e979ae139bac64196bea117e79c9ecf7",
+    "validation/evidence/composition/win-x64-net8.0/rust-async.log": "956ddb38d38ecc413196eb2169ff7742e0aef076ec7caa5ae0b54772ffcaffaa",
+    "validation/evidence/composition/win-x64-net8.0/rust-default.log": "eaa5f8e0af0d3f42082b230d1b9cac846496f1d327e25ea4b10ccb14b84e702e",
+    "validation/evidence/drivers/keithley/linux-x64-net10.0/generated-native-execute.log": "131568ce0414a5b5c57560b90af33140d627fe7054dbed10a35ed186e847e98c",
+    "validation/evidence/drivers/keithley/linux-x64-net10.0/generated-rust-async.log": "846a2190b3a454506d25027eb1cf4b630c83c669b839eec45ad59253522cc4bf",
+    "validation/evidence/drivers/keithley/linux-x64-net10.0/generated-rust-default.log": "a5ae96224cced763bb9b97b4c547f5f5ca6965153639378b47994b02d9431cbb",
+    "validation/evidence/drivers/keithley/linux-x64-net10.0/negative-native-warning-gate.log": "ac85c9b109d9aadcf65d03b9ce5b4dc3103d84544b07068a6c3f38c8bde59f18",
+    "validation/evidence/drivers/keithley/linux-x64-net10.0/packed-native-execute.log": "131568ce0414a5b5c57560b90af33140d627fe7054dbed10a35ed186e847e98c",
+    "validation/evidence/drivers/keithley/linux-x64-net10.0/packed-rust-async.log": "fb95c7b2a98bd42945880f317ecf99e9b21676162c68bca01e880007d22c88bb",
+    "validation/evidence/drivers/keithley/linux-x64-net10.0/packed-rust-default.log": "ef1a36fb7536ba261dc94a858833455b1bfda717b9e08bc3f33f0176ec162132",
+    "validation/evidence/drivers/keithley/linux-x64-net8.0/generated-native-execute.log": "131568ce0414a5b5c57560b90af33140d627fe7054dbed10a35ed186e847e98c",
+    "validation/evidence/drivers/keithley/linux-x64-net8.0/generated-rust-async.log": "b4ca7b92f7e120fa65cb5bf0aacbad71b58e45109c68fb5dd90835193b6d15c3",
+    "validation/evidence/drivers/keithley/linux-x64-net8.0/generated-rust-default.log": "52968c16416c72414fe535dc5e196bdcd581a90ed6a78d6c2d1652f40a010ee3",
+    "validation/evidence/drivers/keithley/linux-x64-net8.0/negative-native-warning-gate.log": "593b25e0e8db666ae9473ea204e5ee83464a1fd8e3fe77d4cb1af0eec0cac54d",
+    "validation/evidence/drivers/keithley/linux-x64-net8.0/packed-native-execute.log": "131568ce0414a5b5c57560b90af33140d627fe7054dbed10a35ed186e847e98c",
+    "validation/evidence/drivers/keithley/linux-x64-net8.0/packed-rust-async.log": "f44687462d29d470de7aa537f0e18e6ecc082cacfabda02f98307830a91ea837",
+    "validation/evidence/drivers/keithley/linux-x64-net8.0/packed-rust-default.log": "bae899a94fd92b96332ead6202ca208e84c0bb4e7ea632ffbe899b2860b21d3f",
+    "validation/evidence/drivers/keithley/win-x64-net10.0/generated-native-execute.log": "e611e98264679f5446c924890e85a6848d124cd856fd3f00c03918347e69c4b4",
+    "validation/evidence/drivers/keithley/win-x64-net10.0/generated-rust-async.log": "f1cb1ee995fabecdfac6766252bac6e4e86487e36bacd185dd3a396bebce9d1c",
+    "validation/evidence/drivers/keithley/win-x64-net10.0/generated-rust-default.log": "7686739bd6f98e8dd552147d0a39178ce311a11d93bab0856580caad99d0e361",
+    "validation/evidence/drivers/keithley/win-x64-net10.0/negative-native-warning-gate.log": "528e10b6decea54e61caf9d2fbd7c9e30291935bc637f0a23e848bc227b5974b",
+    "validation/evidence/drivers/keithley/win-x64-net10.0/packed-native-execute.log": "e611e98264679f5446c924890e85a6848d124cd856fd3f00c03918347e69c4b4",
+    "validation/evidence/drivers/keithley/win-x64-net10.0/packed-rust-async.log": "eaa7c1960670a7f1f05a458f0ac795279e5c8fc99f096729808b7d0672020dce",
+    "validation/evidence/drivers/keithley/win-x64-net10.0/packed-rust-default.log": "6309062d359284aab0cfede6ebb360c84e36b7a354ea1a2b317a874d710c2e30",
+    "validation/evidence/drivers/keithley/win-x64-net8.0/generated-native-execute.log": "e611e98264679f5446c924890e85a6848d124cd856fd3f00c03918347e69c4b4",
+    "validation/evidence/drivers/keithley/win-x64-net8.0/generated-rust-async.log": "27adb48a313e88405c90f7968e7200572b1058b0d8a8d47e447e86798b4312be",
+    "validation/evidence/drivers/keithley/win-x64-net8.0/generated-rust-default.log": "5c7e2b60475f549c3575cf37a524cd062c13451e933fda3eb1a69a19f2f5d385",
+    "validation/evidence/drivers/keithley/win-x64-net8.0/negative-native-warning-gate.log": "1750cc6003b7d48363b6c1f9bf71d320804352154b0e5b97f29712350324516c",
+    "validation/evidence/drivers/keithley/win-x64-net8.0/packed-native-execute.log": "e611e98264679f5446c924890e85a6848d124cd856fd3f00c03918347e69c4b4",
+    "validation/evidence/drivers/keithley/win-x64-net8.0/packed-rust-async.log": "cab4328197c90e6bd22db69d71c93224690980e8f0d6c8420377e37e2462d9fe",
+    "validation/evidence/drivers/keithley/win-x64-net8.0/packed-rust-default.log": "bb3d703b189499fe9c007394ba1a94f0db246e8afc31909089eb6e0c30f16e9d",
+    "validation/evidence/drivers/keysight/linux-x64-net10.0/generated-native-execute.log": "ff81aca4beeae8d922ef2827be05c66249cb7cf204a329b01e7d2932eeada9c0",
+    "validation/evidence/drivers/keysight/linux-x64-net10.0/generated-rust-async.log": "f3eeb59697a29d3542755cddac215632ee27a9b2a03646d4e4514fb067bbf358",
+    "validation/evidence/drivers/keysight/linux-x64-net10.0/generated-rust-default.log": "63134ffd2645fa419a3b1ecf39f31f1af66197b44c6b879da25db21810dd8129",
+    "validation/evidence/drivers/keysight/linux-x64-net10.0/negative-native-warning-gate.log": "ac85c9b109d9aadcf65d03b9ce5b4dc3103d84544b07068a6c3f38c8bde59f18",
+    "validation/evidence/drivers/keysight/linux-x64-net10.0/packed-native-execute.log": "ff81aca4beeae8d922ef2827be05c66249cb7cf204a329b01e7d2932eeada9c0",
+    "validation/evidence/drivers/keysight/linux-x64-net10.0/packed-rust-async.log": "0cf81714e62d8483f9b5b692238a83ce1b4b2e83a47861948ceb9fc97bb6aeeb",
+    "validation/evidence/drivers/keysight/linux-x64-net10.0/packed-rust-default.log": "a4658cdd8ad4ba472729c1d483e7c14b646bc7d9a0ad97f1f711da0582eb078d",
+    "validation/evidence/drivers/keysight/linux-x64-net8.0/generated-native-execute.log": "ff81aca4beeae8d922ef2827be05c66249cb7cf204a329b01e7d2932eeada9c0",
+    "validation/evidence/drivers/keysight/linux-x64-net8.0/generated-rust-async.log": "c2354021f2f15db4fd15130023650c1d29445c0616e0173f123f50cb04ec25fc",
+    "validation/evidence/drivers/keysight/linux-x64-net8.0/generated-rust-default.log": "387f3ea260e8362d8a81c38c1b111d7f9f205565d0cb952aac56c4fa810863b5",
+    "validation/evidence/drivers/keysight/linux-x64-net8.0/negative-native-warning-gate.log": "593b25e0e8db666ae9473ea204e5ee83464a1fd8e3fe77d4cb1af0eec0cac54d",
+    "validation/evidence/drivers/keysight/linux-x64-net8.0/packed-native-execute.log": "ff81aca4beeae8d922ef2827be05c66249cb7cf204a329b01e7d2932eeada9c0",
+    "validation/evidence/drivers/keysight/linux-x64-net8.0/packed-rust-async.log": "8174c5fd2abe813d8c527e9d735438e47cc7d737cccc11edc36156d0b78acd99",
+    "validation/evidence/drivers/keysight/linux-x64-net8.0/packed-rust-default.log": "8d531c71de3cfc841db6333f28b3cb390a5e6baca2c71a8d3ad609f839c88fd1",
+    "validation/evidence/drivers/keysight/win-x64-net10.0/generated-native-execute.log": "738c8744b24438c586dfa4ec2656e3990cfc13ee75ab92c22a4b4b271df2a152",
+    "validation/evidence/drivers/keysight/win-x64-net10.0/generated-rust-async.log": "ec15c498037ffc466299922fbc7a4e44ca25fa754965b32a196d0cefe12afa25",
+    "validation/evidence/drivers/keysight/win-x64-net10.0/generated-rust-default.log": "97cb77e46ebecfd54001d4f50c5c6339b4a9efaf88c540024c70cb208b68dfbc",
+    "validation/evidence/drivers/keysight/win-x64-net10.0/negative-native-warning-gate.log": "528e10b6decea54e61caf9d2fbd7c9e30291935bc637f0a23e848bc227b5974b",
+    "validation/evidence/drivers/keysight/win-x64-net10.0/packed-native-execute.log": "738c8744b24438c586dfa4ec2656e3990cfc13ee75ab92c22a4b4b271df2a152",
+    "validation/evidence/drivers/keysight/win-x64-net10.0/packed-rust-async.log": "e86c22558aac0b976a1cd039315f76e6836077fdb4356aa8e52ab04e06a885e5",
+    "validation/evidence/drivers/keysight/win-x64-net10.0/packed-rust-default.log": "d8361c47362f4209296a8edbd3aca29567e67b7774bfc414de6029f12d553456",
+    "validation/evidence/drivers/keysight/win-x64-net8.0/generated-native-execute.log": "738c8744b24438c586dfa4ec2656e3990cfc13ee75ab92c22a4b4b271df2a152",
+    "validation/evidence/drivers/keysight/win-x64-net8.0/generated-rust-async.log": "6cfcfad8b3f2c6b1649334979d663f05024aae9908dc11aaf8648dc90b29db3a",
+    "validation/evidence/drivers/keysight/win-x64-net8.0/generated-rust-default.log": "b18230ea950a4f17b196e984f9b85318626ebd4f75162c55dddec5a8927fa0e8",
+    "validation/evidence/drivers/keysight/win-x64-net8.0/negative-native-warning-gate.log": "1750cc6003b7d48363b6c1f9bf71d320804352154b0e5b97f29712350324516c",
+    "validation/evidence/drivers/keysight/win-x64-net8.0/packed-native-execute.log": "738c8744b24438c586dfa4ec2656e3990cfc13ee75ab92c22a4b4b271df2a152",
+    "validation/evidence/drivers/keysight/win-x64-net8.0/packed-rust-async.log": "1c8485b242daef25a42c8c81620a1136bd7c1d59142552758cbee233ad70b7d3",
+    "validation/evidence/drivers/keysight/win-x64-net8.0/packed-rust-default.log": "7cd589331f2f955d510bfdd3788c018224eaa5a243a1bb47a6fce1ddcb4cac22",
+    "validation/evidence/drivers/rigol/linux-x64-net10.0/generated-native-execute.log": "fb5ae55cb79824f90f085c9285b4be06b1126cb9f7fa866860699cdb882e24ed",
+    "validation/evidence/drivers/rigol/linux-x64-net10.0/generated-rust-async.log": "59cfed21ce2105fce55e03fe78ead8ed24bbfac2d932826b2c0e06d7da4ddab0",
+    "validation/evidence/drivers/rigol/linux-x64-net10.0/generated-rust-default.log": "08cb71d66856d215a151176f2e0fff22688f7507dc01f17bbdaf5497c427ed9e",
+    "validation/evidence/drivers/rigol/linux-x64-net10.0/negative-native-warning-gate.log": "ac85c9b109d9aadcf65d03b9ce5b4dc3103d84544b07068a6c3f38c8bde59f18",
+    "validation/evidence/drivers/rigol/linux-x64-net10.0/packed-native-execute.log": "fb5ae55cb79824f90f085c9285b4be06b1126cb9f7fa866860699cdb882e24ed",
+    "validation/evidence/drivers/rigol/linux-x64-net10.0/packed-rust-async.log": "74b2c2cc9f9e233bb6303fd63ea30ab3cf1fc7a0f7d3448eda8e797f28365e6a",
+    "validation/evidence/drivers/rigol/linux-x64-net10.0/packed-rust-default.log": "289be2ab4e08a0fd8b143865b213eac05889901054245cdbd8b605c9aab7ef61",
+    "validation/evidence/drivers/rigol/linux-x64-net8.0/generated-native-execute.log": "fb5ae55cb79824f90f085c9285b4be06b1126cb9f7fa866860699cdb882e24ed",
+    "validation/evidence/drivers/rigol/linux-x64-net8.0/generated-rust-async.log": "e1f96a47a9f08b3617b913ec5c1435e7d9594144249afa8d49413a7067d1cfa6",
+    "validation/evidence/drivers/rigol/linux-x64-net8.0/generated-rust-default.log": "06e60aa91b1734e7072dba39cb34c1b6cd2117ea043d75c894a9e430e113a19a",
+    "validation/evidence/drivers/rigol/linux-x64-net8.0/negative-native-warning-gate.log": "593b25e0e8db666ae9473ea204e5ee83464a1fd8e3fe77d4cb1af0eec0cac54d",
+    "validation/evidence/drivers/rigol/linux-x64-net8.0/packed-native-execute.log": "fb5ae55cb79824f90f085c9285b4be06b1126cb9f7fa866860699cdb882e24ed",
+    "validation/evidence/drivers/rigol/linux-x64-net8.0/packed-rust-async.log": "ee7508b87358c56cd427c91452ff83727ac325c2cb5d31bfa9a5266855ee1d5b",
+    "validation/evidence/drivers/rigol/linux-x64-net8.0/packed-rust-default.log": "7c6fb24072be0d63d9fd0e232bb77e7db6806cd2d80b7af49ba20e50a1b8e941",
+    "validation/evidence/drivers/rigol/win-x64-net10.0/generated-native-execute.log": "5f3d8217982478685c17e276494574e500ab213cad1a35aa66ee5fe3ac7f8b0b",
+    "validation/evidence/drivers/rigol/win-x64-net10.0/generated-rust-async.log": "43561e927379768fbd2dd1427120673d78d5298e46232d79b682ffd9c19b6d13",
+    "validation/evidence/drivers/rigol/win-x64-net10.0/generated-rust-default.log": "2d62a1444824cced2ef38b6d7f6b26287ec307d3ed0dfe44878745e296826d06",
+    "validation/evidence/drivers/rigol/win-x64-net10.0/negative-native-warning-gate.log": "528e10b6decea54e61caf9d2fbd7c9e30291935bc637f0a23e848bc227b5974b",
+    "validation/evidence/drivers/rigol/win-x64-net10.0/packed-native-execute.log": "5f3d8217982478685c17e276494574e500ab213cad1a35aa66ee5fe3ac7f8b0b",
+    "validation/evidence/drivers/rigol/win-x64-net10.0/packed-rust-async.log": "34826e891150687099e35b154b5beb88f895e18e4b9d006d28c75f8a1a417df6",
+    "validation/evidence/drivers/rigol/win-x64-net10.0/packed-rust-default.log": "9b39c154fd4bdaa54e3ee6dc8e7f4105885038c2f7ba169f7e4c326168fbc48e",
+    "validation/evidence/drivers/rigol/win-x64-net8.0/generated-native-execute.log": "5f3d8217982478685c17e276494574e500ab213cad1a35aa66ee5fe3ac7f8b0b",
+    "validation/evidence/drivers/rigol/win-x64-net8.0/generated-rust-async.log": "2ab846fd22b594b2d8a6ceeed0fa312f0d72b702feecef6d90df31d05a5d5f00",
+    "validation/evidence/drivers/rigol/win-x64-net8.0/generated-rust-default.log": "1d9b2d0b13135f8d0c582155173c29bfa544a8dc45717ffb2f5d12eea54c398d",
+    "validation/evidence/drivers/rigol/win-x64-net8.0/negative-native-warning-gate.log": "1750cc6003b7d48363b6c1f9bf71d320804352154b0e5b97f29712350324516c",
+    "validation/evidence/drivers/rigol/win-x64-net8.0/packed-native-execute.log": "5f3d8217982478685c17e276494574e500ab213cad1a35aa66ee5fe3ac7f8b0b",
+    "validation/evidence/drivers/rigol/win-x64-net8.0/packed-rust-async.log": "308c8478ad9af58a820ef9bf9609dbc2aabd8428b2794dcbb907399d2a367daf",
+    "validation/evidence/drivers/rigol/win-x64-net8.0/packed-rust-default.log": "e4f25505e448733ac75abc279f16894be3b9fdaabe587080f662f56266ccf698",
+    "validation/evidence/drivers/siglent/linux-x64-net10.0/generated-native-execute.log": "56d93f6c69f5e9ee122f3c5445c2ffa1592f05dcae77907e93c78e2b34ba4df7",
+    "validation/evidence/drivers/siglent/linux-x64-net10.0/generated-rust-async.log": "abd083417560589bc1a288ef414a86701cbacbe4c457d2ecc64e2e0a6f686f0e",
+    "validation/evidence/drivers/siglent/linux-x64-net10.0/generated-rust-default.log": "4cdf94b92941757b3bc0e77c6875396ea762f1cad990b6390764131577b75eb0",
+    "validation/evidence/drivers/siglent/linux-x64-net10.0/negative-native-warning-gate.log": "ac85c9b109d9aadcf65d03b9ce5b4dc3103d84544b07068a6c3f38c8bde59f18",
+    "validation/evidence/drivers/siglent/linux-x64-net10.0/packed-native-execute.log": "56d93f6c69f5e9ee122f3c5445c2ffa1592f05dcae77907e93c78e2b34ba4df7",
+    "validation/evidence/drivers/siglent/linux-x64-net10.0/packed-rust-async.log": "b69f89960b59e69ba612af27c7efd0f8ab7b1c347e24bdeabaf9152813f87a53",
+    "validation/evidence/drivers/siglent/linux-x64-net10.0/packed-rust-default.log": "83e832041a1513952f298263165a6cfbd1c06d409f283a09dca8373645ee064d",
+    "validation/evidence/drivers/siglent/linux-x64-net8.0/generated-native-execute.log": "56d93f6c69f5e9ee122f3c5445c2ffa1592f05dcae77907e93c78e2b34ba4df7",
+    "validation/evidence/drivers/siglent/linux-x64-net8.0/generated-rust-async.log": "f1a5796876775e2e5602f177cb2957c06f14a241e401d1f5f8fdeb05c419c8fb",
+    "validation/evidence/drivers/siglent/linux-x64-net8.0/generated-rust-default.log": "2e0620d4de47c40765839d5904a712618f12e207170ee060248ce880fec08966",
+    "validation/evidence/drivers/siglent/linux-x64-net8.0/negative-native-warning-gate.log": "593b25e0e8db666ae9473ea204e5ee83464a1fd8e3fe77d4cb1af0eec0cac54d",
+    "validation/evidence/drivers/siglent/linux-x64-net8.0/packed-native-execute.log": "56d93f6c69f5e9ee122f3c5445c2ffa1592f05dcae77907e93c78e2b34ba4df7",
+    "validation/evidence/drivers/siglent/linux-x64-net8.0/packed-rust-async.log": "335c1a7e3b924c13a8914efdf8bebc789a61fad809dcefa4613db6c71c91b5b1",
+    "validation/evidence/drivers/siglent/linux-x64-net8.0/packed-rust-default.log": "9afc2933174ddc4f75f13e7e9857249c3ffd76102eefdc9f23135d232c2857cf",
+    "validation/evidence/drivers/siglent/win-x64-net10.0/generated-native-execute.log": "c4446270a7934ce635d28a9b87a71bb3cb99de81716c10147710c965a551d26a",
+    "validation/evidence/drivers/siglent/win-x64-net10.0/generated-rust-async.log": "fabc7f98ad4762b9a54c8e7eefa93f686f7a8e0a63a542939e68bd780c174da3",
+    "validation/evidence/drivers/siglent/win-x64-net10.0/generated-rust-default.log": "26d11514582bb2c8c36a77f5216ff9bc300f6f372acf55459070410eee7dad71",
+    "validation/evidence/drivers/siglent/win-x64-net10.0/negative-native-warning-gate.log": "528e10b6decea54e61caf9d2fbd7c9e30291935bc637f0a23e848bc227b5974b",
+    "validation/evidence/drivers/siglent/win-x64-net10.0/packed-native-execute.log": "c4446270a7934ce635d28a9b87a71bb3cb99de81716c10147710c965a551d26a",
+    "validation/evidence/drivers/siglent/win-x64-net10.0/packed-rust-async.log": "a332a3d5d46cf1ba4ca5682f78ecbd5112dddcf9d99a9ad32db669b16bde19d3",
+    "validation/evidence/drivers/siglent/win-x64-net10.0/packed-rust-default.log": "d1f458c41c3af8a2ec7be25895a9e80d2a1ed955d69ddd423c391548c6f094be",
+    "validation/evidence/drivers/siglent/win-x64-net8.0/generated-native-execute.log": "c4446270a7934ce635d28a9b87a71bb3cb99de81716c10147710c965a551d26a",
+    "validation/evidence/drivers/siglent/win-x64-net8.0/generated-rust-async.log": "09c7ec1e754fe09f0ab0b664248974bc65b221e45816abeaddf24261bad2f4b9",
+    "validation/evidence/drivers/siglent/win-x64-net8.0/generated-rust-default.log": "2c0e1b4bdb542418528787dcf469782829cfc0c6a5a39c70ee441e2e6bccba9d",
+    "validation/evidence/drivers/siglent/win-x64-net8.0/negative-native-warning-gate.log": "1750cc6003b7d48363b6c1f9bf71d320804352154b0e5b97f29712350324516c",
+    "validation/evidence/drivers/siglent/win-x64-net8.0/packed-native-execute.log": "c4446270a7934ce635d28a9b87a71bb3cb99de81716c10147710c965a551d26a",
+    "validation/evidence/drivers/siglent/win-x64-net8.0/packed-rust-async.log": "0a162243cfd27bce0c8bcb80c96de1d2bdf629e2c398c7a530f1e799606cc870",
+    "validation/evidence/drivers/siglent/win-x64-net8.0/packed-rust-default.log": "02cf00baf762d7eaabffaab6ad8e8b3168bef7b80e54e3a7f624928b7e34661b",
+    "validation/evidence/drivers/tektronix/linux-x64-net10.0/generated-native-execute.log": "7c54a756ffdadc0bc3dd4236347555e9fbbdf181c673c2b764ef0a88aa3a94bc",
+    "validation/evidence/drivers/tektronix/linux-x64-net10.0/generated-rust-async.log": "98ca292c734217179f3ca5d134aab810012bc0cff4330abe2720589d493d3db4",
+    "validation/evidence/drivers/tektronix/linux-x64-net10.0/generated-rust-default.log": "b1d1259fc0b9518d2b04a90f1aca6b3285dd0c02bc1400a68455f6bc09a55f57",
+    "validation/evidence/drivers/tektronix/linux-x64-net10.0/negative-native-warning-gate.log": "ac85c9b109d9aadcf65d03b9ce5b4dc3103d84544b07068a6c3f38c8bde59f18",
+    "validation/evidence/drivers/tektronix/linux-x64-net10.0/packed-native-execute.log": "7c54a756ffdadc0bc3dd4236347555e9fbbdf181c673c2b764ef0a88aa3a94bc",
+    "validation/evidence/drivers/tektronix/linux-x64-net10.0/packed-rust-async.log": "1b7ac31839c0207b1b3596c66ce07b3cef34f2bc4839b8a4623f954ba9ad6a60",
+    "validation/evidence/drivers/tektronix/linux-x64-net10.0/packed-rust-default.log": "cbf8406dbf0e4eeb8118d6c32e894af9cd01142d45ea4c87c121182aaf1fd803",
+    "validation/evidence/drivers/tektronix/linux-x64-net8.0/generated-native-execute.log": "7c54a756ffdadc0bc3dd4236347555e9fbbdf181c673c2b764ef0a88aa3a94bc",
+    "validation/evidence/drivers/tektronix/linux-x64-net8.0/generated-rust-async.log": "88a68c73eea58f48f504bdb20838d38559ec0fcb3e6d1f583e213965daf4686f",
+    "validation/evidence/drivers/tektronix/linux-x64-net8.0/generated-rust-default.log": "47444f8074de2cc8a9140c3d611200e60e47927077ef57e9cd38230abfade6e3",
+    "validation/evidence/drivers/tektronix/linux-x64-net8.0/negative-native-warning-gate.log": "593b25e0e8db666ae9473ea204e5ee83464a1fd8e3fe77d4cb1af0eec0cac54d",
+    "validation/evidence/drivers/tektronix/linux-x64-net8.0/packed-native-execute.log": "7c54a756ffdadc0bc3dd4236347555e9fbbdf181c673c2b764ef0a88aa3a94bc",
+    "validation/evidence/drivers/tektronix/linux-x64-net8.0/packed-rust-async.log": "1df384983ecb1fda4788633025453e9245797db728a9b45a131427a068c10b50",
+    "validation/evidence/drivers/tektronix/linux-x64-net8.0/packed-rust-default.log": "139b4fe470ba7a3ca609cfecef800a52c617b375b687a58a339110614d6c9bd8",
+    "validation/evidence/drivers/tektronix/win-x64-net10.0/generated-native-execute.log": "e7d8fc7c3971849b3978773d9c1d6cf7562f758106eb3a9a1a9aa7af7cf35acd",
+    "validation/evidence/drivers/tektronix/win-x64-net10.0/generated-rust-async.log": "17a7d647033150d7b57bfd1486767c2b8e371bdf4de6fe1759a67302438f3148",
+    "validation/evidence/drivers/tektronix/win-x64-net10.0/generated-rust-default.log": "6e4cf712c5f8c239b85fc23ee05097c33a9ddfc8ad48c224cf7febd526b33437",
+    "validation/evidence/drivers/tektronix/win-x64-net10.0/negative-native-warning-gate.log": "528e10b6decea54e61caf9d2fbd7c9e30291935bc637f0a23e848bc227b5974b",
+    "validation/evidence/drivers/tektronix/win-x64-net10.0/packed-native-execute.log": "e7d8fc7c3971849b3978773d9c1d6cf7562f758106eb3a9a1a9aa7af7cf35acd",
+    "validation/evidence/drivers/tektronix/win-x64-net10.0/packed-rust-async.log": "c315ee0a291f8d622cbd39e8f4b7c592d98866d39913d82a74ce6b4f04669eb3",
+    "validation/evidence/drivers/tektronix/win-x64-net10.0/packed-rust-default.log": "1900aa2bcf266b2b8efea8a9e3de4d85e8eaa027fbefab19484d394a58c4db82",
+    "validation/evidence/drivers/tektronix/win-x64-net8.0/generated-native-execute.log": "e7d8fc7c3971849b3978773d9c1d6cf7562f758106eb3a9a1a9aa7af7cf35acd",
+    "validation/evidence/drivers/tektronix/win-x64-net8.0/generated-rust-async.log": "caf857f0e5c6e1b081468b5e01bb57686172e4a65438daae05c514429a2b5dd5",
+    "validation/evidence/drivers/tektronix/win-x64-net8.0/generated-rust-default.log": "8d9800868d9fde4d3e7907bb84483a151304406b4d3c1e300f808bd4bf7e876a",
+    "validation/evidence/drivers/tektronix/win-x64-net8.0/negative-native-warning-gate.log": "1750cc6003b7d48363b6c1f9bf71d320804352154b0e5b97f29712350324516c",
+    "validation/evidence/drivers/tektronix/win-x64-net8.0/packed-native-execute.log": "e7d8fc7c3971849b3978773d9c1d6cf7562f758106eb3a9a1a9aa7af7cf35acd",
+    "validation/evidence/drivers/tektronix/win-x64-net8.0/packed-rust-async.log": "a72eff58c49d9e68e1167c28603a33324233ba9d9b84371b88e0490fbbc55ca6",
+    "validation/evidence/drivers/tektronix/win-x64-net8.0/packed-rust-default.log": "3ee06f6719dccaab8259971758e01c86f62514de8423c71dd36b6463e39ed2d1",
+    "validation/evidence/opentap/alpha2-release.execution.json": "badbc6347c2baea8a0f020b93acb940a78b8e181b7c58ccd6751a810a5f9e794",
+    "validation/evidence/opentap/alpha2-release.log": "fa189e2720214caaf48675e76ceac1d317f49cf207755a396764d8b67c3b3784",
+    "validation/evidence/opentap/alpha2-release.runtime.json": "ca623608abba1871f5f8a8061ccffcce272acd5d9221d08227f59dd9d9cc08af",
+    "validation/evidence/opentap/alpha2-release.trx": "d08024f631a4a9a4ef476c6dbf7b08bc093fcc95b3207d5e0c83ed6f03694d74",
+    "validation/evidence/opentap/counter-spectrum-I2.execution.json": "4899d6b4d833281fea39d517d781e5b0c3d54ac6320f244a81de37e005e98cd0",
+    "validation/evidence/opentap/counter-spectrum-I2.log": "c845e1239f25d71da7b2d17d17bfe5912c6f65a62f27f42a7466da4a6bc25a3a",
+    "validation/evidence/opentap/counter-spectrum-I2.runtime.json": "c632a23bdd8a78afafa128331f35aa53716003d0133d29ac4e38124d1e8d65b4",
+    "validation/evidence/opentap/counter-spectrum-I2.trx": "d988289682631d2053ab53896db01db1647e42751234618f48ed844a487cc780",
+    "validation/evidence/opentap/helpers-alpha3-r18-v2.execution.json": "181c3aee887bb092308f36c43edf71f40b074ccb7999036dd072dac2b6240858",
+    "validation/evidence/opentap/helpers-alpha3-r18-v2.log": "d9b653974d8062c791f6c7d326802c3715912eb1327081ea63208c82c61b69c7",
+    "validation/evidence/opentap/helpers-alpha3-r18-v2.runtime.json": "461cfe39f542f28711ae3b48e1ab08288853b985bdf723761e11f6d8764f343e",
+    "validation/evidence/opentap/helpers-alpha3-r18-v2.trx": "1b646ef3f065ac29fc41c55f154e669b3b8f890baaabbd281335310395639f53",
+    "validation/evidence/opentap/helpers-alpha3-r18-v3.execution.json": "7c82b46ac2dd69c03d79b7b1cefd783787a69593db8a7a63e42ef35793060666",
+    "validation/evidence/opentap/helpers-alpha3-r18-v3.log": "d4912b1eab4bb48e7ccc2d85184833e65387de63af81e66c89c5913ae0ee6e1b",
+    "validation/evidence/opentap/helpers-alpha3-r18-v3.runtime.json": "09be1a4d276a23bd66db4b6dcb70186d0c58a57b5cdc66fd3aed450a7095024a",
+    "validation/evidence/opentap/helpers-alpha3-r18-v3.trx": "74e8bf608e51d3ff478f093c6e09115ae4de86966d7a023912368414d8e3eb16",
+    "validation/evidence/opentap/helpers-alpha3-r18-v4.execution.json": "a7aa0ccf11aca1ac8c761d7e8c7f53afb262203b67be46dee217c5d788ec0044",
+    "validation/evidence/opentap/helpers-alpha3-r18-v4.log": "e718eb8575b8bf093c8b1b62d62891c226f00b267f862beb98dfa18fc7117b60",
+    "validation/evidence/opentap/helpers-alpha3-r18-v4.runtime.json": "efdf050c9e189a689f40cd378ca7d03199019794c87a728c2c58131eee0455a0",
+    "validation/evidence/opentap/helpers-alpha3-r18-v4.trx": "b3e1d4b530741bbfc6abe8663ae492c37a40c4dc456543b6ad65029c0843c011",
+    "validation/evidence/opentap/helpers-alpha3-r18-v5.execution.json": "523f843ea9185f18f57117b8becf807bcaaadbf7ab5791d26ab8e54f015bfdf0",
+    "validation/evidence/opentap/helpers-alpha3-r18-v5.log": "72cb4158f6d02f55699b11939f3b8cd444cea83ece9a7cde716921b3fb0276a0",
+    "validation/evidence/opentap/helpers-alpha3-r18-v5.runtime.json": "4b7164c59fbebe73ed5c766d605cb6e358af57dc78158a18f8f868837e1cc6f7",
+    "validation/evidence/opentap/helpers-alpha3-r18-v5.trx": "7054ecbc4e50a7e9e3cd629feb84d621543c4bac71233e2c92255f51e63ca4b6",
+    "validation/evidence/opentap/helpers-alpha3-r18-v6.execution.json": "ce200ca91ff3dd10ccab2bbc4ff578332288a6595426ff8156051e886f196360",
+    "validation/evidence/opentap/helpers-alpha3-r18-v6.log": "7b9db44c23631daf3b8b14965c5544841b25b919d8bf5e8c52772b0a2237298d",
+    "validation/evidence/opentap/helpers-alpha3-r18-v6.runtime.json": "c2c307151d1f8a5fe2e35647ad3616a279c8eeb6c29bae47387f258726200e4a",
+    "validation/evidence/opentap/helpers-alpha3-r18-v6.trx": "0bf31f8e4d7bc8bca38e19c84a14e04249a42ec32c4c8dd7eb912d1eb6ec4045",
+    "validation/evidence/opentap/helpers-alpha3-r18.execution.json": "4af667e6e6c095885f122dc3d365edbcb6f261a202dd7f00bdfd6f420801665e",
+    "validation/evidence/opentap/helpers-alpha3-r18.log": "d48a489e9b43882e1fb1137950a34b82ffc3a8cb0930c80dd6c79b2cc983f4f2",
+    "validation/evidence/opentap/helpers-alpha3-r18.runtime.json": "aaa5827c6cc32a2f74c00c033c1a25d78f03b9e647aaf0c4e63d5d9fc9752876",
+    "validation/evidence/opentap/helpers-alpha3-r18.trx": "399dd40580ec8eb418fe75094cb0f862ec2fefd8779338dc424a2b410b146ffb",
+    "validation/evidence/opentap/opentap-device-expansion.log": "42bdb91fa980fde384ef0bc2578728d594746afd40fd2f091d8ff8de8353d8bf",
+    "validation/evidence/opentap/opentap-extended-sdk-0.4-r2.log": "c987eebd4a6e217f6755c73b0bf1ac0c4fb1da33acddd7acd9bb2c313f1562ee",
+    "validation/evidence/opentap/opentap-extended-sdk-0.4-r2.trx": "f2f5b8a90aa7cd7d5a86428f0ed439ac598fb57418461931d0adcb9a2cdfc024",
+    "validation/evidence/opentap/opentap-extended-sdk-0.4.log": "91dd8aa0eba51a175767ac2adae8cdca5f5965c140c5de1b899f07ef3581c140",
+    "validation/evidence/opentap/opentap-extended-sdk-0.4.trx": "1dbbae86784177a3a6b691a6aeb19755dd78508c4678601453b093cb2298d9fb",
+    "validation/evidence/opentap/opentap-followup-sdk-0.4.log": "bedfbfbd89c0e36b74897b4836bd65070f577ba8bfeac6b4e69aeddd566a297f",
+    "validation/evidence/opentap/opentap-followup-sdk-0.4.trx": "c6351f1c090daf87d66e5a4a81ffa4dc063b817dab02fc817bb2ac68b31facda",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-premerge-r1.log": "623861f82c2420892df87c8ff8622a03ed84be245c0fb7ad8f98a7cf4765852c",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-premerge-r1.trx": "ef38b2fdee8345f7d3a910b12628b5405228004d78f985601777ce8816a68fdf",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-premerge-r2.log": "454f11594420edfbc9e13b093d2f3f07e01d8fd68d68e247885694752ab04f8c",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-premerge-r2.trx": "11295dd0f083980747aebe0038fdb854a0a9491d4f50d90352257cbe9531e196",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-r2.log": "eff8ff2a46b5b3b84b5dff0be4d800e57da708702f67ad15e2496a8ce97c8cff",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-r2.trx": "81f6055ce4993c925995b721eb28aa59e3d2f386d259b9864cfd9a647401d91d",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-r3.log": "2003b69674a204e5d8ff5ddf60dd40b45d83c0ba7fa39adfe4e75e02664abac6",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-r3.trx": "614087863c46630a60eab817d3bc4a438f2f57473f4acb7c2365f506014b7c3a",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-r4.log": "2add13f47acba7037e822e478ea1682bbc5bf8d9b862c2aaf61bc664598cb752",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4-r4.trx": "8ac7093856a09d7ecaa8e5c411505e1f7463a9f065f84084b01d3fdef9f89f6f",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4.log": "3968160acd3d92afc0337112582a61e8b7daa5eb4884c7a2483f739902f66910",
+    "validation/evidence/opentap/opentap-guidance-sdk-0.4.trx": "c8e29acca38e77546942231ede4e7d82cbdce677c92dd529c0f51de350e191a5",
+    "validation/evidence/opentap/opentap-message-body.log": "62e17123c79b6c5dfc4dfc7bdb8ae66e82fa8bfd98cf77a4b1c54d46a31845b3",
+    "validation/evidence/opentap/opentap-mutation-premerge-final.log": "5c6c8cd662656f738d4ce9a418f383d02f2223c2d6533db30ccec2368bbac66b",
+    "validation/evidence/opentap/opentap-neutral-additions.log": "0e907e25e77eea42c2d831180f7780dda49ddbc178c801438055ca7a2f163689",
+    "validation/evidence/opentap/opentap-premerge-final-normal.log": "70c034ff98771d96e5db91bf697c2c1932922176cac66bdcd1677a5ed0519a47",
+    "validation/evidence/opentap/opentap-strict-message-body.log": "9b9b62908764650ca5114c662b4b4f7abc5af7725f628c17263596ecb7c12472",
+    "validation/evidence/opentap/procedure-feedback-v1.execution.json": "a9a8b17bab96e6dc5959ee54b03e14f0bbf9571847ccff83be89f19684ff7217",
+    "validation/evidence/opentap/procedure-feedback-v1.log": "3be2518df15d3330fdcbd570fd995232671ac1825da24db40dda83e41804da41",
+    "validation/evidence/opentap/procedure-feedback-v1.runtime.json": "683538d2c95f2ce717056e0f37963f3747f74989e4843b2d1024052fdf4d924e",
+    "validation/evidence/opentap/procedure-feedback-v1.trx": "99fbf0a7d7ca232ba9c7dbfe1c7c33c5b6c538707a6cd161a78f78c39ed6c635",
+    "validation/evidence/opentap/procedure-feedback-v10.execution.json": "636985fdce68ca1eb050cf7871885403dd15df0c6a08ee36d5df29d16f9a0825",
+    "validation/evidence/opentap/procedure-feedback-v10.log": "a725cdd6b8cc84316c4cd7fe6e48dd87a0bffb66ad40ef05a88a7407c9895236",
+    "validation/evidence/opentap/procedure-feedback-v10.runtime.json": "967a6981b274705e749400c12d61bb97779d69b779dd58313305598b118fb936",
+    "validation/evidence/opentap/procedure-feedback-v10.trx": "2d0ffc5b35fe58347b4c38688fe0389e4fd6d14d89663d88864ba19fe627ad73",
+    "validation/evidence/opentap/procedure-feedback-v2.execution.json": "3b5f1b45e25a2ba8265993b5b34633cc49fe4e6b26b347b3098c3aa5be502ac7",
+    "validation/evidence/opentap/procedure-feedback-v2.log": "cdbcf3a37639b242f6cabc572d2bf1042fb0901884ff1b6f90f9bb3cf21e907c",
+    "validation/evidence/opentap/procedure-feedback-v2.runtime.json": "9c5288ab2dcb6115f0a83700a58c5672b2a43f1ecaae3669de06c2ec57faec3b",
+    "validation/evidence/opentap/procedure-feedback-v2.trx": "daac61e473e3a0b221168d5cfa4bec65b1ea4bffaf7e19bd8cb436102eac88ac",
+    "validation/evidence/opentap/procedure-feedback-v3.execution.json": "c687482e6d1574bb26054cb56c9900a0065223c1c97a60143391e1e927d6bbb4",
+    "validation/evidence/opentap/procedure-feedback-v3.log": "2c40ddfe50289f0d30dd8ad49605daf048efb404abdbbdfaf2048a37cdc51c14",
+    "validation/evidence/opentap/procedure-feedback-v3.runtime.json": "ca913d26caa92c3fdb1f8570e1395173e5fae82c7b6d091f28388ec21fe14e00",
+    "validation/evidence/opentap/procedure-feedback-v3.trx": "ea50b43bc59950b51b852116bf696e732ddcea83a4c316574ce4732e898c10a2",
+    "validation/evidence/opentap/procedure-feedback-v4.execution.json": "fa0666985e825e52adec813a64e5b357490fea04fbeff231e14bd43cd20a3dda",
+    "validation/evidence/opentap/procedure-feedback-v4.log": "396688f91e2161fd5168284f939ad4ad41cf761423be62ae9e5693b91b839fe7",
+    "validation/evidence/opentap/procedure-feedback-v4.runtime.json": "e8f624c4977f7bc91766c346b5c38b8adfbc27602075413ee107ef2ce57a2e9b",
+    "validation/evidence/opentap/procedure-feedback-v4.trx": "b1ea7db2be496743a504b1f86cc37d7257378a15709ab6bd222d6e606bbe24b0",
+    "validation/evidence/opentap/procedure-feedback-v5.execution.json": "24535997f418adda8b57c7f5bde4b77fb4c6ec0be8c865685d436f0d0e5f6847",
+    "validation/evidence/opentap/procedure-feedback-v5.log": "f0afb4aadd9a11e9f95ca6942d7796ab8bbb16b7f5bab4019918bfdd3345a44d",
+    "validation/evidence/opentap/procedure-feedback-v5.runtime.json": "f291ecdc718a6cda399bda528c903c1c6c310b9c5bb3726477744408455c53f0",
+    "validation/evidence/opentap/procedure-feedback-v5.trx": "8dea2c4725bd4721234303deb671b0ac358149c8ef18d9b2f9b32b67bedb519b",
+    "validation/evidence/opentap/procedure-feedback-v6.execution.json": "47d397cf9ba3119c3a2f4c9020ba648c2808661350350b1f3340693a69cd795a",
+    "validation/evidence/opentap/procedure-feedback-v6.log": "8c2e70878d854194de44e9472dbbdd198b6911507dbf9039e4a3162c471d5328",
+    "validation/evidence/opentap/procedure-feedback-v6.runtime.json": "e864a3f322a773d8a902e88fb693e66c9a7bc1e2cd7ce0353b12fd35ab4c83b4",
+    "validation/evidence/opentap/procedure-feedback-v6.trx": "8eb2e61e7aa54146281c252487e09f55ef798e019b8217365cd3da94a08b0b09",
+    "validation/evidence/opentap/procedure-feedback-v7.execution.json": "ef5091e5a8460e31488be8c537b1a35153dca444a82d6e5248a2b102d26bde04",
+    "validation/evidence/opentap/procedure-feedback-v7.log": "211df41f6fbcf591634ad81d14989eabca181bc30c3c15a6151c9cbf1fc534a8",
+    "validation/evidence/opentap/procedure-feedback-v7.runtime.json": "7d59461cc9d68278ce1b279e006f8f648e0b0529b2aed1fa1449584ef5b5dfc8",
+    "validation/evidence/opentap/procedure-feedback-v7.trx": "4886fdcd6638f1dbb73122b50052f68db1aac20971386604d7bf9c068905a233",
+    "validation/evidence/opentap/procedure-feedback-v8.execution.json": "987f61b0bc4ede491cd29ec65703c26cd97d1877ae9992fc9a317c4dfc4bd3e6",
+    "validation/evidence/opentap/procedure-feedback-v8.log": "631b2ec138b687f9bdddf529cc5412135ea4e7fd6a8e7b351d316fdec52ae652",
+    "validation/evidence/opentap/procedure-feedback-v8.runtime.json": "cbbc39517723177ed90d19649a856975bf3b4f96f4de734987bdb62b039dd6e1",
+    "validation/evidence/opentap/procedure-feedback-v8.trx": "d4f9167aaa84b19e7aaaa20881e57bbfdb76551cdf612aebb31054abb31fc5c3",
+    "validation/evidence/opentap/procedure-feedback-v9.execution.json": "9839df1596180a4ce18dd3e0d3b00a584bedf38c5df5deb1548ba966f14887ec",
+    "validation/evidence/opentap/procedure-feedback-v9.log": "5cd5b967eb21a0791055f7ac27d32d1a58a9bc061bac23efbd91853753f7707a",
+    "validation/evidence/opentap/procedure-feedback-v9.runtime.json": "7de221ef31cac0c6914bff9726ab339791ef4797d93eef152546883959d9db8d",
+    "validation/evidence/opentap/procedure-feedback-v9.trx": "60d6e48327f2596a8bd4fe5134ab3cd4a191a23a69fb4e0dc696d77c99653a7c"
+  },
+  "legacyFrontendEdge": [
+    "core-opentap:linux-x64:net8.0:followup-sdk-0.4",
+    "core-opentap:linux-x64:net8.0:guidance-plugin-0.4"
+  ],
+  "provenanceRoots": {
+    "additions": [
+      "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+    ],
+    "guidance": [
+      "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+    ],
+    "index": {
+      "counter_measure_frequency": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "counter_measure_period": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "counter_read_totalize": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "counter_reset_totalize": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "counter_select_channel": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "counter_set_gate_time": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_configure_current_ac": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_configure_current_dc": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_configure_resistance": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_configure_resistance_4w": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_configure_voltage_ac": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_configure_voltage_dc": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_fetch": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_initiate": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_current_ac": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_current_dc": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_resistance_2w": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_resistance_4w": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_scalar": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_temperature": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_voltage_ac": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_measure_voltage_dc": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_read": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "dmm_software_trigger": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "fgen_configure_output": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "fgen_set_burst_count": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "fgen_set_burst_state": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "fgen_set_burst_trigger": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "fgen_set_duty_cycle": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "fgen_set_load": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "identity_query": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "power_meter_read": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_configure_output": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_output_enable": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_output_state_query": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_ovp_enable": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_ovp_level": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_ovp_query": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_read_current": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_read_voltage": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_readback": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_set_current_limit": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "psu_set_voltage": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "pwrmeter_configure_measurement": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "pwrmeter_fetch": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "pwrmeter_initiate": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "safe_shutdown": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_capture_trace": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_measure_frequency": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_measure_vpp": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_run": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_set_channel_coupling": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_set_channel_display": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_set_channel_scale": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_set_timebase_scale": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_set_trigger_level": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_set_trigger_slope": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_set_trigger_source": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_single": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "scope_stop": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_fetch_trace": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_marker_peak": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_set_center_frequency": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_set_rbw": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_set_ref_level": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_set_span": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_set_vbw": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_single_sweep": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_sweep_continuous": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "specan_wait_opc": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "switch_close_route": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "switch_is_closed": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "switch_open_all": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ],
+      "switch_open_route": [
+        "core-opentap:linux-x64:net8.0:procedure-feedback-v10"
+      ]
+    }
+  },
+  "schemaVersion": 1
+}
