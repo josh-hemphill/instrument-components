@@ -2,6 +2,12 @@ name: Driver SDK preview release
 on:
   push:
     tags: ['driver-sdk-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing immutable SDK preview tag to resume
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -10,16 +16,24 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
       helper_version: ${{ steps.version.outputs.helper_version }}
+      tag: ${{ steps.version.outputs.tag }}
+      source_commit: ${{ steps.version.outputs.source_commit }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - id: version
         env:
-          SDK_TAG: ${{ github.ref_name }}
+          SDK_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           version=$(python tools/validate-sdk-release.py --tag "$SDK_TAG")
+          source_commit=$(git rev-parse HEAD)
+          test "$source_commit" = "$(git rev-parse "refs/tags/$SDK_TAG^{commit}")"
+          echo "tag=$SDK_TAG" >> "$GITHUB_OUTPUT"
+          echo "source_commit=$source_commit" >> "$GITHUB_OUTPUT"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           helper_version=$(python tools/validate-helpers-release.py)
           echo "helper_version=$helper_version" >> "$GITHUB_OUTPUT"
@@ -27,7 +41,7 @@ jobs:
     needs: validate
     uses: ./.github/workflows/driver-sdk.yml
     with:
-      source_ref: ${{ github.ref }}
+      source_ref: ${{ needs.validate.outputs.source_commit }}
   crates:
     env:
       CARGO_BOOTSTRAP_TOKEN: ${{ secrets.CARGO_BOOTSTRAP_TOKEN }}
@@ -38,6 +52,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.source_commit }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-python@v5
         with:
@@ -83,6 +99,8 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.source_commit }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
@@ -138,6 +156,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.source_commit }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -149,12 +169,14 @@ jobs:
           name: sdk-tool-assets
           path: assets/*
   release:
-    needs: [crates, nuget, tool-assets]
+    needs: [validate, crates, nuget, tool-assets]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.validate.outputs.source_commit }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -165,7 +187,7 @@ jobs:
       - name: Publish immutable SDK release assets
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ needs.validate.outputs.tag }}
         run: python tools/release-assets.py --tag "$RELEASE_TAG" --assets assets
       - uses: actions/upload-artifact@v4
         if: always()
