@@ -24,13 +24,19 @@ struct Trace {
     catalog_mode: AtomicUsize,
     mode: AtomicUsize,
     actual_request: Mutex<Option<CatalogRequest>>,
+    invocation_frame: Mutex<Option<CatalogInvocationFrame>>,
     started: mpsc::Sender<()>,
     release: Mutex<mpsc::Receiver<()>>,
 }
 struct Backend(Arc<Trace>);
 impl LocalCatalogBackend for Backend {
     fn invoke(&mut self, request: CatalogRequest) -> Result<CatalogReply> {
+        let sweep_complete = matches!(
+            request,
+            CatalogRequest::SpectrumAnalyzerReadSweepComplete { .. }
+        );
         *self.0.actual_request.lock().unwrap() = Some(request);
+        *self.0.invocation_frame.lock().unwrap() = CatalogInvocationFrame::current();
         self.0.calls.fetch_add(1, Ordering::SeqCst);
         self.0.started.send(()).unwrap();
         if self.0.block.load(Ordering::Acquire) {
@@ -53,6 +59,7 @@ impl LocalCatalogBackend for Backend {
                 ErrorKind::InvalidArgument,
                 "actual provider argument failure",
             )),
+            _ if sweep_complete => Ok(CatalogReply::Boolean(true)),
             _ => Ok(CatalogReply::Unit),
         }
     }
@@ -124,6 +131,7 @@ struct Factory(Arc<Trace>);
 fn receipt_operations() -> BTreeSet<Operation> {
     [
         Operation::Catalog(CatalogOperation::SwitchOpenAll),
+        Operation::Catalog(CatalogOperation::SpectrumAnalyzerReadSweepComplete),
         Operation::Catalog(CatalogOperation::SpectrumAnalyzerWaitOpcWithTimeout),
     ]
     .into_iter()
@@ -195,6 +203,7 @@ fn setup_fixture(block: bool, adapt_sync: bool) -> Fixture {
         catalog_mode: AtomicUsize::new(0),
         mode: AtomicUsize::new(0),
         actual_request: Mutex::new(None),
+        invocation_frame: Mutex::new(None),
         started,
         release: Mutex::new(proceed),
     });
@@ -225,6 +234,225 @@ fn setup_fixture(block: bool, adapt_sync: bool) -> Fixture {
         .unwrap();
     (runtime, handle, trace, seen, release)
 }
+
+struct TestAttachment<F>(F);
+
+impl<F> CatalogInvocationAttachment for TestAttachment<F>
+where
+    F: Fn(&CatalogInvocationFrame, &mut CatalogInvocationRegistrar) -> Result<()> + Send + Sync,
+{
+    fn enter(
+        &self,
+        frame: &CatalogInvocationFrame,
+        registrar: &mut CatalogInvocationRegistrar,
+    ) -> Result<()> {
+        (self.0)(frame, registrar)
+    }
+}
+
+#[test]
+fn attached_host_bookkeeping_retires_after_the_worker_operation() {
+    let (_runtime, handle, trace, provider_entered, release_provider) = fixture(true);
+    let retired = Arc::new(AtomicUsize::new(0));
+    let (entered, attached_frame) = mpsc::channel();
+    let attachment = TestAttachment({
+        let retired = retired.clone();
+        move |frame: &CatalogInvocationFrame, registrar: &mut CatalogInvocationRegistrar| {
+            assert!(!frame.is_active());
+            assert_eq!(frame.submitted_request(), &CatalogRequest::SwitchOpenAll);
+            assert!(frame.actual_request().is_none());
+            entered.send(frame.clone()).unwrap();
+            let frame = frame.clone();
+            let retired = retired.clone();
+            registrar.register(move || {
+                assert!(!frame.is_active());
+                retired.fetch_add(1, Ordering::Release);
+                Ok(())
+            });
+            Ok(())
+        }
+    });
+    let invocation = handle
+        .start_invoke_attached(
+            CatalogRequest::SwitchOpenAll,
+            CancellationFlag::default(),
+            None,
+            Box::new(attachment),
+        )
+        .unwrap();
+    let frame = attached_frame.recv_timeout(Duration::from_secs(5)).unwrap();
+    provider_entered
+        .recv_timeout(Duration::from_secs(5))
+        .unwrap();
+    assert_eq!(retired.load(Ordering::Acquire), 0);
+    assert!(invocation.receipt().attachment_outcome().is_none());
+    assert!(frame.is_active());
+    assert!(frame.same_invocation(trace.invocation_frame.lock().unwrap().as_ref().unwrap()));
+    assert_eq!(frame.actual_request(), Some(&CatalogRequest::SwitchOpenAll));
+
+    release_provider.send(()).unwrap();
+    let outcome = invocation.receipt().terminal_sync().unwrap();
+    assert_eq!(outcome.result.unwrap(), CatalogReply::Unit);
+    assert!(outcome.provider_terminal && outcome.value_validated);
+    let attachment = invocation.receipt().attachment_outcome().unwrap();
+    assert!(attachment.entry_failure.is_none() && attachment.retirement_failure.is_none());
+    assert!(!frame.is_active());
+    assert_eq!(retired.load(Ordering::Acquire), 1);
+    handle.close_sync(false).unwrap();
+}
+
+#[test]
+fn canceling_before_attachment_entry_settles_retires_bookkeeping_without_calling_the_driver() {
+    let (_runtime, handle, trace, _provider_entered, _release_provider) = fixture(false);
+    let caller = CancellationFlag::default();
+    let retired = Arc::new(AtomicUsize::new(0));
+    let (entry_ready, host_entered) = mpsc::channel();
+    let (release_host, entry_release) = mpsc::channel();
+    let entry_release = Mutex::new(entry_release);
+    let attachment = TestAttachment({
+        let retired = retired.clone();
+        move |_frame: &CatalogInvocationFrame, registrar: &mut CatalogInvocationRegistrar| {
+            let retired = retired.clone();
+            registrar.register(move || {
+                retired.fetch_add(1, Ordering::Release);
+                Ok(())
+            });
+            entry_ready.send(()).unwrap();
+            entry_release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+            Ok(())
+        }
+    });
+    let invocation = handle
+        .start_invoke_attached(
+            CatalogRequest::SwitchOpenAll,
+            caller.clone(),
+            None,
+            Box::new(attachment),
+        )
+        .unwrap();
+    host_entered.recv_timeout(Duration::from_secs(5)).unwrap();
+    caller.cancel();
+    release_host.send(()).unwrap();
+    let outcome = invocation.receipt().terminal_sync().unwrap();
+    assert!(outcome.provider_terminal && outcome.caller_cancellation);
+    assert!(!outcome.backend_started && outcome.actual_request.is_none());
+    assert_eq!(
+        outcome.result.unwrap_err().kind,
+        ErrorKind::CancelledBeforeDispatch
+    );
+    assert_eq!(retired.load(Ordering::Acquire), 1);
+    assert_eq!(trace.calls.load(Ordering::Acquire), 0);
+    handle.close_sync(false).unwrap();
+}
+
+#[test]
+fn retiring_an_attachment_preserves_the_completed_provider_result() {
+    let (_runtime, handle, _trace, _started, _release) = fixture(false);
+    let attachment = TestAttachment(
+        |_frame: &CatalogInvocationFrame, registrar: &mut CatalogInvocationRegistrar| {
+            registrar.register(|| {
+                Err(DriverError::new(
+                    ErrorKind::Shutdown,
+                    "test bookkeeping release",
+                ))
+            });
+            Ok(())
+        },
+    );
+    let invocation = handle
+        .start_invoke_attached(
+            CatalogRequest::SwitchOpenAll,
+            CancellationFlag::default(),
+            None,
+            Box::new(attachment),
+        )
+        .unwrap();
+    let outcome = invocation.receipt().terminal_sync().unwrap();
+    assert_eq!(outcome.result.unwrap(), CatalogReply::Unit);
+    assert!(outcome.value_validated);
+    assert_eq!(
+        invocation
+            .receipt()
+            .attachment_outcome()
+            .unwrap()
+            .retirement_failure
+            .unwrap()
+            .kind,
+        ErrorKind::Shutdown
+    );
+    handle.close_sync(false).unwrap();
+}
+
+#[test]
+fn attached_sweep_preserves_the_provider_default_when_there_is_no_deadline() {
+    let (_runtime, handle, trace, _started, _release) = fixture(false);
+    let request = CatalogRequest::SpectrumAnalyzerReadSweepComplete {
+        timeout_seconds: None,
+    };
+    let attachment = || {
+        Box::new(TestAttachment(
+            |_frame: &CatalogInvocationFrame, _registrar: &mut CatalogInvocationRegistrar| Ok(()),
+        ))
+    };
+    let deadline = InvocationDeadline::new(
+        Arc::new(MutableClock(AtomicUsize::new(1))),
+        Duration::ZERO,
+        Duration::from_secs(1),
+        Duration::ZERO,
+    )
+    .unwrap();
+    let bounded = handle.start_invoke_attached(
+        request.clone(),
+        CancellationFlag::default(),
+        Some(deadline),
+        attachment(),
+    );
+    assert_eq!(bounded.err().unwrap().kind, ErrorKind::InvalidArgument);
+    assert_eq!(trace.calls.load(Ordering::Acquire), 0);
+
+    let unbounded = handle
+        .start_invoke_attached(
+            request.clone(),
+            CancellationFlag::default(),
+            None,
+            attachment(),
+        )
+        .unwrap();
+    let outcome = unbounded.receipt().terminal_sync().unwrap();
+    assert_eq!(outcome.result.unwrap(), CatalogReply::Boolean(true));
+    assert_eq!(outcome.actual_request, Some(request));
+    handle.close_sync(false).unwrap();
+}
+
+#[test]
+fn revoked_attachment_fence_keeps_the_worker_request_unstarted() {
+    let (_runtime, handle, trace, _started, _release) = fixture(false);
+    let fence = CatalogInvocationFence::default();
+    fence.revoke();
+    let attachment = Box::new(TestAttachment(
+        move |_frame: &CatalogInvocationFrame, registrar: &mut CatalogInvocationRegistrar| {
+            registrar.require_live(fence.clone())
+        },
+    ));
+    let invocation = handle
+        .start_invoke_attached(
+            CatalogRequest::SwitchOpenAll,
+            CancellationFlag::default(),
+            None,
+            attachment,
+        )
+        .unwrap();
+    let outcome = invocation.receipt().terminal_sync().unwrap();
+    assert_eq!(outcome.result.unwrap_err().kind, ErrorKind::InvalidArgument);
+    assert!(!outcome.backend_started && outcome.actual_request.is_none());
+    assert_eq!(trace.calls.load(Ordering::Acquire), 0);
+    handle.close_sync(false).unwrap();
+}
+
 #[test]
 fn late_success_keeps_result_and_waiter_drop_does_not_erase_drain() {
     let (_runtime, handle, trace, started, release) = fixture(true);
@@ -474,6 +702,66 @@ impl InvocationClock for PausedAdmissionClock {
             .unwrap();
         Ok(Duration::ZERO)
     }
+}
+
+struct PausedFinalClock {
+    sampled: AtomicBool,
+    final_sample: PausedAdmissionClock,
+}
+
+impl InvocationClock for PausedFinalClock {
+    fn now(&self) -> Result<Duration> {
+        if self.sampled.swap(true, Ordering::AcqRel) {
+            self.final_sample.now()
+        } else {
+            Ok(Duration::ZERO)
+        }
+    }
+}
+
+#[test]
+fn attached_actor_observes_explicit_cancellation_during_the_final_clock_sample() {
+    let (_runtime, handle, trace, _started, _release) = fixture(false);
+    let (entered, seen) = mpsc::channel();
+    let (proceed, wait) = mpsc::channel();
+    let caller = CancellationFlag::default();
+    let deadline = InvocationDeadline::new(
+        Arc::new(PausedFinalClock {
+            sampled: AtomicBool::new(false),
+            final_sample: PausedAdmissionClock {
+                entered,
+                proceed: Mutex::new(wait),
+            },
+        }),
+        Duration::ZERO,
+        Duration::from_secs(1),
+        Duration::ZERO,
+    )
+    .unwrap();
+    let invocation = handle
+        .start_invoke_attached(
+            CatalogRequest::SwitchOpenAll,
+            caller.clone(),
+            Some(deadline),
+            Box::new(TestAttachment(
+                |_frame: &CatalogInvocationFrame, _registrar: &mut CatalogInvocationRegistrar| {
+                    Ok(())
+                },
+            )),
+        )
+        .unwrap();
+
+    seen.recv_timeout(Duration::from_secs(5)).unwrap();
+    caller.cancel();
+    proceed.send(()).unwrap();
+    let terminal = invocation.receipt().terminal_sync().unwrap();
+    assert_eq!(
+        terminal.result.unwrap_err().kind,
+        ErrorKind::CancelledBeforeDispatch
+    );
+    assert!(terminal.caller_cancellation && !terminal.backend_started);
+    assert_eq!(trace.calls.load(Ordering::Acquire), 0);
+    handle.close_sync(false).unwrap();
 }
 
 struct MutableClock(AtomicUsize);

@@ -183,6 +183,8 @@ impl Drop for Restore {
 pub(crate) struct Execution {
     frame: Arc<Frame>,
     _restore: Restore,
+    #[cfg(feature = "async")]
+    _attachment_shadow: crate::attachment::AmbientScope,
 }
 pub(crate) fn enter(owner: &Owner) -> Execution {
     enter_with(owner, capture())
@@ -197,6 +199,8 @@ pub(crate) fn enter_with(owner: &Owner, mut parents: Snapshot) -> Execution {
     Execution {
         frame,
         _restore: restore,
+        #[cfg(feature = "async")]
+        _attachment_shadow: crate::attachment::AmbientScope::shadow(),
     }
 }
 impl Drop for Execution {
@@ -235,6 +239,7 @@ pub(crate) fn scope_with<F: Future>(
 impl<F: Future> Future for ScopedFuture<F> {
     type Output = F::Output;
     fn poll(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Self::Output> {
+        let _attachment_shadow = crate::attachment::AmbientScope::shadow();
         let this = self.get_mut();
         let _restore = restore(this.parents.clone());
         this.future.as_mut().unwrap().as_mut().poll(context)
@@ -243,6 +248,7 @@ impl<F: Future> Future for ScopedFuture<F> {
 #[cfg(feature = "async")]
 impl<F> Drop for ScopedFuture<F> {
     fn drop(&mut self) {
+        let _attachment_shadow = crate::attachment::AmbientScope::shadow();
         let _restore = restore(self.parents.clone());
         let _ = catch_provider_panic(
             || drop(self.future.take()),

@@ -1,4 +1,5 @@
 use super::*;
+use crate::attachment::AmbientScope;
 use std::sync::mpsc;
 use std::thread::ThreadId;
 use tokio::sync::oneshot;
@@ -544,6 +545,7 @@ fn execute_job(
     operations: &BTreeSet<Operation>,
     state: &WorkerControl,
 ) {
+    let _shadow = AmbientScope::shadow();
     {
         let mut stage = job.stage.lock().unwrap_or_else(|p| p.into_inner());
         if *stage == Stage::AbandonedQueued
@@ -605,6 +607,13 @@ fn execute_job(
         .receipt
         .as_ref()
         .and_then(|receipt| receipt.take_deadline());
+    let mut attachment = job
+        .receipt
+        .as_ref()
+        .and_then(|receipt| receipt.take_attachment());
+    let mut frame = None;
+    let mut registrar = CatalogInvocationRegistrar::default();
+    let mut attachment_entry_failure = None;
     let dispatch = || {
         dispatch_allowed(&job.stage)
             && !job
@@ -641,10 +650,31 @@ fn execute_job(
             if let (Action::Catalog(request), Some(receipt)) = (&job.action, &job.receipt) {
                 let mut actual = (**request).clone();
                 if let Some(deadline) = &mut deadline {
-                    actual = receipt.prepare(deadline, actual)?;
+                    actual = receipt.prepare(deadline, actual, false)?;
                 }
                 instrument_api::cancellation::check(false)?;
                 state.common.check()?;
+                if let Some(attachment) = &attachment {
+                    let entering = frame.insert(CatalogInvocationFrame::new(
+                        state.generation,
+                        (**request).clone(),
+                    ));
+                    if let Err(failure) = catch_provider_panic(
+                        || attachment.enter(entering, &mut registrar),
+                        "invocation attachment entry panicked",
+                    )
+                    .and_then(|result| result)
+                    {
+                        let refusal = error(
+                            ErrorKind::DriverContractViolation,
+                            format!("invocation attachment entry failed: {failure}"),
+                        );
+                        attachment_entry_failure = Some(failure);
+                        return Err(refusal);
+                    }
+                    instrument_api::cancellation::check(false)?;
+                    state.common.check()?;
+                }
                 inspecting_catalog = true;
                 let mut catalog = backend.resolve_catalog().ok_or_else(|| {
                     error(
@@ -655,19 +685,43 @@ fn execute_job(
                 inspecting_catalog = false;
                 state.common.check()?; // a capability accessor may request close
                 if let Some(deadline) = &mut deadline {
-                    actual = receipt.prepare(deadline, actual)?;
+                    actual = receipt.prepare(deadline, actual, attachment.is_some())?;
                 }
-                instrument_api::cancellation::check(false)?;
-                state.common.check()?;
-                if !dispatch() {
-                    return Err(error(
-                        ErrorKind::CancelledBeforeDispatch,
-                        "canceled before backend admission",
-                    ));
+                if attachment.is_none() {
+                    instrument_api::cancellation::check(false)?;
                 }
-                dispatched = true;
-                receipt.started(actual.clone());
-                let reply = catalog.invoke(actual.clone())?;
+                {
+                    let receipt_request = actual.clone();
+                    let frame_request = frame.as_ref().map(|_| actual.clone());
+                    let _close = state.common.close.lock().unwrap_or_else(|p| p.into_inner());
+                    state.common.check()?;
+                    let stage = job.stage.lock().unwrap_or_else(|p| p.into_inner());
+                    if *stage == Stage::AbandonedRunning || receipt.stop_requested() {
+                        return Err(error(
+                            ErrorKind::CancelledBeforeDispatch,
+                            "canceled before backend admission",
+                        ));
+                    }
+                    if registrar
+                        .fence
+                        .as_ref()
+                        .is_some_and(CatalogInvocationFence::is_revoked)
+                    {
+                        return Err(error(
+                            ErrorKind::InvalidArgument,
+                            "invocation attachment revoked before backend admission",
+                        ));
+                    }
+                    if let (Some(frame), Some(request)) = (&frame, frame_request) {
+                        frame.commit(request);
+                    }
+                    dispatched = true;
+                    receipt.started(receipt_request);
+                }
+                let reply = {
+                    let _provider = frame.as_ref().map(CatalogInvocationFrame::enter_provider);
+                    catalog.invoke(actual.clone())?
+                };
                 reply.validate(&actual)?;
                 return Ok(Value::Catalog(reply));
             }
@@ -739,6 +793,17 @@ fn execute_job(
         // A failed accessor is an uncertain provider contract violation, even
         // though the requested operation itself never began.
         state.common.recovery.store(true, Ordering::Release);
+    }
+    if let Some(attachment) = &mut attachment {
+        if let Some(frame) = &frame {
+            frame.revoke();
+        }
+        let mut retirement_failure = None;
+        registrar.retire(&mut retirement_failure);
+        attachment.retire(&mut retirement_failure);
+        if let Some(receipt) = &job.receipt {
+            receipt.record_attachment(attachment_entry_failure, retirement_failure);
+        }
     }
     let mut stage = job.stage.lock().unwrap_or_else(|p| p.into_inner());
     // Completed results are committed before delivery. Abandoning an already

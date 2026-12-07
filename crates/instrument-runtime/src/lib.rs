@@ -9,6 +9,13 @@ use std::sync::{
 };
 
 #[cfg(feature = "async")]
+mod attachment;
+#[cfg(feature = "async")]
+pub use attachment::{
+    CatalogInvocationAttachment, CatalogInvocationFence, CatalogInvocationFrame,
+    CatalogInvocationRegistrar,
+};
+#[cfg(feature = "async")]
 mod deadline;
 mod invocation;
 mod timing;
@@ -223,6 +230,8 @@ pub struct DriverRegistry {
 
 impl DriverRegistry {
     pub fn new(factories: impl IntoIterator<Item = Arc<dyn DriverFactory>>) -> Result<Self> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         let mut registrations = BTreeMap::new();
         for factory in factories {
             let descriptor = factory.descriptor();
@@ -397,6 +406,8 @@ impl DriverRegistry {
         mode: ExecutionMode,
         ownership: ConnectionOwnership,
     ) -> Result<DeviceHandle> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         if mode != ExecutionMode::Sync {
             return Err(error(
                 ErrorKind::UnsupportedExecutionMode,
@@ -621,6 +632,8 @@ impl DeviceHandle {
         operation: Operation,
         f: impl FnOnce(&mut dyn DeviceBackend) -> Result<T>,
     ) -> Result<T> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         self.lifecycle()?;
         let _wait = invocation::begin_wait(&self.inner.owner)?;
         let mut session = self.lock()?;
@@ -690,6 +703,8 @@ impl DeviceHandle {
         })
     }
     pub fn recover(&self) -> Result<()> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         self.lifecycle()?;
         let _wait = invocation::begin_wait(&self.inner.owner)?;
         let mut session = self.lock()?;
@@ -714,6 +729,8 @@ impl DeviceHandle {
     /// always closes resources even if shutdown fails. Repeated checked close replays
     /// the first outcome and cannot strengthen a resource-only close into shutdown.
     pub fn close(&self, require_shutdown: bool) -> Result<()> {
+        #[cfg(feature = "async")]
+        let _shadow = attachment::AmbientScope::shadow();
         let _close_cancellation = instrument_api::cancellation::Scope::enter(Arc::new(|| false));
         Active::check(&self.inner.active_thread, &self.inner.owner)?;
         let _wait = invocation::begin_wait(&self.inner.owner)?;

@@ -1,4 +1,5 @@
 use super::*;
+use crate::attachment::{AmbientScope, OwnedAttachment};
 use instrument_api::cancellation::CancellationFlag;
 use std::sync::{atomic::AtomicU64, Condvar};
 
@@ -28,17 +29,28 @@ pub struct WorkerInvocationReceipt<T> {
     /// Host authority disposal/observation fault, separate from the actual provider result.
     pub observation_failure: Option<DriverError>,
 }
+
+/// Terminal host bookkeeping evidence for an attached catalog invocation.
+#[derive(Clone, Debug, Default)]
+pub struct WorkerAttachmentOutcome {
+    /// The original host entry failure, if entry was attempted and failed.
+    pub entry_failure: Option<DriverError>,
+    /// Host bookkeeping release failures, independent of the provider outcome.
+    pub retirement_failure: Option<DriverError>,
+}
 struct ReceiptState {
     deadline_expired: bool,
     admission_denied: bool,
     actual_request: Option<CatalogRequest>,
     admission: bool,
     backend_started: bool,
+    attachment_outcome: Option<WorkerAttachmentOutcome>,
     terminal: Option<WorkerInvocationReceipt<Value>>,
 }
 pub(super) struct ReceiptCell {
     state: Mutex<ReceiptState>,
     deadline: Mutex<Option<InvocationDeadline>>,
+    attachment: Mutex<Option<OwnedAttachment>>,
     control: Arc<WorkerControl>,
     caller: CancellationFlag,
     cancel: CancellationFlag,
@@ -51,6 +63,7 @@ impl ReceiptCell {
         control: Arc<WorkerControl>,
         caller: CancellationFlag,
         deadline: Option<InvocationDeadline>,
+        attachment: Option<OwnedAttachment>,
     ) -> Arc<Self> {
         Arc::new(Self {
             state: Mutex::new(ReceiptState {
@@ -59,9 +72,13 @@ impl ReceiptCell {
                 actual_request: None,
                 admission: false,
                 backend_started: false,
+                attachment_outcome: attachment
+                    .as_ref()
+                    .map(|_| WorkerAttachmentOutcome::default()),
                 terminal: None,
             }),
             deadline: Mutex::new(deadline),
+            attachment: Mutex::new(attachment),
             control,
             caller,
             cancel: CancellationFlag::default(),
@@ -69,6 +86,23 @@ impl ReceiptCell {
             sync_changed: Condvar::new(),
             job_id: JOB.fetch_add(1, Ordering::Relaxed),
         })
+    }
+    pub(super) fn take_attachment(&self) -> Option<OwnedAttachment> {
+        self.attachment
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .take()
+    }
+    pub(super) fn record_attachment(
+        &self,
+        entry: Option<DriverError>,
+        retirement: Option<DriverError>,
+    ) {
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        state.attachment_outcome = Some(WorkerAttachmentOutcome {
+            entry_failure: entry,
+            retirement_failure: retirement,
+        });
     }
     pub(super) fn take_deadline(&self) -> Option<InvocationDeadline> {
         self.deadline
@@ -80,8 +114,13 @@ impl ReceiptCell {
         &self,
         deadline: &mut InvocationDeadline,
         request: CatalogRequest,
+        final_attached: bool,
     ) -> Result<CatalogRequest> {
-        let decision = deadline.prepare(request);
+        let decision = if final_attached {
+            deadline.finish_preparing(request)
+        } else {
+            deadline.prepare(request)
+        };
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
         state.deadline_expired = decision.expired;
         state.admission_denied = decision.denied;
@@ -119,9 +158,19 @@ impl ReceiptCell {
         if let Some(mut deadline) = self.take_deadline() {
             deadline.retire(&mut observation_failure);
         }
+        let mut unused_attachment_failure = None;
+        if let Some(mut attachment) = self.take_attachment() {
+            attachment.retire(&mut unused_attachment_failure);
+        }
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
         if state.terminal.is_some() {
             return;
+        }
+        if let Some(failure) = unused_attachment_failure {
+            state.attachment_outcome = Some(WorkerAttachmentOutcome {
+                entry_failure: None,
+                retirement_failure: Some(failure),
+            });
         }
         state.terminal = Some(WorkerInvocationReceipt {
             observation_failure,
@@ -227,6 +276,13 @@ impl WorkerCatalogReceipt {
     pub fn terminal_sync(&self) -> Result<WorkerInvocationReceipt<CatalogReply>> {
         self.cell.wait_sync(false).map(catalog_receipt)
     }
+    /// Returns bookkeeping evidence after an attached operation settles.
+    /// Pending and unattached invocations return `None`.
+    pub fn attachment_outcome(&self) -> Option<WorkerAttachmentOutcome> {
+        let state = self.cell.state.lock().unwrap_or_else(|p| p.into_inner());
+        state.terminal.as_ref()?;
+        state.attachment_outcome.clone()
+    }
 }
 fn catalog_receipt(
     receipt: WorkerInvocationReceipt<Value>,
@@ -304,9 +360,9 @@ impl WorkerDeviceHandle {
         caller: CancellationFlag,
         deadline: Option<InvocationDeadline>,
     ) -> Result<WorkerCatalogInvocation> {
-        self.start_invoke_controlled(request, caller, deadline, None)
+        self.start_invoke_controlled(request, caller, deadline, None, None)
     }
-    /// Submits a blocking invocation with the current pure ambient stop authority
+    /// Submits an unattached blocking invocation with the current pure ambient stop authority
     /// captured before enqueue. The actor checks it before backend admission;
     /// passive receipt observers never acquire control over cancellation.
     pub fn start_invoke_blocking_with_deadline(
@@ -320,6 +376,26 @@ impl WorkerDeviceHandle {
             caller,
             deadline,
             Some(instrument_api::cancellation::capture()),
+            None,
+        )
+    }
+    /// Submit a Worker invocation with an actor-owned host attachment.
+    /// An attached, bounded sweep-complete request requires an explicit timeout.
+    /// Use the supplied cancellation flag or invocation handle to stop admission.
+    /// The actor does not capture an ambient stop callback for attached submissions.
+    pub fn start_invoke_attached(
+        &self,
+        request: CatalogRequest,
+        caller: CancellationFlag,
+        deadline: Option<InvocationDeadline>,
+        attachment: Box<dyn CatalogInvocationAttachment>,
+    ) -> Result<WorkerCatalogInvocation> {
+        self.start_invoke_controlled(
+            request,
+            caller,
+            deadline,
+            None,
+            Some(OwnedAttachment::new(attachment)),
         )
     }
     fn start_invoke_controlled(
@@ -328,10 +404,26 @@ impl WorkerDeviceHandle {
         caller: CancellationFlag,
         deadline: Option<InvocationDeadline>,
         ambient: Option<instrument_api::cancellation::CancellationSnapshot>,
+        attachment: Option<OwnedAttachment>,
     ) -> Result<WorkerCatalogInvocation> {
+        let _shadow = AmbientScope::shadow();
         request.validate()?;
+        if attachment.is_some()
+            && deadline.is_some()
+            && matches!(
+                request,
+                CatalogRequest::SpectrumAnalyzerReadSweepComplete {
+                    timeout_seconds: None
+                }
+            )
+        {
+            return Err(error(
+                ErrorKind::InvalidArgument,
+                "an attached sweep-complete deadline requires an explicit timeout",
+            ));
+        }
         self.client.control.reentry()?;
-        let cell = ReceiptCell::new(self.client.control.clone(), caller, deadline);
+        let cell = ReceiptCell::new(self.client.control.clone(), caller, deadline, attachment);
         let invocation = WorkerCatalogInvocation {
             receipt: WorkerCatalogReceipt { cell: cell.clone() },
         };

@@ -51,7 +51,24 @@ impl InvocationDeadline {
         self.admission = Some(admission);
         self
     }
-    pub(crate) fn prepare(&mut self, mut request: CatalogRequest) -> DeadlineDecision {
+    pub(crate) fn prepare(&mut self, request: CatalogRequest) -> DeadlineDecision {
+        self.evaluate(request, false)
+    }
+
+    pub(crate) fn finish_preparing(&mut self, request: CatalogRequest) -> DeadlineDecision {
+        self.evaluate(request, true)
+    }
+
+    fn evaluate(
+        &mut self,
+        mut request: CatalogRequest,
+        check_metadata_before_clock: bool,
+    ) -> DeadlineDecision {
+        if check_metadata_before_clock {
+            if let Some(refusal) = self.refusal() {
+                return refusal;
+            }
+        }
         let clock = self
             .clock
             .as_ref()
@@ -123,26 +140,9 @@ impl InvocationDeadline {
                 _ => unreachable!(),
             };
         }
-        if let Some(admission) = &self.admission {
-            match catch_provider_panic(|| admission.allow(), "admission metadata gate panicked") {
-                Ok(true) => {}
-                Ok(false) => {
-                    return DeadlineDecision {
-                        request: Err(error(
-                            ErrorKind::InvalidArgument,
-                            "metadata authority refused backend admission",
-                        )),
-                        expired: false,
-                        denied: true,
-                    }
-                }
-                Err(failure) => {
-                    return DeadlineDecision {
-                        request: Err(failure),
-                        expired: false,
-                        denied: false,
-                    }
-                }
+        if !check_metadata_before_clock {
+            if let Some(refusal) = self.refusal() {
+                return refusal;
             }
         }
         DeadlineDecision {
@@ -150,6 +150,32 @@ impl InvocationDeadline {
             expired: false,
             denied: false,
         }
+    }
+
+    fn refusal(&self) -> Option<DeadlineDecision> {
+        if let Some(admission) = &self.admission {
+            match catch_provider_panic(|| admission.allow(), "admission metadata gate panicked") {
+                Ok(true) => {}
+                Ok(false) => {
+                    return Some(DeadlineDecision {
+                        request: Err(error(
+                            ErrorKind::InvalidArgument,
+                            "metadata authority refused backend admission",
+                        )),
+                        expired: false,
+                        denied: true,
+                    });
+                }
+                Err(failure) => {
+                    return Some(DeadlineDecision {
+                        request: Err(failure),
+                        expired: false,
+                        denied: false,
+                    });
+                }
+            }
+        }
+        None
     }
     fn expired() -> DeadlineDecision {
         DeadlineDecision {

@@ -29,15 +29,18 @@ impl std::task::Wake for ProtectedWake {
         self.wake_by_ref();
     }
     fn wake_by_ref(self: &Arc<Self>) {
+        let _shadow = crate::attachment::AmbientScope::shadow();
         contain_cleanup_panic(|| self.0.as_ref().unwrap().wake_by_ref());
     }
 }
 impl Drop for ProtectedWake {
     fn drop(&mut self) {
+        let _shadow = crate::attachment::AmbientScope::shadow();
         contain_cleanup_panic(|| drop(self.0.take()));
     }
 }
 fn protected_waker(waker: &std::task::Waker) -> std::task::Waker {
+    let _shadow = crate::attachment::AmbientScope::shadow();
     std::task::Waker::from(Arc::new(ProtectedWake(Some(waker.clone()))))
 }
 struct CloseRecord {
