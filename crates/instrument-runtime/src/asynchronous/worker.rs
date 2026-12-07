@@ -600,6 +600,11 @@ fn execute_job(
     }));
     let explicit_recovery_action = job.action.operation().is_some_and(crate::explicit_recovery);
     let mut dispatched = false;
+    let mut inspecting_catalog = false;
+    let mut deadline = job
+        .receipt
+        .as_ref()
+        .and_then(|receipt| receipt.take_deadline());
     let dispatch = || {
         dispatch_allowed(&job.stage)
             && !job
@@ -614,10 +619,6 @@ fn execute_job(
             #[cfg(test)]
             if let Some(hook) = BEFORE_DISPATCH.lock().unwrap().take() {
                 hook();
-            }
-            if let (Action::Catalog(request), Some(receipt)) = (&mut job.action, &job.receipt) {
-                **request = receipt.prepare((**request).clone())?;
-                state.common.check()?; // clock callbacks cannot bypass a concurrent close
             }
             if matches!(job.action, Action::Recover) {
                 instrument_api::cancellation::check(false)?;
@@ -637,6 +638,39 @@ fn execute_job(
                     "operation unavailable",
                 ));
             }
+            if let (Action::Catalog(request), Some(receipt)) = (&job.action, &job.receipt) {
+                let mut actual = (**request).clone();
+                if let Some(deadline) = &mut deadline {
+                    actual = receipt.prepare(deadline, actual)?;
+                }
+                instrument_api::cancellation::check(false)?;
+                state.common.check()?;
+                inspecting_catalog = true;
+                let mut catalog = backend.resolve_catalog().ok_or_else(|| {
+                    error(
+                        ErrorKind::DriverContractViolation,
+                        "catalog capability accessor removed",
+                    )
+                })?;
+                inspecting_catalog = false;
+                state.common.check()?; // a capability accessor may request close
+                if let Some(deadline) = &mut deadline {
+                    actual = receipt.prepare(deadline, actual)?;
+                }
+                instrument_api::cancellation::check(false)?;
+                state.common.check()?;
+                if !dispatch() {
+                    return Err(error(
+                        ErrorKind::CancelledBeforeDispatch,
+                        "canceled before backend admission",
+                    ));
+                }
+                dispatched = true;
+                receipt.started(actual.clone());
+                let reply = catalog.invoke(actual.clone())?;
+                reply.validate(&actual)?;
+                return Ok(Value::Catalog(reply));
+            }
             // Re-sample the captured controlling caller after all host callbacks
             // and immediately before committing backend admission.
             instrument_api::cancellation::check(false)?;
@@ -648,9 +682,6 @@ fn execute_job(
                 ));
             }
             dispatched = true;
-            if let Some(receipt) = &job.receipt {
-                receipt.started();
-            }
             let missing = || {
                 error(
                     ErrorKind::DriverContractViolation,
@@ -704,6 +735,11 @@ fn execute_job(
         "worker provider invocation panicked",
     )
     .and_then(|value| value);
+    if inspecting_catalog {
+        // A failed accessor is an uncertain provider contract violation, even
+        // though the requested operation itself never began.
+        state.common.recovery.store(true, Ordering::Release);
+    }
     let mut stage = job.stage.lock().unwrap_or_else(|p| p.into_inner());
     // Completed results are committed before delivery. Abandoning an already
     // completed result does not make protocol state uncertain.
@@ -738,11 +774,14 @@ fn execute_job(
     drop(stage);
     // Drop the captured authority before consumer delivery. Scope removal and
     // foreign probe destructors run outside metadata gates, with panic containment.
-    let observation_failure = catch_provider_panic(
+    let mut observation_failure = catch_provider_panic(
         || drop(_cancellation),
         "ambient stop authority cleanup panicked",
     )
     .err();
+    if let Some(deadline) = &mut deadline {
+        deadline.retire(&mut observation_failure);
+    }
     drop(provider_scope); // consumer wake must not inherit producer context
     if let Some(receipt) = &job.receipt {
         drop(job.reply.take());

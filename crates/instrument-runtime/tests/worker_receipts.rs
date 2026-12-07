@@ -19,13 +19,18 @@ struct Trace {
     close_panic: AtomicBool,
     drop_panic: AtomicBool,
     block: AtomicBool,
+    block_catalog: AtomicBool,
+    catalog_checks: AtomicUsize,
+    catalog_mode: AtomicUsize,
     mode: AtomicUsize,
+    actual_request: Mutex<Option<CatalogRequest>>,
     started: mpsc::Sender<()>,
     release: Mutex<mpsc::Receiver<()>>,
 }
 struct Backend(Arc<Trace>);
 impl LocalCatalogBackend for Backend {
-    fn invoke(&mut self, _: CatalogRequest) -> Result<CatalogReply> {
+    fn invoke(&mut self, request: CatalogRequest) -> Result<CatalogReply> {
+        *self.0.actual_request.lock().unwrap() = Some(request);
         self.0.calls.fetch_add(1, Ordering::SeqCst);
         self.0.started.send(()).unwrap();
         if self.0.block.load(Ordering::Acquire) {
@@ -52,22 +57,58 @@ impl LocalCatalogBackend for Backend {
         }
     }
 }
-impl WorkerBackend for Backend {
-    fn operations(&self) -> BTreeSet<Operation> {
-        [Operation::Catalog(CatalogOperation::SwitchOpenAll)]
-            .into_iter()
-            .collect()
+impl Backend {
+    fn resolve_catalog(&mut self) -> Option<&mut Self> {
+        self.0.catalog_checks.fetch_add(1, Ordering::SeqCst);
+        if self.0.block_catalog.swap(false, Ordering::AcqRel) {
+            self.0.started.send(()).unwrap();
+            self.0
+                .release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+        }
+        match self.0.catalog_mode.load(Ordering::Acquire) {
+            1 => None,
+            2 => panic!("catalog accessor panicked"),
+            _ => Some(self),
+        }
     }
-    fn catalog(&mut self) -> Option<&mut dyn LocalCatalogBackend> {
-        Some(self)
-    }
-    fn close(&mut self) -> Result<()> {
+    fn close_fixture(&mut self) -> Result<()> {
         self.0.closes.fetch_add(1, Ordering::SeqCst);
         assert!(
             !self.0.close_panic.load(Ordering::Acquire),
             "injected worker close panic"
         );
         Ok(())
+    }
+}
+impl WorkerBackend for Backend {
+    fn operations(&self) -> BTreeSet<Operation> {
+        receipt_operations()
+    }
+    fn catalog(&mut self) -> Option<&mut dyn LocalCatalogBackend> {
+        self.resolve_catalog().map(|catalog| catalog as _)
+    }
+    fn close(&mut self) -> Result<()> {
+        self.close_fixture()
+    }
+}
+impl instrument_api::catalog::CatalogBackend for Backend {
+    fn invoke(&mut self, request: CatalogRequest) -> Result<CatalogReply> {
+        LocalCatalogBackend::invoke(self, request)
+    }
+}
+impl DeviceBackend for Backend {
+    fn operations(&self) -> BTreeSet<Operation> {
+        receipt_operations()
+    }
+    fn catalog(&mut self) -> Option<&mut dyn instrument_api::catalog::CatalogBackend> {
+        self.resolve_catalog().map(|catalog| catalog as _)
+    }
+    fn close(&mut self) -> Result<()> {
+        self.close_fixture()
     }
 }
 impl Drop for Backend {
@@ -79,6 +120,16 @@ impl Drop for Backend {
     }
 }
 struct Factory(Arc<Trace>);
+
+fn receipt_operations() -> BTreeSet<Operation> {
+    [
+        Operation::Catalog(CatalogOperation::SwitchOpenAll),
+        Operation::Catalog(CatalogOperation::SpectrumAnalyzerWaitOpcWithTimeout),
+    ]
+    .into_iter()
+    .collect()
+}
+
 impl DriverFactory for Factory {
     fn descriptor(&self) -> DriverDescriptor {
         DriverDescriptor {
@@ -89,9 +140,7 @@ impl DriverFactory for Factory {
                 manufacturer: "Example".into(),
                 model: "RECEIPTS".into(),
             }],
-            operations: [Operation::Catalog(CatalogOperation::SwitchOpenAll)]
-                .into_iter()
-                .collect(),
+            operations: receipt_operations(),
         }
     }
     fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
@@ -101,15 +150,35 @@ impl DriverFactory for Factory {
         Ok(Box::new(Backend(self.0.clone())))
     }
 }
-fn fixture(
-    block: bool,
-) -> (
+
+struct SyncFactory(Arc<Trace>);
+impl DriverFactory for SyncFactory {
+    fn descriptor(&self) -> DriverDescriptor {
+        Factory(self.0.clone()).descriptor()
+    }
+    fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
+        [ExecutionMode::Sync, ExecutionMode::WorkerAsync]
+            .into_iter()
+            .collect()
+    }
+    fn open(&self, _: &OpenContext<'_>) -> Result<Box<dyn DeviceBackend>> {
+        Ok(Box::new(Backend(self.0.clone())))
+    }
+}
+
+type Fixture = (
     tokio::runtime::Runtime,
     WorkerDeviceHandle,
     Arc<Trace>,
     mpsc::Receiver<()>,
     mpsc::Sender<()>,
-) {
+);
+
+fn fixture(block: bool) -> Fixture {
+    setup_fixture(block, false)
+}
+
+fn setup_fixture(block: bool, adapt_sync: bool) -> Fixture {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
         .unwrap();
@@ -121,12 +190,20 @@ fn fixture(
         close_panic: AtomicBool::new(false),
         drop_panic: AtomicBool::new(false),
         block: AtomicBool::new(block),
+        block_catalog: AtomicBool::new(false),
+        catalog_checks: AtomicUsize::new(0),
+        catalog_mode: AtomicUsize::new(0),
         mode: AtomicUsize::new(0),
+        actual_request: Mutex::new(None),
         started,
         release: Mutex::new(proceed),
     });
-    let registry =
-        DriverRegistry::new([Arc::new(Factory(trace.clone())) as Arc<dyn DriverFactory>]).unwrap();
+    let factory: Arc<dyn DriverFactory> = if adapt_sync {
+        Arc::new(SyncFactory(trace.clone()))
+    } else {
+        Arc::new(Factory(trace.clone()))
+    };
+    let registry = DriverRegistry::new([factory]).unwrap();
     let candidate = Candidate {
         endpoint: Endpoint {
             scheme: "test".into(),
@@ -398,6 +475,275 @@ impl InvocationClock for PausedAdmissionClock {
         Ok(Duration::ZERO)
     }
 }
+
+struct MutableClock(AtomicUsize);
+impl InvocationClock for MutableClock {
+    fn now(&self) -> Result<Duration> {
+        Ok(Duration::from_millis(self.0.load(Ordering::Acquire) as u64))
+    }
+}
+
+struct RevocableAdmission(AtomicBool);
+impl InvocationAdmission for RevocableAdmission {
+    fn allow(&self) -> bool {
+        !self.0.load(Ordering::Acquire)
+    }
+}
+
+#[test]
+fn held_catalog_accessor_cannot_reuse_prior_admission() {
+    check_held_catalog_accessor(false);
+}
+
+#[test]
+fn held_sync_adapter_catalog_accessor_cannot_reuse_prior_admission() {
+    check_held_catalog_accessor(true);
+}
+
+fn check_held_catalog_accessor(adapt_sync: bool) {
+    for (change, error) in [
+        ("expire", ErrorKind::Timeout),
+        ("regress", ErrorKind::DriverContractViolation),
+        ("revoke", ErrorKind::InvalidArgument),
+        ("cancel", ErrorKind::CancelledBeforeDispatch),
+        ("close", ErrorKind::SessionClosing),
+    ] {
+        let (_runtime, handle, trace, entered, release) = setup_fixture(false, adapt_sync);
+        let clock = Arc::new(MutableClock(AtomicUsize::new(1)));
+        let admission = Arc::new(RevocableAdmission(AtomicBool::new(false)));
+        let deadline = InvocationDeadline::new(
+            clock.clone(),
+            Duration::ZERO,
+            Duration::from_millis(10),
+            Duration::ZERO,
+        )
+        .unwrap()
+        .with_admission(admission.clone());
+        let caller = CancellationFlag::default();
+        let catalog_checks_before = trace.catalog_checks.load(Ordering::Acquire);
+        trace.block_catalog.store(true, Ordering::Release);
+        let invocation = handle
+            .start_invoke_blocking_with_deadline(
+                CatalogRequest::SwitchOpenAll,
+                caller.clone(),
+                Some(deadline),
+            )
+            .unwrap();
+        entered.recv_timeout(Duration::from_secs(5)).unwrap();
+        match change {
+            "expire" => clock.0.store(10, Ordering::Release),
+            "regress" => clock.0.store(0, Ordering::Release),
+            "revoke" => admission.0.store(true, Ordering::Release),
+            "cancel" => caller.cancel(),
+            "close" => handle.request_close(false),
+            _ => unreachable!(),
+        }
+        release.send(()).unwrap();
+
+        let outcome = invocation.receipt().terminal_sync().unwrap();
+        assert!(outcome.provider_terminal);
+        assert!(!outcome.backend_started && !outcome.driver_reported_cancelled_before_dispatch);
+        assert!(!outcome.recovery_required && outcome.actual_request.is_none());
+        assert_eq!(outcome.deadline_before_dispatch, change == "expire");
+        assert_eq!(
+            outcome.admission_refused_before_dispatch,
+            change == "revoke"
+        );
+        assert_eq!(outcome.result.unwrap_err().kind, error);
+        assert_eq!(trace.calls.load(Ordering::Acquire), 0);
+        assert_eq!(
+            trace.catalog_checks.load(Ordering::Acquire),
+            catalog_checks_before + 1
+        );
+        handle.close_sync(false).unwrap();
+        assert_eq!(trace.closes.load(Ordering::Acquire), 1);
+    }
+}
+
+#[test]
+fn readiness_request_uses_remaining_budget_after_catalog_lookup() {
+    check_catalog_budget(false);
+}
+
+#[test]
+fn readiness_through_sync_adapter_uses_the_exact_borrowed_capability_once() {
+    check_catalog_budget(true);
+}
+
+fn check_catalog_budget(adapt_sync: bool) {
+    let (_runtime, handle, trace, entered, release) = setup_fixture(false, adapt_sync);
+    let clock = Arc::new(MutableClock(AtomicUsize::new(1)));
+    let deadline = InvocationDeadline::new(
+        clock.clone(),
+        Duration::ZERO,
+        Duration::from_millis(10),
+        Duration::ZERO,
+    )
+    .unwrap();
+    let catalog_checks_before = trace.catalog_checks.load(Ordering::Acquire);
+    trace.block_catalog.store(true, Ordering::Release);
+    let invocation = handle
+        .start_invoke_blocking_with_deadline(
+            CatalogRequest::SpectrumAnalyzerWaitOpcWithTimeout { seconds: 0.1 },
+            CancellationFlag::default(),
+            Some(deadline),
+        )
+        .unwrap();
+    entered.recv_timeout(Duration::from_secs(5)).unwrap();
+    clock.0.store(8, Ordering::Release);
+    release.send(()).unwrap();
+
+    let outcome = invocation.receipt().terminal_sync().unwrap();
+    let expected = CatalogRequest::SpectrumAnalyzerWaitOpcWithTimeout { seconds: 0.002 };
+    assert!(outcome.backend_started && outcome.provider_terminal && outcome.value_validated);
+    assert_eq!(outcome.result.unwrap(), CatalogReply::Unit);
+    assert_eq!(outcome.actual_request, Some(expected.clone()));
+    assert_eq!(*trace.actual_request.lock().unwrap(), Some(expected));
+    assert_eq!(trace.calls.load(Ordering::Acquire), 1);
+    assert_eq!(
+        trace.catalog_checks.load(Ordering::Acquire),
+        catalog_checks_before + 1
+    );
+    handle.close_sync(false).unwrap();
+}
+
+#[test]
+fn failed_catalog_accessor_quarantines_without_claiming_backend_start() {
+    for mode in [1, 2] {
+        let (_runtime, handle, trace, _entered, _release) = fixture(false);
+        trace.catalog_mode.store(mode, Ordering::Release);
+        let invocation = handle
+            .start_invoke(CatalogRequest::SwitchOpenAll, CancellationFlag::default())
+            .unwrap();
+
+        let outcome = invocation.receipt().terminal_sync().unwrap();
+        assert!(outcome.provider_terminal && outcome.recovery_required);
+        assert!(!outcome.backend_started && !outcome.driver_reported_cancelled_before_dispatch);
+        assert!(outcome.actual_request.is_none());
+        assert_eq!(
+            outcome.result.unwrap_err().kind,
+            ErrorKind::DriverContractViolation
+        );
+        assert_eq!(trace.calls.load(Ordering::Acquire), 0);
+        handle.close_sync(false).unwrap();
+        assert_eq!(trace.closes.load(Ordering::Acquire), 1);
+    }
+}
+
+struct PanickingAuthority;
+impl InvocationClock for PanickingAuthority {
+    fn now(&self) -> Result<Duration> {
+        Ok(Duration::ZERO)
+    }
+}
+impl InvocationAdmission for PanickingAuthority {
+    fn allow(&self) -> bool {
+        true
+    }
+}
+impl Drop for PanickingAuthority {
+    fn drop(&mut self) {
+        panic!("injected deadline authority disposal panic");
+    }
+}
+
+fn deadline_with_two_faults() -> InvocationDeadline {
+    InvocationDeadline::new(
+        Arc::new(PanickingAuthority),
+        Duration::ZERO,
+        Duration::from_secs(1),
+        Duration::ZERO,
+    )
+    .unwrap()
+    .with_admission(Arc::new(PanickingAuthority))
+}
+
+fn assert_two_authority_faults(outcome: &WorkerInvocationReceipt<CatalogReply>) {
+    let observation = outcome.observation_failure.as_ref().unwrap();
+    assert_eq!(observation.kind, ErrorKind::DriverContractViolation);
+    assert!(observation
+        .message
+        .contains("deadline clock cleanup panicked"));
+    assert!(observation
+        .message
+        .contains("deadline admission cleanup panicked"));
+}
+
+#[test]
+fn both_deadline_destruction_faults_preserve_backend_success_and_error() {
+    for mode in [0, 5] {
+        let (_runtime, handle, trace, _entered, _release) = fixture(false);
+        trace.mode.store(mode, Ordering::Release);
+        let invocation = handle
+            .start_invoke_with_deadline(
+                CatalogRequest::SwitchOpenAll,
+                CancellationFlag::default(),
+                Some(deadline_with_two_faults()),
+            )
+            .unwrap();
+        let outcome = invocation.receipt().terminal_sync().unwrap();
+        assert!(outcome.backend_started && outcome.provider_terminal && !outcome.recovery_required);
+        assert_two_authority_faults(&outcome);
+        if mode == 0 {
+            assert_eq!(outcome.result.unwrap(), CatalogReply::Unit);
+        } else {
+            assert_eq!(
+                outcome.result.unwrap_err().message,
+                "actual provider argument failure"
+            );
+        }
+        assert_eq!(trace.calls.load(Ordering::Acquire), 1);
+        handle.close_sync(false).unwrap();
+        assert_eq!(trace.closes.load(Ordering::Acquire), 1);
+    }
+}
+
+#[test]
+fn both_unused_deadline_destruction_faults_preserve_queued_cancel() {
+    let (_runtime, handle, trace, started, release) = fixture(true);
+    let blocker = handle
+        .start_invoke(CatalogRequest::SwitchOpenAll, CancellationFlag::default())
+        .unwrap();
+    started.recv_timeout(Duration::from_secs(5)).unwrap();
+    let caller = CancellationFlag::default();
+    let queued = handle
+        .start_invoke_with_deadline(
+            CatalogRequest::SwitchOpenAll,
+            caller.clone(),
+            Some(deadline_with_two_faults()),
+        )
+        .unwrap();
+    caller.cancel();
+    release.send(()).unwrap();
+    assert!(blocker.receipt().terminal_sync().unwrap().result.is_ok());
+
+    let outcome = queued.receipt().terminal_sync().unwrap();
+    assert!(outcome.provider_terminal && outcome.caller_cancellation);
+    assert!(!outcome.backend_started && !outcome.recovery_required);
+    assert_two_authority_faults(&outcome);
+    assert_eq!(
+        outcome.result.unwrap_err().kind,
+        ErrorKind::CancelledBeforeDispatch
+    );
+    assert_eq!(trace.calls.load(Ordering::Acquire), 1);
+    handle.close_sync(false).unwrap();
+    assert_eq!(trace.closes.load(Ordering::Acquire), 1);
+}
+
+#[test]
+fn invalid_submission_contains_both_deadline_destruction_faults_without_a_receipt() {
+    let (_runtime, handle, trace, _entered, _release) = fixture(false);
+    let request = CatalogRequest::SpectrumAnalyzerWaitOpcWithTimeout { seconds: -1.0 };
+    let result = handle.start_invoke_with_deadline(
+        request,
+        CancellationFlag::default(),
+        Some(deadline_with_two_faults()),
+    );
+    assert_eq!(result.err().unwrap().kind, ErrorKind::InvalidArgument);
+    assert_eq!(trace.calls.load(Ordering::Acquire), 0);
+    handle.close_sync(false).unwrap();
+}
+
 #[test]
 fn blocking_actor_resamples_ambient_stop_after_deadline_clock_without_a_waiter_relay() {
     let (_runtime, handle, trace, _started, _release) = fixture(false);
@@ -440,10 +786,7 @@ fn blocking_actor_resamples_ambient_stop_after_deadline_clock_without_a_waiter_r
             && !terminal.driver_reported_cancelled_before_dispatch
             && !terminal.recovery_required
     );
-    assert!(matches!(
-        terminal.actual_request,
-        Some(CatalogRequest::SwitchOpenAll)
-    ));
+    assert!(terminal.actual_request.is_none());
     assert_eq!(
         terminal.result.unwrap_err().kind,
         ErrorKind::CancelledBeforeDispatch

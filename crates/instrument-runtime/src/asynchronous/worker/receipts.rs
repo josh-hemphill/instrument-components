@@ -23,6 +23,7 @@ pub struct WorkerInvocationReceipt<T> {
     pub recovery_required: bool,
     pub deadline_before_dispatch: bool,
     pub admission_refused_before_dispatch: bool,
+    /// The request committed at backend invocation. Preparation alone leaves this empty.
     pub actual_request: Option<CatalogRequest>,
     /// Host authority disposal/observation fault, separate from the actual provider result.
     pub observation_failure: Option<DriverError>,
@@ -69,28 +70,22 @@ impl ReceiptCell {
             job_id: JOB.fetch_add(1, Ordering::Relaxed),
         })
     }
-    pub(super) fn prepare(&self, request: CatalogRequest) -> Result<CatalogRequest> {
-        let deadline = self
-            .deadline
+    pub(super) fn take_deadline(&self) -> Option<InvocationDeadline> {
+        self.deadline
             .lock()
             .unwrap_or_else(|p| p.into_inner())
-            .take();
-        let decision = deadline.map(|d| d.prepare(request.clone()));
+            .take()
+    }
+    pub(super) fn prepare(
+        &self,
+        deadline: &mut InvocationDeadline,
+        request: CatalogRequest,
+    ) -> Result<CatalogRequest> {
+        let decision = deadline.prepare(request);
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
-        match decision {
-            Some(decision) => {
-                state.deadline_expired = decision.expired;
-                state.admission_denied = decision.denied;
-                if let Ok(actual) = &decision.request {
-                    state.actual_request = Some(actual.clone());
-                }
-                decision.request
-            }
-            None => {
-                state.actual_request = Some(request.clone());
-                Ok(request)
-            }
-        }
+        state.deadline_expired = decision.expired;
+        state.admission_denied = decision.denied;
+        decision.request
     }
     pub(super) fn cancel(&self) {
         self.cancel.cancel();
@@ -98,11 +93,10 @@ impl ReceiptCell {
     pub(super) fn stop_requested(&self) -> bool {
         self.caller.is_cancelled() || self.cancel.is_cancelled()
     }
-    pub(super) fn started(&self) {
-        self.state
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .backend_started = true;
+    pub(super) fn started(&self, request: CatalogRequest) {
+        let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
+        state.actual_request = Some(request);
+        state.backend_started = true;
     }
     pub(super) fn is_complete(&self) -> bool {
         self.state
@@ -122,19 +116,8 @@ impl ReceiptCell {
     ) {
         // Every terminal path, including queued cancellation/teardown, releases
         // unused host deadline/admission authority BEFORE any receipt/wake lock.
-        let deadline = self
-            .deadline
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .take();
-        if let Err(failure) =
-            catch_provider_panic(|| drop(deadline), "unused deadline cleanup panicked")
-        {
-            if let Some(previous) = &mut observation_failure {
-                previous.message.push_str(&format!("; {failure}"));
-            } else {
-                observation_failure = Some(failure);
-            }
+        if let Some(mut deadline) = self.take_deadline() {
+            deadline.retire(&mut observation_failure);
         }
         let mut state = self.state.lock().unwrap_or_else(|p| p.into_inner());
         if state.terminal.is_some() {

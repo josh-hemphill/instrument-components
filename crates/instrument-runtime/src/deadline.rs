@@ -6,15 +6,16 @@ use std::time::Duration;
 pub trait InvocationClock: Send + Sync {
     fn now(&self) -> Result<Duration>;
 }
-/// Single-use backend-admission deadline. Queue time counts; admitted provider
-/// work still drains and this does not claim a physical interrupt guarantee.
-/// Pure metadata gate, checked after the actor clock sample. No I/O, user
-/// waits, provider access or callbacks under another lock. False refuses admission.
+/// Pure metadata gate checked after an actor clock sample. The actor may check
+/// before capability lookup and again before dispatch. No I/O, user waits,
+/// provider access or callbacks under another lock. False refuses admission.
 pub trait InvocationAdmission: Send + Sync {
     fn allow(&self) -> bool;
 }
+/// Single-use backend-admission deadline. Queue time counts. Admitted provider
+/// work still drains, and the deadline cannot interrupt physical I/O.
 pub struct InvocationDeadline {
-    clock: Arc<dyn InvocationClock>,
+    clock: Option<Arc<dyn InvocationClock>>,
     origin: Duration,
     duration: Duration,
     last: Duration,
@@ -39,7 +40,7 @@ impl InvocationDeadline {
             ));
         }
         Ok(Self {
-            clock,
+            clock: Some(clock),
             origin,
             duration,
             last: last_observed,
@@ -50,8 +51,12 @@ impl InvocationDeadline {
         self.admission = Some(admission);
         self
     }
-    pub(crate) fn prepare(self, mut request: CatalogRequest) -> DeadlineDecision {
-        let now = match catch_provider_panic(|| self.clock.now(), "admission clock panicked") {
+    pub(crate) fn prepare(&mut self, mut request: CatalogRequest) -> DeadlineDecision {
+        let clock = self
+            .clock
+            .as_ref()
+            .expect("only a live deadline can be sampled");
+        let now = match catch_provider_panic(|| clock.now(), "admission clock panicked") {
             Ok(Ok(now)) => now,
             Ok(Err(failure)) => {
                 return DeadlineDecision {
@@ -78,6 +83,7 @@ impl InvocationDeadline {
                 denied: false,
             };
         }
+        self.last = now;
         let elapsed = now - self.origin;
         let Some(remaining) = self.duration.checked_sub(elapsed).filter(|v| !v.is_zero()) else {
             return Self::expired();
@@ -117,7 +123,7 @@ impl InvocationDeadline {
                 _ => unreachable!(),
             };
         }
-        if let Some(admission) = self.admission {
+        if let Some(admission) = &self.admission {
             match catch_provider_panic(|| admission.allow(), "admission metadata gate panicked") {
                 Ok(true) => {}
                 Ok(false) => {
@@ -154,5 +160,33 @@ impl InvocationDeadline {
             expired: true,
             denied: false,
         }
+    }
+
+    pub(crate) fn retire(&mut self, observation: &mut Option<DriverError>) {
+        let clock = self.clock.take();
+        let admission = self.admission.take();
+        // Each object must unwind on its own. Dropping the aggregate inside
+        // one catch can abort if the second field panics while dropping the first.
+        for failure in [
+            catch_provider_panic(|| drop(clock), "deadline clock cleanup panicked"),
+            catch_provider_panic(|| drop(admission), "deadline admission cleanup panicked"),
+        ]
+        .into_iter()
+        .filter_map(Result::err)
+        {
+            if let Some(previous) = observation {
+                previous.message.push_str(&format!("; {failure}"));
+            } else {
+                *observation = Some(failure);
+            }
+        }
+    }
+}
+
+impl Drop for InvocationDeadline {
+    fn drop(&mut self) {
+        // Submission can fail before a receipt exists. Contain both destructors
+        // there as well, with no receipt to which to attach diagnostics.
+        self.retire(&mut None);
     }
 }
