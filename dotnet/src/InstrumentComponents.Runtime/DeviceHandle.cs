@@ -8,7 +8,9 @@ namespace InstrumentComponents.Runtime;
 /// <summary>Shared synchronous connection and whole-operation serialization boundary.</summary>
 public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
 {
-    private readonly object _gate = new();
+    // One logical reservation covers invocation and release. Waiting acquires
+    // the permit before provider or host code runs, without retaining a monitor.
+    private readonly SemaphoreSlim _reservation = new(1, 1);
     private IDeviceBackend? _backend;
     private bool _needsRecovery;
     private readonly ResourceReleaseEvidence _release = new();
@@ -49,10 +51,13 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         if (state != 0) throw Error(DriverErrorKind.SessionClosing, "Close requested.");
     }
 
-    private void EnterGate()
+    private void ReserveOperation()
     {
         Interlocked.Increment(ref _waiting);
-        try { while(!Monitor.TryEnter(_gate,2)) InvocationCancellation.Check(false); }
+        try
+        {
+            while (!_reservation.Wait(2)) InvocationCancellation.Check(false);
+        }
         finally { Interlocked.Decrement(ref _waiting); }
     }
 
@@ -60,7 +65,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     {
         CheckLifecycle();
         using var wait = ProviderInvocationContext.BeginWait(this);
-        EnterGate();
+        ReserveOperation();
         try
         {
             InvocationCancellation.Check(false);
@@ -79,7 +84,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             }
             finally { Volatile.Write(ref _operationThread, 0); }
         }
-        finally { Monitor.Exit(_gate); }
+        finally { _reservation.Release(); }
     }
 
     internal static bool ExplicitRecovery(Operation operation)=>operation is Operation.CatalogDeviceClear or Operation.CatalogAbortAndReset;
@@ -106,7 +111,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     {
         CheckLifecycle();
         using var wait = ProviderInvocationContext.BeginWait(this);
-        EnterGate();
+        ReserveOperation();
         try
         {
             CheckLifecycle();
@@ -116,7 +121,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             try { _backend!.Recover(); _needsRecovery = false; }
             finally { Volatile.Write(ref _operationThread, 0); }
         }
-        finally { Monitor.Exit(_gate); }
+        finally { _reservation.Release(); }
     }
 
     /// <summary>Nonwaiting close fence; Join is performed by Close/Dispose.</summary>
@@ -134,7 +139,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         using var wait = ProviderInvocationContext.BeginWait(this);
         var firstRequest = Interlocked.CompareExchange(ref _lifecycle, requireShutdown ? 3 : 1, 0) == 0;
         var reportOutcome = replayOutcome || firstRequest;
-        EnterGate();
+        ReserveOperation();
         try
         {
             if (_backend is not { } backend)
@@ -190,7 +195,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
                     throw Error(DriverErrorKind.Shutdown, "Cannot strengthen the first close request.");
             }
         }
-        finally { Monitor.Exit(_gate); }
+        finally { _reservation.Release(); }
     }
     /// <summary>Resource release only: no implicit reset or output commands.</summary>
     public void Dispose() => CloseCore(false, replayOutcome: false);
