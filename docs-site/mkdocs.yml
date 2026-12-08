@@ -87,4 +87,6 @@ nav:
       - Errors: csharp/errors.md
       - OpenTAP: csharp/opentap.md
       - Extended OpenTAP support: csharp/opentap-guidance-support.md
+      - Capability migration: csharp/extended-capability-migration.md
+      - Counter and spectrum migration: csharp/counter-spectrum-migration.md
       - VISA: csharp/visa.md

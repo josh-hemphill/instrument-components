@@ -1,6 +1,6 @@
 # Channel switching and digital byte IO
 
-These unreleased contracts extend the statically composed driver SDK. Implementations remain in independently distributed device packages. Core builds and artifacts require none of those implementations. The existing public `0.2.0-alpha.1` packages do not contain these additions; using them requires compatible, coordinated new SDK and device-package versions.
+These contracts are available in the published `0.4.0-alpha.3` driver SDK. External packages implement device-specific behavior. Select the matching SDK and vendor versions, and confirm support on the configured factory and transport.
 
 `Switch.CloseChannel(channel)`, `OpenChannel(channel)` and `ChannelIsClosed(channel)` address one positive logical channel. A channel names a path, rather than a matrix row/column pair. The existing paired route operations remain separate capabilities. Opening a named path does not establish that the entire device is isolated, and a state query does not prove physical contact continuity. Physical contact behavior belongs in the selected package's documentation.
 

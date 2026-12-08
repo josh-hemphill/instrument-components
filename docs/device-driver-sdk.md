@@ -360,9 +360,9 @@ In the prepared post-alpha.1 source, raw `ConnectOptions.MaxResponseBytes` / `ma
 
 Byte-session drains allow 100 ms total and require EOF or a full 50 ms quiet timeout. A shortened quiet interval cannot establish success. Failed cleanup prevents retry, async cleanup keeps the caller's cancellation token, and timeout restoration is protected before temporary configuration. A cooperative transport must honor read timeouts/cancellation; an indefinitely blocking transport cannot be preempted by these helpers. These corrections are not delivered in immutable alpha.1 packages.
 
-### Unreleased acquisition and RF contracts
+### Acquisition and RF contracts
 
-The source catalog adds three protocol-neutral classes (six operations). Published alpha.1 retains its original surface; use compatible candidate SDK and driver artifacts together until a new release is authorized.
+The `0.4.0-alpha.3` SDK includes these acquisition and RF contracts. Register the matching vendor package to invoke the subset supported by the commissioned endpoint.
 
 | Class | Added operations and units |
 |---|---|
@@ -373,7 +373,7 @@ The source catalog adds three protocol-neutral classes (six operations). Publish
 These are distinct from a waveform generator's Vpp amplitude and a scalar DMM's channel-free methods. Generated Rust/C# sync and async views use the same requests, validation, result units and static registry/runtime. External factories freeze physical inputs, output ports and option inventories before opening; shared core neither discovers proprietary modules nor embeds their commands. Capability checks reject unavailable operations before IO. Resource-only close is separate from complete SafeShutdown coverage.
 
 The source OpenTAP package exposes Data Acquisition, RF Signal Generator and RF Receiver instruments plus six generated steps. Its current contract has eleven instrument classes and eighty steps. The original eight-instrument/seventy-four-step expectations remain preserved in the tests, with separate literal expectations for the additions. OpenTAP itself uses its normal host metadata; Native AOT proof applies to the statically composed Rust/.NET SDK consumers, not an assertion that the OpenTAP host is AOT compatible.
-# Exact complete-message host adapters (unreleased)
+# Exact complete-message host adapters
 
 The transport/session layer can supply `ScpiSession.query_body` (Rust) or
 `QueryBody` / `QueryBodyAsync` (.NET) when a native scalar protocol needs its

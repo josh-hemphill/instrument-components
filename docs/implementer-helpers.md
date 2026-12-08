@@ -1,9 +1,9 @@
 # Implementer helper packages
 
-These are candidate source APIs. `spec/helpers-release.json` records the exact
-independent helper version and SDK cohort. A development pack is not a registry
-release or hardware qualification. Use one verified package cohort; do not mix
-DLLs or replace an already published package at the same version.
+IO, Analysis and Workflows are published as **0.1.0-alpha.1** for the
+**0.4.0-alpha.3** SDK. Pin exact versions in the consuming app and restore using
+its package lock. Use the [alpha.3 integration handoff](releases/0.4.0-alpha.3/INTEGRATION.md)
+for package and release links. Physical hardware verification is pending.
 
 | Responsibility | Rust | .NET | Dependency boundary |
 | --- | --- | --- | --- |
