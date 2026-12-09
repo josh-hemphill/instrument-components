@@ -71,7 +71,9 @@ public sealed class CatalogPublisherTests
                     t.Columns.Any(c => c.Name == "Name" && Equals(c.Data.GetValue(0), "MarkerY")))
                 : tables.Items.Where(t => t.Name == TypedResults.QuantityTable);
             var marker = Assert.Single(markers);
-            Assert.Equal(label, marker.Columns.Single(c => c.Name == "Unit").Data.GetValue(0));
+            Assert.Equal(label, marker.Columns.Single(c => c.Name == (composite ? "Unit" : "UnitSymbol")).Data.GetValue(0));
+            if (!composite)
+                Assert.Equal(unit.ToString(), marker.Columns.Single(c => c.Name == "Unit").Data.GetValue(0));
             Assert.Equal(-42.75, marker.Columns.Single(c => c.Name == "Value").Data.GetValue(0));
             Assert.Equal(composite ? 3 : 1, factory.Calls);
         }
