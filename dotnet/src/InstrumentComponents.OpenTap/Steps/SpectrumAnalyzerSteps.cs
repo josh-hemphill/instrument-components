@@ -13,9 +13,9 @@ public sealed class SpectrumAnalyzerMarkerPeakStep : InstrumentBoundStep<Spectru
         var analyzer = new InstrumentComponents.Drivers.Catalog.SpectrumAnalyzer(instrument.CaptureExecutor(RequiredOperations));
         analyzer.MarkerPeak();
         var hz = analyzer.MarkerX();
-        var dbm = analyzer.MarkerY();
+        var amplitude = analyzer.MarkerY();
         PhaseIResults.PublishScalar(Results, "MarkerX", hz, "Hz");
-        PhaseIResults.PublishScalar(Results, "MarkerY", dbm, "dBm");
-        UpgradeVerdict(hz.Status==InstrumentComponents.Drivers.MeasurementStatus.Valid && dbm.Status==InstrumentComponents.Drivers.MeasurementStatus.Valid ? Verdict.Pass : Verdict.Fail);
+        PhaseIResults.PublishScalar(Results, "MarkerY", amplitude.Value, PhaseIResults.UnitSymbol(amplitude.Unit));
+        UpgradeVerdict(hz.Status==InstrumentComponents.Drivers.MeasurementStatus.Valid && amplitude.Status==InstrumentComponents.Drivers.MeasurementStatus.Valid ? Verdict.Pass : Verdict.Fail);
     }
 }

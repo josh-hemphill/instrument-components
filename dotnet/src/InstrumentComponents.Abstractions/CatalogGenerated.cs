@@ -786,7 +786,7 @@ public sealed record SpectrumAnalyzerMarkerYRequest() : CatalogRequest {
 public override CatalogOperation Operation => CatalogOperation.SpectrumAnalyzerMarkerY;
 public override IReadOnlyDictionary<string, Argument> Arguments => new Dictionary<string, Argument> {
 };
-public override (ReplyKind Kind, Unit Unit) Result => (ReplyKind.Quantity, global::InstrumentComponents.Drivers.Catalog.Unit.Dbm);
+public override (ReplyKind Kind, Unit Unit) Result => (ReplyKind.Quantity, global::InstrumentComponents.Drivers.Catalog.Unit.SpectrumLogAmplitude);
 private protected override void ValidateArguments() {
 }
 }
@@ -2526,7 +2526,7 @@ CatalogOperation.SpectrumAnalyzerSetRefLevel => new("SpectrumAnalyzer", [new("db
 CatalogOperation.SpectrumAnalyzerFetchTraceAscii => new("SpectrumAnalyzer", [], ReplyKind.Samples, global::InstrumentComponents.Drivers.Catalog.Unit.Dbm),
 CatalogOperation.SpectrumAnalyzerMarkerPeak => new("SpectrumAnalyzer", [], ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),
 CatalogOperation.SpectrumAnalyzerMarkerX => new("SpectrumAnalyzer", [], ReplyKind.Quantity, global::InstrumentComponents.Drivers.Catalog.Unit.Hertz),
-CatalogOperation.SpectrumAnalyzerMarkerY => new("SpectrumAnalyzer", [], ReplyKind.Quantity, global::InstrumentComponents.Drivers.Catalog.Unit.Dbm),
+CatalogOperation.SpectrumAnalyzerMarkerY => new("SpectrumAnalyzer", [], ReplyKind.Quantity, global::InstrumentComponents.Drivers.Catalog.Unit.SpectrumLogAmplitude),
 CatalogOperation.SpectrumAnalyzerSweepContinuous => new("SpectrumAnalyzer", [new("enabled", ParameterKind.Boolean, "finite")], ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),
 CatalogOperation.SpectrumAnalyzerSingleSweep => new("SpectrumAnalyzer", [], ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),
 CatalogOperation.SpectrumAnalyzerWaitOpc => new("SpectrumAnalyzer", [], ReplyKind.Unit, global::InstrumentComponents.Drivers.Catalog.Unit.Unknown),

@@ -74,7 +74,7 @@ def validate(data, schema_path=None):
                 continue
             declared=plan.get('unit')
             if declared is not None:
-                allowed=['Celsius','Kelvin','Unknown'] if op['unit']=='Temperature' else [op['unit']]
+                allowed=['Celsius','Kelvin','Unknown'] if op['unit']=='Temperature' else ['Dbm','Dbv'] if op['unit']=='SpectrumLogAmplitude' else [op['unit']]
                 if op['result']!='quantity' or op['unit'] in ['ConfiguredDmm','ConfiguredPower'] or declared not in allowed:raise ValueError('Result unit declaration violates dimension')
             used = set(); values = 0; preambles = 0
             for step in plan['steps']:

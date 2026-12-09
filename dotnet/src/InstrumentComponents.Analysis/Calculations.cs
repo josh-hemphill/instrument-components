@@ -29,7 +29,7 @@ public static class Calculations
     {
         ArgumentNullException.ThrowIfNull(observations);
         if (!Enum.IsDefined(expectedUnit) || expectedUnit is Unit.Unknown or Unit.ConfiguredDmm
-            or Unit.ConfiguredPower or Unit.Temperature || !Enum.IsDefined(missingPolicy))
+            or Unit.ConfiguredPower or Unit.SpectrumLogAmplitude or Unit.Temperature || !Enum.IsDefined(missingPolicy))
             throw Invalid("An explicit physical unit and defined missing-data policy are required.");
         var accepted = new List<double>();
         var total = 0;

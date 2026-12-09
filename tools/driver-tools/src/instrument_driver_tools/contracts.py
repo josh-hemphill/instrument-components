@@ -18,7 +18,7 @@ def generate_contracts(manifest: dict) -> dict[str, str]:
         identifiers += [op['id'], op['method'], op['kind'], op['unit']]
         identifiers += [p['name'] for p in op['parameters']]
         if op['result'] not in ['unit','quantity','boolean','count','samples','trace','identity','calibrated_waveform','spectrum_trace','spectrum_capture','spectrum_time_trace','amplitude']: raise ValueError('Unknown reply kind')
-        if op['unit'] not in manifest['units']+['ConfiguredDmm','ConfiguredPower']: raise ValueError('Unknown result unit')
+        if op['unit'] not in manifest['units']+['ConfiguredDmm','ConfiguredPower','SpectrumLogAmplitude']: raise ValueError('Unknown result unit')
         if op['kind'] not in manifest['classes']+['Common']:raise ValueError('Unknown operation class')
         if len({p['name'] for p in op['parameters']}) != len(op['parameters']):raise ValueError('Duplicate parameter')
         for p in op['parameters']:
