@@ -109,7 +109,11 @@ impl ScalarSeriesPlan {
         let metadata = request.operation().metadata();
         if matches!(
             unit,
-            Unit::Unknown | Unit::ConfiguredDmm | Unit::ConfiguredPower | Unit::SpectrumLogAmplitude | Unit::Temperature
+            Unit::Unknown
+                | Unit::ConfiguredDmm
+                | Unit::ConfiguredPower
+                | Unit::SpectrumLogAmplitude
+                | Unit::Temperature
         ) || metadata.result != ReplyKind::Quantity
             || lifecycle_role(request.operation()) != CatalogLifecycleRole::Atomic
             || !physical_unit_matches(metadata.unit, unit)
