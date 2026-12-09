@@ -4,6 +4,7 @@ using InstrumentComponents.Drivers.Catalog;
 using InstrumentComponents.Runtime;
 using InstrumentComponents.Workflows;
 using OpenTap;
+using CatalogUnit = InstrumentComponents.Drivers.Catalog.Unit;
 namespace InstrumentComponents.OpenTap.Tests;
 
 public sealed class CatalogPublisherTests
@@ -38,6 +39,43 @@ public sealed class CatalogPublisherTests
     {
         var plan = new TestPlan(); plan.ChildTestSteps.Add(new PublisherStep(action)); var tables = new Tables();
         Assert.Equal(Verdict.Pass, plan.Execute([tables]).Verdict); return tables;
+    }
+
+    [Theory]
+    [InlineData(false, CatalogUnit.Dbm, "dBm")]
+    [InlineData(false, CatalogUnit.Dbv, "dBV")]
+    [InlineData(true, CatalogUnit.Dbm, "dBm")]
+    [InlineData(true, CatalogUnit.Dbv, "dBV")]
+    public void SpectrumMarkerStepsPublishThePhysicalUnit(bool composite, CatalogUnit unit, string label)
+    {
+        var factory = new Factory(request => request switch
+        {
+            SpectrumAnalyzerMarkerPeakRequest => new CatalogReply.Empty(),
+            SpectrumAnalyzerMarkerXRequest => new CatalogReply.Numeric(new(1_000_000, CatalogUnit.Hertz)),
+            SpectrumAnalyzerMarkerYRequest => new CatalogReply.Numeric(new(-42.75, unit)),
+            _ => throw new InvalidOperationException($"Unexpected request {request.Operation}"),
+        });
+        using var handle = new DriverRegistry([factory]).Open(Candidate);
+        var instrument = new SpectrumAnalyzerInstrument();
+        instrument.AttachDevice(handle, true);
+        try
+        {
+            var plan = new TestPlan();
+            plan.ChildTestSteps.Add(composite
+                ? new SpectrumAnalyzerMarkerPeakStep { Instrument = instrument }
+                : new SpectrumAnalyzerMarkerYStep { Instrument = instrument });
+            var tables = new Tables();
+            Assert.Equal(Verdict.Pass, plan.Execute([tables]).Verdict);
+            var markers = composite
+                ? tables.Items.Where(t => t.Name == PhaseIResults.ScalarTable &&
+                    t.Columns.Any(c => c.Name == "Name" && Equals(c.Data.GetValue(0), "MarkerY")))
+                : tables.Items.Where(t => t.Name == TypedResults.QuantityTable);
+            var marker = Assert.Single(markers);
+            Assert.Equal(label, marker.Columns.Single(c => c.Name == "Unit").Data.GetValue(0));
+            Assert.Equal(-42.75, marker.Columns.Single(c => c.Name == "Value").Data.GetValue(0));
+            Assert.Equal(composite ? 3 : 1, factory.Calls);
+        }
+        finally { instrument.Close(); }
     }
     private static (CatalogRequest Request, CatalogReply Reply, string Table) Case(int kind) => kind switch
     {
