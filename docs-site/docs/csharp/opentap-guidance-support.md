@@ -1,6 +1,6 @@
 # OpenTAP extended operations and host integration
 
-The source candidate after published `0.4.0-alpha.1` supplies 174 OpenTAP steps covering all 164 current neutral SDK operation IDs. The original 85 step types, settings, defaults and Phase I tables are retained. Counts describe software interfaces, not support on every instrument: each selected external factory and transport supplies its own operation set. The [operation and guidance matrix](https://github.com/josh-hemphill/instrument-components/blob/latest/spec/opentap-guidance-coverage.json) names the steps and responsibilities. This guide describes plugin behavior; no physical instrument or installed commercial VISA provider has been validated.
+The published `0.4.0-alpha.3` OpenTAP plugin supplies typed steps for the neutral SDK operation catalog and retains existing step types, settings, defaults and Phase I tables. Each selected factory and transport determines which operations the endpoint supports. Physical instruments and installed commercial VISA providers still require bench validation. [Operation and guidance matrix](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.3/spec/opentap-guidance-coverage.json)
 
 ## Compose and commission at the owning host
 
@@ -76,11 +76,11 @@ Per-device `DeviceClearStep`, `ClearStatusStep`, `ResetStep`, `AbortStep` and `A
 
 ## Application cutover and acceptance
 
-1. Pin one coherent candidate SDK/device/plugin artifact set; keep the host's TapPackage URL/version/checksum and dependency locks coherent. OpenTAP is a JIT host; SDK Native AOT evidence does not make the plugin/app AOT compatible.
+1. Pin the published SDK, drivers and OpenTAP packages to the same prerelease. Verify the selected TapPackage URL and SHA-256 alongside the dependency locks. OpenTAP is a JIT host; SDK Native AOT evidence does not make the plugin/app AOT compatible.
 2. Establish the application's physical board owner and broker capabilities, then bind its composed handles/provider. Commission exact device options and logical routes. Keep raw and typed callers under the same ownership policy.
 3. Replace custom SDK-to-step wrappers with the new plugin steps where semantics match; retain app-specific procedure arbitration and explicit output/system-clear policy. An OpenAll acknowledgement does not imply electrical isolation, especially for Form C COM–NC.
 4. Add consumers for the new versioned tables. Keep existing saved plans and Phase I readers working; never force old ASCII/Scalar steps into new array semantics.
 5. Execute exact command/value cases, direct and actual saved/reloaded plans, missing capabilities, typed malformed records, alias/board contention, blocked-call cancellation/close and exported results on the actual host versions. The verification matrix targets Windows/Linux x64 and .NET8/10 with OpenTAP9.32/9.35; only actual passing receipts establish support for a revision.
 6. Commission a physical bench separately. Autoset caller settle is not OPC completion; counter TI routing, DMM no-store arm, fresh/stored spectrum behavior and Peak interval timing retain each driver's documented limits. No software test proves electrical safety, device behavior or EMI qualification.
 
-For interval stop holdoff and unit-aware spectra, see [the migration guide](https://github.com/josh-hemphill/instrument-components/blob/latest/docs-site/docs/csharp/counter-spectrum-migration.md). These new APIs require a matching future package cohort.
+For interval stop holdoff and unit-aware spectra, see [the migration guide](https://github.com/josh-hemphill/instrument-components/blob/latest/docs-site/docs/csharp/counter-spectrum-migration.md). Use the matching published SDK, driver and OpenTAP versions.

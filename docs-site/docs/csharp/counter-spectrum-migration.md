@@ -1,6 +1,6 @@
 # Counter arming and spectrum units
 
-These additions are a source candidate after `0.4.0-alpha.1`; install a matching future SDK/driver/OpenTAP cohort once published. The current public `0.4.0-alpha.1` packages do not contain them. Hardware validation remains pending.
+The published `0.4.0-alpha.3` SDK, Keysight driver and OpenTAP packages include these counter and spectrum changes. The changes first shipped in `0.4.0-alpha.2`. Use the exact same prerelease across SDK, driver and OpenTAP. Hardware validation remains pending.
 
 Basic 53132A time interval already exists as `MeasureTimeInterval(1, 2)`. The new setting controls how long to ignore stop events after the start event:
 

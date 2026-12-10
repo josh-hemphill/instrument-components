@@ -1,6 +1,6 @@
 # Public preview example
 
-This is a hardware-free application targeting the coordinated `0.4.0-alpha.2` packages (check release availability before restoring). Download this directory, then run:
+This is a hardware-free application targeting the published `0.4.0-alpha.3` packages. Download this directory, then run:
 
 ```sh
 cargo run --manifest-path rust/Cargo.toml --release
@@ -20,4 +20,4 @@ python tools/validate-public-preview.py --output /tmp/instrument-preview --frame
 
 Run that command from the main checkout. Choose a new output directory for each run; on Windows use a path such as `C:\Temp\instrument-preview`. `.github/workflows/public-preview.yml` tests Linux/Windows x64 and .NET 8/10 separately from normal core builds. No external driver implementation is required by ordinary core builds or bundled in core artifacts.
 
-The 0.3 example uses the explicit commissioned 34401A factory; see the getting-started upgrade instructions. `--feeds` is candidate development evidence; default validation uses fresh public packages after publication.
+For the 34401A factory migration, see the [getting-started upgrade instructions](../../docs-site/docs/getting-started.md#upgrade-from-02). Validation uses fresh public packages by default. Pass `--feeds` to qualify development artifacts from an isolated feed.

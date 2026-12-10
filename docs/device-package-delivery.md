@@ -1,6 +1,14 @@
 # Device package delivery
 
-All five repositories now exist under `josh-hemphill`: `instrument-components-{keysight,keithley,rigol,siglent,tektronix}`. Each has an open, unmerged implementation PR and independently packaged Rust/.NET sources. Core production dependencies contain no external devices. Old constructor compatibility is intentionally dropped in 0.2.
+The main repository and all five independent driver repositories now publish the
+**0.4.0-alpha.3** preview. The driver SDK ships through its own prerelease.
+Applications compose the selected vendor packages explicitly. Core production
+builds and archives remain independent of them.
+
+The [alpha.3 integration handoff](releases/0.4.0-alpha.3/INTEGRATION.md) links the
+official releases and executed verification. All five drivers and the combined
+application passed fresh-registry consumer checks. Physical hardware validation
+is pending.
 
 Implemented: static explicit factories, external model/USB hints, source-derived profiles, optional-argument plans, immutable model/endpoint bindings, honest output capabilities, shared generated Rust/C# wire cases, version-only production dependencies, generated-source and packed-consumer validation. The main facade and OpenTAP consume protocol-neutral handles. Generic SCPI interpretation and optional standards transports remain in main.
 
@@ -14,9 +22,9 @@ Validation layers must be reported separately:
 
 The batch publisher helper in `tools/publisher-setup` removes repeated policy entry. NuGet needs one normal account sign-in. Existing crates need a temporary trusted-publishing configuration token. New crate names require first publication before their policies can be created; that publication remains a separately reviewed action. SDK packages release before facade/integration packages, then external packages, then public composition validation.
 
-Use the task's current source/evidence index and CI run IDs to assess which gates actually ran. Workflow definitions alone are not execution evidence; do not promote stale runs on earlier source revisions as final cutover validation.
+Use the release-specific workflow runs to verify which checks passed on the published revision.
 
-Current software acceptance includes all20 independent vendor native cells and
+The original extraction acceptance included all 20 independent vendor native cells and
 all four statically composed all-five cells, with actual IL2026 and IL3050
 failures verified. The 74 OpenTAP steps have exact nondefault request/value/unit
 oracles and execute saved/reloaded plans; a deliberately wrong forwarded range
@@ -28,7 +36,7 @@ publication and public package consumers; it does not relabel the historical
 bootstrap evidence. Physical bench evidence remains unperformed.
 
 
-## Published alpha and cloud handoff
+## Historical 0.2.0-alpha.1 publication
 
 The coordinated `0.2.0-alpha.1` release is complete: twelve Rust crates and
 thirteen NuGet packages are public, including the SDK, facade/integrations and
@@ -54,12 +62,8 @@ preserved. New Rust crates use OIDC on their next release; that first subsequent
 OIDC publication has not yet been exercised. The three existing root crates and
 all NuGet releases successfully used OIDC in this release.
 
-Release tags remain fixed at the source commits in the evidence record. The
-implementation PRs remain open and unmerged: main PR 37 uses
-`feat/driver-sdk-extraction`; each vendor PR 1 uses
-`feat/independent-device-drivers`. Continue cloud development on those branches,
-or merge them through the normal review process. Vendor default branches still
-contain the initial repository scaffolds. A subsequent release must use a new
-package version and matching tag; published versions cannot be overwritten.
-Update exact SDK dependency pins when changing the SDK version. No temporary
-publishing token is required for the configured OIDC workflows.
+The original tags remain fixed at the source commits in the evidence record.
+The extraction PRs and vendor scaffold branches described at the time belong to
+that historical release. For current source and package adoption, use the alpha.3
+handoff above. A subsequent publication needs new package versions and matching
+tags. Update exact driver SDK dependency pins together.

@@ -2,33 +2,33 @@
 
 Choose the device packages your application needs and register their exported factories explicitly. The root facade provides an immutable catalog of passive candidates. It neither enumerates hardware nor sends identification queries. Your host supplies candidates, identity evidence and the appropriate connector; opening invokes the selected factory.
 
-See the [release-specific integration and counter/spectrum handoff](https://github.com/josh-hemphill/instrument-components/blob/v0.4.0-alpha.2/docs/releases/0.4.0-alpha.2/INTEGRATION.md) for the exact matched cohort and result-schema migration.
+The [alpha.3 integration handoff](https://github.com/josh-hemphill/instrument-components/blob/latest/docs/releases/0.4.0-alpha.3/INTEGRATION.md) lists the released package versions, qualification runs and consuming application checks.
 
 ## Install the public preview
 
-This page targets **0.4.0-alpha.2** of the SDK and all five device families. Check the matching GitHub releases and registries for availability before installing; release preparation does not establish publication. Pin the exact prerelease while evaluating this breaking API. Earlier examples may use retired constructors.
+Use the published **0.4.0-alpha.3** facade, SDK and selected vendor packages together. The optional IO, Analysis and Workflows packages are published at **0.1.0-alpha.1**. Pin the exact versions while evaluating the preview. Earlier examples may use retired constructors.
 
 Read the [initial testing notes](initial-testing.md) for post-publication findings and the distinction between the published alpha and prepared source fixes.
 
 For Rust, use Rust 1.85 or newer and add the facade plus the device package you need:
 
 ```sh
-cargo add instrument-components@=0.4.0-alpha.2 --no-default-features
-cargo add instrument-driver-keysight@=0.4.0-alpha.2
+cargo add instrument-components@=0.4.0-alpha.3 --no-default-features
+cargo add instrument-driver-keysight@=0.4.0-alpha.3
 ```
 
 For C#, use a .NET 8 or .NET 10 console project:
 
 ```sh
-dotnet add package InstrumentComponents --version "[0.4.0-alpha.2]"
-dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.4.0-alpha.2]"
+dotnet add package InstrumentComponents --version "[0.4.0-alpha.3]"
+dotnet add package InstrumentComponents.Drivers.Keysight --version "[0.4.0-alpha.3]"
 ```
 
 Replace Keysight with the family you need. Multiple device packages can be registered in one application. The facade has no bundled drivers. A VISA runtime is needed only when your application chooses a VISA connector; ordinary package restore and the mock example below require no hardware, credentials or VISA installation.
 
 ## Run without hardware
 
-The complete [public-package example](https://github.com/josh-hemphill/instrument-components/tree/v0.4.0-alpha.2/validation/public-preview) contains Rust and C# console projects with version-only dependencies. Download that directory, then run from its root:
+The complete [public-package example](https://github.com/josh-hemphill/instrument-components/tree/v0.4.0-alpha.3/validation/public-preview) contains Rust and C# console projects with version-only dependencies. Download that directory, then run from its root:
 
 ```sh
 cargo run --manifest-path rust/Cargo.toml --release
@@ -66,7 +66,7 @@ These examples use an opaque in-memory backend. They prove that the facade does 
 | Passive application catalog | instrument-components (library `instrument`) | InstrumentComponents |
 | Development scripts and fault injection | instrument-testkit | InstrumentComponents.TestKit |
 
-Device packages are `instrument-driver-{vendor}` and `InstrumentComponents.Drivers.{Vendor}`, maintained in the separate [Keysight](https://github.com/josh-hemphill/instrument-components-keysight/tree/driver-v0.4.0-alpha.2), [Keithley](https://github.com/josh-hemphill/instrument-components-keithley/tree/driver-v0.4.0-alpha.2), [Rigol](https://github.com/josh-hemphill/instrument-components-rigol/tree/driver-v0.4.0-alpha.2), [Siglent](https://github.com/josh-hemphill/instrument-components-siglent/tree/driver-v0.4.0-alpha.2) and [Tektronix](https://github.com/josh-hemphill/instrument-components-tektronix/tree/driver-v0.4.0-alpha.2) repositories. These links select the release source tags once published; the latest branches contain ongoing development. All existing model hints are migrated as unvalidated source evidence.
+Device packages are `instrument-driver-{vendor}` and `InstrumentComponents.Drivers.{Vendor}`, maintained in the separate [Keysight](https://github.com/josh-hemphill/instrument-components-keysight/tree/driver-v0.4.0-alpha.3), [Keithley](https://github.com/josh-hemphill/instrument-components-keithley/tree/driver-v0.4.0-alpha.3), [Rigol](https://github.com/josh-hemphill/instrument-components-rigol/tree/driver-v0.4.0-alpha.3), [Siglent](https://github.com/josh-hemphill/instrument-components-siglent/tree/driver-v0.4.0-alpha.3) and [Tektronix](https://github.com/josh-hemphill/instrument-components-tektronix/tree/driver-v0.4.0-alpha.3) repositories. These links select the immutable release source tags. Model hints are passive identity evidence. Check the commissioned driver and transport for available operations.
 
 ## C# composition
 
@@ -116,7 +116,7 @@ The connector and candidate are application inputs, not globals. No runtime asse
 
 ## Upgrade from 0.2
 
-Upgrade the facade, SDK and every selected driver package together to the exact 0.3 prerelease. For 34401A, replace the generic vendor factory registration with the explicit qualified factory shown above. The host must confirm the configured endpoint speaks GPIB SCPI; the enum records a host assertion and performs no discovery or protection check. The new measurement transcript is `:MEAS:VOLT:DC? DEF,DEF` with a strict scientific-format reply.
+Upgrade the facade, SDK and every selected driver package together to the exact alpha.3 prerelease. For 34401A, replace the generic vendor factory registration with the explicit qualified factory shown above. The host must confirm the configured endpoint speaks GPIB SCPI; the enum records a host assertion and performs no discovery or protection check. The new measurement transcript is `:MEAS:VOLT:DC? DEF,DEF` with a strict scientific-format reply.
 
 `validation/upgrade-from-0.2` preserves a package-only predecessor. Run `python tools/validate-public-preview.py --output /tmp/upgrade-proof --upgrade-from 0.2.0-alpha.1` to execute both package graphs and record them. During release preparation, `--feeds /path/to/composition-proof/feeds` exercises the new graph from checksummed candidate artifacts; this mode is explicitly development-feed evidence. Ordinary execution uses fresh public registries.
 
