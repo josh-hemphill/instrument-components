@@ -58,3 +58,29 @@ fn trace_rejects_ambiguous_axis_or_invalid_metadata() {
     s.video_bandwidth_hz = Some(0.);
     assert!(!s.is_valid());
 }
+
+#[test]
+fn marker_amplitude_accepts_logarithmic_units_without_weakening_fixed_dbm() {
+    let reply = |unit| {
+        CatalogReply::Quantity(Quantity {
+            value: -42.75,
+            unit,
+            status: instrument_api::MeasurementStatus::Valid,
+        })
+    };
+    let marker = CatalogRequest::SpectrumAnalyzerMarkerY;
+    for unit in [Unit::Dbm, Unit::Dbv] {
+        assert!(reply(unit).validate(&marker).is_ok());
+    }
+    for unit in [
+        Unit::Volt,
+        Unit::Watt,
+        Unit::Unknown,
+        Unit::SpectrumLogAmplitude,
+    ] {
+        assert!(reply(unit).validate(&marker).is_err());
+    }
+    assert!(reply(Unit::Dbv)
+        .validate(&CatalogRequest::RfReceiverMeasurePower)
+        .is_err());
+}

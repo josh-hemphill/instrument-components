@@ -51,7 +51,7 @@ public sealed record ScalarSeriesPlan
         ArgumentNullException.ThrowIfNull(request); ArgumentNullException.ThrowIfNull(options);
         PlanValidation.Series(count, delayAfterCompletion);
         request.Validate();
-        if (!Enum.IsDefined(unit) || unit is Unit.Unknown or Unit.ConfiguredDmm or Unit.ConfiguredPower or Unit.Temperature
+        if (!Enum.IsDefined(unit) || unit is Unit.Unknown or Unit.ConfiguredDmm or Unit.ConfiguredPower or Unit.SpectrumLogAmplitude or Unit.Temperature
             || request.Result.Kind != ReplyKind.Quantity || CatalogLifecycles.Role(request.Operation) != CatalogLifecycleRole.Atomic)
             throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Scalar series requires an atomic finite quantity request and explicit physical unit.");
         if (!ContractValidation.PhysicalUnitMatches(request.Result.Unit, unit))

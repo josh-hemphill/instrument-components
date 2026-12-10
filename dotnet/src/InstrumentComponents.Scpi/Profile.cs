@@ -199,7 +199,7 @@ internal sealed class Engine(ScpiProfile profile)
             return new(shutdownSteps, ReplyKind.Unit, Unit.Unknown);
         }
         var (kind, unit) = request.Result;
-        unit = unit switch { Unit.Temperature => plan.Unit ?? Unit.Unknown, Unit.ConfiguredDmm => _dmm ?? throw ContractValidation.Invalid("Configure DMM function before reading"), Unit.ConfiguredPower => _power ?? throw ContractValidation.Invalid("Configure power unit before reading"), _ => unit };
+        unit = unit switch { Unit.Temperature => plan.Unit ?? Unit.Unknown, Unit.SpectrumLogAmplitude => plan.Unit ?? Unit.Dbm, Unit.ConfiguredDmm => _dmm ?? throw ContractValidation.Invalid("Configure DMM function before reading"), Unit.ConfiguredPower => _power ?? throw ContractValidation.Invalid("Configure power unit before reading"), _ => unit };
         var args = request.Arguments; var used = new HashSet<string>(StringComparer.Ordinal); var steps = new List<Step>();
         foreach (var step in plan.Steps)
         {

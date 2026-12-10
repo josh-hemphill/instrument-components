@@ -20,6 +20,8 @@ impl Unit {
             Self::Percent => "%",
             Self::PowerLineCycle => "NPLC",
             Self::Division => "div",
+            Self::Dbv => "dBV",
+            Self::SpectrumLogAmplitude => "Unknown",
         }
     }
 }

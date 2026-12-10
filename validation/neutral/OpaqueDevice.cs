@@ -34,7 +34,7 @@ internal sealed class OpaqueDevice : IDriverFactory
             var dimension=request.Operation.ToString();
             if(dimension.StartsWith("Dmm") && !dimension.EndsWith("Read") && !dimension.EndsWith("Fetch") && metadata.Unit!=Unit.Unknown)owner.DmmUnit=metadata.Unit==Unit.Temperature?Unit.Unknown:metadata.Unit;
             if(request is PowerMeterConfigureMeasurementRequest config)owner.PowerUnit=config.Unit==Drivers.Catalog.PowerUnit.Watt?Unit.Watt:Unit.Dbm;
-            var unit=metadata.Unit switch{Unit.ConfiguredDmm=>owner.DmmUnit,Unit.ConfiguredPower=>owner.PowerUnit,Unit.Temperature=>Unit.Unknown,_=>metadata.Unit};
+            var unit=metadata.Unit switch{Unit.ConfiguredDmm=>owner.DmmUnit,Unit.ConfiguredPower=>owner.PowerUnit,Unit.SpectrumLogAmplitude=>Unit.Dbm,Unit.Temperature=>Unit.Unknown,_=>metadata.Unit};
             return metadata.Result switch {
                 ReplyKind.Quantity=>new CatalogReply.Numeric(new(1.25,unit,owner.Status)),
                 ReplyKind.Boolean=>new CatalogReply.State(true),

@@ -2418,7 +2418,7 @@ impl CatalogRequest {
             Self::SpectrumAnalyzerFetchTraceAscii => (ReplyKind::Samples, Unit::Dbm),
             Self::SpectrumAnalyzerMarkerPeak => (ReplyKind::Unit, Unit::Unknown),
             Self::SpectrumAnalyzerMarkerX => (ReplyKind::Quantity, Unit::Hertz),
-            Self::SpectrumAnalyzerMarkerY => (ReplyKind::Quantity, Unit::Dbm),
+            Self::SpectrumAnalyzerMarkerY => (ReplyKind::Quantity, Unit::SpectrumLogAmplitude),
             Self::SpectrumAnalyzerSweepContinuous { .. } => (ReplyKind::Unit, Unit::Unknown),
             Self::SpectrumAnalyzerSingleSweep => (ReplyKind::Unit, Unit::Unknown),
             Self::SpectrumAnalyzerWaitOpc => (ReplyKind::Unit, Unit::Unknown),
@@ -6445,7 +6445,7 @@ impl CatalogOperation {
                 kind: "SpectrumAnalyzer",
                 parameters: vec![],
                 result: ReplyKind::Quantity,
-                unit: Unit::Dbm,
+                unit: Unit::SpectrumLogAmplitude,
             },
             Self::SpectrumAnalyzerSweepContinuous => OperationMetadata {
                 kind: "SpectrumAnalyzer",

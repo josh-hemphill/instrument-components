@@ -17,6 +17,8 @@
     "ConfiguredPower": "Unknown",
     "Percent": "%",
     "PowerLineCycle": "NPLC",
-    "Division": "div"
+    "Division": "div",
+    "Dbv": "dBV",
+    "SpectrumLogAmplitude": "Unknown"
   }
 }
