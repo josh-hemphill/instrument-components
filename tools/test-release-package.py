@@ -6,6 +6,7 @@ import unittest
 from unittest import mock
 import json
 import subprocess
+import tarfile
 import tempfile
 import zipfile
 module = runpy.run_path(str(Path(__file__).with_name('release-package.py')))
@@ -16,6 +17,17 @@ def packed(entries):
         for name, content in entries:
             archive.writestr(name, content)
     return stream.getvalue()
+
+
+def packed_crate(entries):
+    stream = io.BytesIO()
+    with tarfile.open(fileobj=stream, mode='w:gz') as archive:
+        for name, content in entries:
+            member = tarfile.TarInfo('fixture-0.4.0-alpha.4/' + name)
+            member.size = len(content)
+            archive.addfile(member, io.BytesIO(content))
+    return stream.getvalue()
+
 
 class IdentityTests(unittest.TestCase):
     def test_registry_signature_and_member_order_do_not_change_payload(self):
@@ -29,6 +41,19 @@ class IdentityTests(unittest.TestCase):
     def test_duplicate_names_are_rejected(self):
         with self.assertRaisesRegex(ValueError, 'Duplicate'):
             module['nuget_payload'](packed([('a', 'one'), ('a', 'two')]))
+
+    def test_crate_comparison_preserves_source_and_manifests(self):
+        def payload(entries):
+            return module['crate_payload'](packed_crate(entries), 'fixture', '0.4.0-alpha.4')
+
+        source = [('Cargo.toml', b'normalized'), ('Cargo.toml.orig', b'original'), ('src/lib.rs', b'code')]
+        staged = payload(source + [('Cargo.lock', b'staged graph')])
+        rebuilt = payload(source + [('Cargo.lock', b'public graph'), ('.cargo_vcs_info.json', b'checkout')])
+        self.assertEqual(staged, rebuilt)
+        self.assertNotEqual(staged, payload(source[:-1] + [('src/lib.rs', b'different code')]))
+        self.assertNotEqual(staged, payload(source[1:] + [('Cargo.toml', b'different manifest')]))
+        with self.assertRaisesRegex(ValueError, 'duplicate'):
+            payload(source + [('src/lib.rs', b'duplicate')])
 
 class PublicationStateTests(unittest.TestCase):
     def invoke(self, root, remote, *, replay=None, expected=None):
