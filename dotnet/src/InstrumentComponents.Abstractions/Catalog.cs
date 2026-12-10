@@ -1,7 +1,7 @@
 using InstrumentComponents.Drivers;
 namespace InstrumentComponents.Drivers.Catalog;
 
-public enum Unit { Volt, Ampere, Ohm, Celsius, Kelvin, Temperature, Hertz, Second, Watt, Dbm, Count, Unknown, ConfiguredDmm, ConfiguredPower, Percent, PowerLineCycle, Division }
+public enum Unit { Volt, Ampere, Ohm, Celsius, Kelvin, Temperature, Hertz, Second, Watt, Dbm, Count, Unknown, ConfiguredDmm, ConfiguredPower, Percent, PowerLineCycle, Division, Dbv, SpectrumLogAmplitude }
 public enum ReplyKind { Unit, Quantity, Boolean, Count, Samples, Trace, Identity, CalibratedWaveform, SpectrumTrace, Amplitude, SpectrumCapture, SpectrumTimeTrace }
 public readonly record struct Quantity(double Value, Unit Unit, MeasurementStatus Status = MeasurementStatus.Valid);
 public sealed record Samples(IReadOnlyList<double> Values, Unit Unit, double? SampleIntervalS = null);
@@ -26,6 +26,7 @@ public static class ContractValidation
         Unit.Temperature => actual is Unit.Celsius or Unit.Kelvin or Unit.Unknown,
         Unit.ConfiguredDmm => actual is Unit.Volt or Unit.Ampere or Unit.Ohm or Unit.Celsius or Unit.Kelvin or Unit.Unknown,
         Unit.ConfiguredPower => actual is Unit.Watt or Unit.Dbm,
+        Unit.SpectrumLogAmplitude => actual is Unit.Dbm or Unit.Dbv,
         _ => actual == expected,
     };
     public static void Number(double? value, string constraint)

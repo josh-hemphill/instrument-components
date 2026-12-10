@@ -71,7 +71,11 @@ pub fn summarize(
 ) -> Result<StatisticsSummary> {
     if matches!(
         expected_unit,
-        Unit::Unknown | Unit::ConfiguredDmm | Unit::ConfiguredPower | Unit::Temperature
+        Unit::Unknown
+            | Unit::ConfiguredDmm
+            | Unit::ConfiguredPower
+            | Unit::SpectrumLogAmplitude
+            | Unit::Temperature
     ) {
         return Err(invalid("explicit physical unit required"));
     }

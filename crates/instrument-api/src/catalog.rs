@@ -31,6 +31,9 @@ pub enum Unit {
     Percent,
     PowerLineCycle,
     Division,
+    Dbv,
+    /// Result dimension for logarithmic spectrum amplitude. Replies carry dBm or dBV.
+    SpectrumLogAmplitude,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct Quantity {
@@ -107,6 +110,7 @@ pub fn physical_unit_matches(expected: Unit, actual: Unit) -> bool {
             Unit::Volt | Unit::Ampere | Unit::Ohm | Unit::Celsius | Unit::Kelvin | Unit::Unknown
         ),
         Unit::ConfiguredPower => matches!(actual, Unit::Watt | Unit::Dbm),
+        Unit::SpectrumLogAmplitude => matches!(actual, Unit::Dbm | Unit::Dbv),
         _ => actual == expected,
     }
 }

@@ -5,7 +5,7 @@ namespace InstrumentComponents.OpenTap;
 public static class PhaseIResults
 {
     public static string UnitSymbol(InstrumentComponents.Drivers.Catalog.Unit unit)=>unit switch {
-        Drivers.Catalog.Unit.Volt=>"V",Drivers.Catalog.Unit.Ampere=>"A",Drivers.Catalog.Unit.Ohm=>"Ohm",Drivers.Catalog.Unit.Hertz=>"Hz",Drivers.Catalog.Unit.Second=>"s",Drivers.Catalog.Unit.Watt=>"W",Drivers.Catalog.Unit.Dbm=>"dBm",Drivers.Catalog.Unit.Celsius=>"°C",Drivers.Catalog.Unit.Kelvin=>"K",Drivers.Catalog.Unit.Count=>"Count",_=>"Unknown"};
+        Drivers.Catalog.Unit.Volt=>"V",Drivers.Catalog.Unit.Ampere=>"A",Drivers.Catalog.Unit.Ohm=>"Ohm",Drivers.Catalog.Unit.Hertz=>"Hz",Drivers.Catalog.Unit.Second=>"s",Drivers.Catalog.Unit.Watt=>"W",Drivers.Catalog.Unit.Dbm=>"dBm",Drivers.Catalog.Unit.Dbv=>"dBV",Drivers.Catalog.Unit.Celsius=>"°C",Drivers.Catalog.Unit.Kelvin=>"K",Drivers.Catalog.Unit.Count=>"Count",_=>"Unknown"};
 
     public const string SampleTable = "Sample";
     public const string ScalarTable = "Scalar";

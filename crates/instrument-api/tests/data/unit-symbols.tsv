@@ -15,3 +15,5 @@ ConfiguredPower	Unknown
 Percent	%
 PowerLineCycle	NPLC
 Division	div
+Dbv	dBV
+SpectrumLogAmplitude	Unknown

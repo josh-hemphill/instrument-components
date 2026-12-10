@@ -697,6 +697,7 @@ impl Engine {
         let (kind, unit) = request.result_kind();
         let unit = match unit {
             Unit::Temperature => plan.unit.unwrap_or(Unit::Unknown),
+            Unit::SpectrumLogAmplitude => plan.unit.unwrap_or(Unit::Dbm),
             Unit::ConfiguredDmm => self.dmm.ok_or_else(|| {
                 fail(
                     ErrorKind::InvalidArgument,

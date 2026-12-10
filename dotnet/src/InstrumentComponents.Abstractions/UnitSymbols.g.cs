@@ -22,6 +22,8 @@ public static class UnitSymbols
         Unit.Percent => "%",
         Unit.PowerLineCycle => "NPLC",
         Unit.Division => "div",
+        Unit.Dbv => "dBV",
+        Unit.SpectrumLogAmplitude => "Unknown",
         _ => "Unknown",
     };
 }

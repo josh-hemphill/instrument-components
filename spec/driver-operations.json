@@ -30,7 +30,8 @@
     "Temperature",
     "Percent",
     "PowerLineCycle",
-    "Division"
+    "Division",
+    "Dbv"
   ],
   "enums": {
     "waveform": {
@@ -1523,7 +1524,7 @@
       "method": "marker_y",
       "parameters": [],
       "result": "quantity",
-      "unit": "Dbm",
+      "unit": "SpectrumLogAmplitude",
       "source": {
         "path": "crates/instrument/src/classes/spectrum_analyzer.rs",
         "symbol": "marker_y",
