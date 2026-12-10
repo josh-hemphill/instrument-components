@@ -12,7 +12,7 @@ import tarfile
 RUST = {'instrument-api', 'instrument-runtime', 'instrument-scpi', 'instrument-testkit','instrument-components'}
 DOTNET = {'InstrumentComponents.Abstractions', 'InstrumentComponents.Runtime', 'InstrumentComponents.Scpi', 'InstrumentComponents.TestKit','InstrumentComponents'}
 from . import VERSION, python_version
-HELPERS_VERSION = '0.1.0-alpha.1'
+HELPERS_VERSION = '0.1.0-alpha.2'
 HELPERS_RUST = {'instrument-io', 'instrument-analysis', 'instrument-workflows'}
 HELPERS_DOTNET = {'InstrumentComponents.IO', 'InstrumentComponents.Analysis', 'InstrumentComponents.Workflows'}
 RUST |= HELPERS_RUST

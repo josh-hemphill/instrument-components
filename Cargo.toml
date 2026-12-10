@@ -14,7 +14,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/josh-hemphill/instrument-components"
@@ -25,8 +25,8 @@ categories = ["science", "hardware-support", "api-bindings"]
 rust-version = "1.93"
 
 [workspace.dependencies]
-instrument-core = { path = "crates/instrument-core", version = "=0.4.0-alpha.3" }
-instrument-visa = { path = "crates/instrument-visa", version = "=0.4.0-alpha.3" }
+instrument-core = { path = "crates/instrument-core", version = "=0.4.0-alpha.4" }
+instrument-visa = { path = "crates/instrument-visa", version = "=0.4.0-alpha.4" }
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

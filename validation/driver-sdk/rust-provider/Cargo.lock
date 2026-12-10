@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "instrument-api"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 
 [[package]]
 name = "instrument-synthetic-driver"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "instrument-api",
  "tokio",

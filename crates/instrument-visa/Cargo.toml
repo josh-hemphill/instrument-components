@@ -15,8 +15,8 @@ rust-version.workspace = true
 [dependencies]
 instrument-core.workspace = true
 visa-rs.workspace = true
-instrument-api = {path="../instrument-api",version="=0.4.0-alpha.3",optional=true}
-instrument-scpi = {path="../instrument-scpi",version="=0.4.0-alpha.3",optional=true}
+instrument-api = {path="../instrument-api",version="=0.4.0-alpha.4",optional=true}
+instrument-scpi = {path="../instrument-scpi",version="=0.4.0-alpha.4",optional=true}
 thiserror.workspace = true
 tracing.workspace = true
 tokio = { workspace = true, optional = true }

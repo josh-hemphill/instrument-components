@@ -2,6 +2,8 @@
 
 **0.4.0-alpha.3** is the published software preview for the main libraries, driver SDK and all five vendor packages. The optional IO, Analysis and Workflows packages are published at **0.1.0-alpha.1** and target that SDK. Physical hardware verification is pending. [Main prerelease](https://github.com/josh-hemphill/instrument-components/releases/tag/v0.4.0-alpha.3) · [SDK and helpers prerelease](https://github.com/josh-hemphill/instrument-components/releases/tag/driver-sdk-v0.4.0-alpha.3)
 
+The alpha.4 cohort packages the unit-aware HP 3585B scalar marker and the Tektronix AFG factories with matching SDK, driver and helper versions. [Alpha.4 integration and commissioning](docs/releases/0.4.0-alpha.4/INTEGRATION.md)
+
 Rust and C# applications explicitly register independently packaged driver factories. The main libraries supply vendor-neutral contracts, serialized sessions, standards transports and managed OpenTAP integration. Core builds are independent of vendor packages. The neutral Rust SDK, facade and core support Rust 1.85. The optional Rust VISA provider requires Rust 1.93. Both minimum toolchains are checked in CI.
 
 - [Install and run the public preview](docs-site/docs/getting-started.md)

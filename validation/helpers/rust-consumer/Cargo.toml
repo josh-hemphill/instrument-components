@@ -5,11 +5,11 @@ edition = "2021"
 publish = false
 [workspace]
 [dependencies]
-instrument-api = "=0.4.0-alpha.3"
-instrument-runtime = "=0.4.0-alpha.3"
-instrument-io = "=0.1.0-alpha.1"
-instrument-analysis = "=0.1.0-alpha.1"
-instrument-workflows = "=0.1.0-alpha.1"
+instrument-api = "=0.4.0-alpha.4"
+instrument-runtime = "=0.4.0-alpha.4"
+instrument-io = "=0.1.0-alpha.2"
+instrument-analysis = "=0.1.0-alpha.2"
+instrument-workflows = "=0.1.0-alpha.2"
 tokio = { version = "1", features = ["rt", "time"], optional = true }
 [features]
 default = []

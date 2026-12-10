@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Package Name="InstrumentComponents.OpenTap"
          xmlns="http://opentap.io/schemas/package"
-         Version="0.4.0-alpha.3"
+         Version="0.4.0-alpha.4"
          OS="Windows,Linux,MacOS">
   <Description>Typed instrument resources, qualified steps and versioned results for OpenTAP. Protocol-neutral device handles and independently distributed driver factories are supplied explicitly by the host; no device implementation or commercial VISA provider is bundled.</Description>
   <Owner>josh-hemphill</Owner>

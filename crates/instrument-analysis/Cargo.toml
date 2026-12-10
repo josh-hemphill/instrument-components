@@ -1,6 +1,6 @@
 [package]
 name = "instrument-analysis"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
@@ -9,7 +9,7 @@ description = "Optional representation-aware calculations for instrument observa
 readme = "README.md"
 
 [dependencies]
-instrument-api = { path = "../instrument-api", version = "=0.4.0-alpha.3" }
+instrument-api = { path = "../instrument-api", version = "=0.4.0-alpha.4" }
 num-bigint = "0.4.8"
 num-traits = "0.2.19"
 

@@ -1,6 +1,6 @@
 # Public preview example
 
-This is a hardware-free application targeting the published `0.4.0-alpha.3` packages. Download this directory, then run:
+This is a hardware-free application targeting the published `0.4.0-alpha.4` packages. Download this directory, then run:
 
 ```sh
 cargo run --manifest-path rust/Cargo.toml --release

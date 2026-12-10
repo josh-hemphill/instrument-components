@@ -82,7 +82,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-analysis"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "instrument-api",
  "num-bigint",
@@ -92,11 +92,11 @@ dependencies = [
 
 [[package]]
 name = "instrument-api"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 
 [[package]]
 name = "instrument-components"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "instrument-api",
  "instrument-runtime",
@@ -106,7 +106,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-core"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "indexmap",
  "serde",
@@ -119,14 +119,14 @@ dependencies = [
 
 [[package]]
 name = "instrument-io"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "instrument-api",
 ]
 
 [[package]]
 name = "instrument-runtime"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "instrument-api",
  "tokio",
@@ -134,7 +134,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-scpi"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "futures-timer",
  "instrument-api",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-testkit"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "instrument-api",
  "instrument-scpi",
@@ -153,7 +153,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-visa"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "instrument-api",
  "instrument-core",
@@ -166,7 +166,7 @@ dependencies = [
 
 [[package]]
 name = "instrument-workflows"
-version = "0.1.0-alpha.1"
+version = "0.1.0-alpha.2"
 dependencies = [
  "instrument-api",
  "instrument-runtime",

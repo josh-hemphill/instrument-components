@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tarfile
 import time
 import urllib.error
 import urllib.request
@@ -40,6 +41,33 @@ def nuget_payload(data):
             result.update(len(content).to_bytes(8, 'big'))
             result.update(content)
         return result.hexdigest()
+
+
+def crate_payload(data, name, version):
+    """Match qualified production source across checkout and vendor-feed packaging."""
+    prefix = f'{name}-{version}/'
+    metadata = {'Cargo.lock', '.cargo_vcs_info.json'}
+    contents = {}
+    seen = set()
+    with tarfile.open(fileobj=io.BytesIO(data), mode='r:gz') as archive:
+        for member in archive:
+            if member.isdir() and member.name == prefix.rstrip('/'):
+                continue
+            if not member.name.startswith(prefix):
+                raise ValueError('Unqualified crate package identity')
+            relative = member.name.removeprefix(prefix)
+            if any(part in ('', '.', '..') for part in relative.split('/')) or '\\' in relative or relative in seen:
+                raise ValueError('Invalid or duplicate crate archive member')
+            seen.add(relative)
+            if member.isdir():
+                continue
+            if not member.isfile():
+                raise ValueError('Expected regular files in the crate archive')
+            if relative not in metadata:
+                contents[relative] = digest(archive.extractfile(member).read())
+    if not {'Cargo.toml', 'Cargo.toml.orig'} <= contents.keys():
+        raise ValueError('Missing normalized or original Cargo manifest')
+    return contents
 
 
 def fetch(url):
@@ -75,9 +103,13 @@ def main():
     group.add_argument('--nuget', type=Path, help='Already packed NuGet archive')
     parser.add_argument('--output', type=Path, default=Path('publication-proof'))
     parser.add_argument('--replay-record', type=Path, help='Retained original identity record; source/package/archive must all match')
-    parser.add_argument('--expected-archive', type=Path, help='Qualified producer archive; a source rebuild or supplied package must match every byte before publication')
+    identity_checks = parser.add_mutually_exclusive_group()
+    identity_checks.add_argument('--expected-archive', type=Path, help='Qualified producer archive; a source rebuild or supplied package must match every byte before publication')
+    identity_checks.add_argument('--qualified-crate-archive', type=Path, help='Qualified Cargo archive from a vendored SDK proof; match all source and manifest bytes while allowing generated lock and VCS metadata')
     parser.add_argument('--timeout', type=int, default=900)
     args = parser.parse_args()
+    if args.qualified_crate_archive and not args.crate:
+        parser.error('--qualified-crate-archive requires --crate')
     source = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
     if subprocess.check_output(['git', 'status', '--porcelain', '--untracked-files=no'], text=True).strip():
         raise ValueError('Publishing requires an unchanged reviewed source tree')
@@ -116,6 +148,15 @@ def main():
     local = archive.read_bytes()
     if args.expected_archive and local != args.expected_archive.read_bytes():
         raise ValueError('Publication archive differs from the qualified producer archive; stop before contacting the registry')
+    qualified_source = None
+    if args.qualified_crate_archive:
+        qualified = args.qualified_crate_archive.read_bytes()
+        local_source = crate_payload(local, name, version)
+        if local_source != crate_payload(qualified, name, version):
+            raise ValueError('Publication crate source or manifest differs from the qualified producer archive')
+        qualified_source = dict(archiveSha256=digest(qualified),
+                                sourceMembers=local_source,
+                                excludedGeneratedMetadata=['Cargo.lock', '.cargo_vcs_info.json'])
     identity = digest(local) if args.crate else nuget_payload(local)
     args.output.mkdir(parents=True, exist_ok=True)
     # Retain the original local archive and preflight before attempting publication.
@@ -129,6 +170,8 @@ def main():
                  registryUrl=url, stage='preflight', hardwareValidated=False)
     if args.expected_archive:
         proof['qualifiedArchiveSha256'] = digest(local)
+    if qualified_source is not None:
+        proof['qualifiedCrateSource'] = qualified_source
     record = args.output / (name + '.json')
     def save():
         record.write_text(json.dumps(proof, indent=2) + '\n')

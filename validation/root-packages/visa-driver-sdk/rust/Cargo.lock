@@ -64,11 +64,11 @@ dependencies = [
 
 [[package]]
 name = "instrument-api"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 
 [[package]]
 name = "instrument-core"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "indexmap",
  "serde",
@@ -80,14 +80,14 @@ dependencies = [
 
 [[package]]
 name = "instrument-scpi"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "instrument-api",
 ]
 
 [[package]]
 name = "instrument-visa"
-version = "0.4.0-alpha.3"
+version = "0.4.0-alpha.4"
 dependencies = [
  "instrument-api",
  "instrument-core",

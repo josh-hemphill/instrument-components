@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "0.1.0-alpha.1",
-  "sdkVersion": "0.4.0-alpha.3",
+  "version": "0.1.0-alpha.2",
+  "sdkVersion": "0.4.0-alpha.4",
   "tagPrefix": "helpers-v",
   "rustPackages": [
     "instrument-io",
