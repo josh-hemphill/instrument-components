@@ -22,3 +22,5 @@ dotnet test dotnet/InstrumentComponents.sln -c Release
 ```
 
 `instrument-visa` is an optional standards transport requiring a VISA installation when linked. No device packages, credentials, or hardware are needed for the software tests. Native package validation is `python tools/validate-driver-sdk.py`; it builds and executes fresh registry-form package consumers on the current x64 host. CI runs Windows/Linux with .NET 8 and 10. See the documentation for the distinction between artifact bootstrap, public registry validation, and hardware evidence.
+
+See [VISA session framing](docs/visa-session-framing.md) for GPIB defaults, clear timeouts, session ownership and commissioning checks.

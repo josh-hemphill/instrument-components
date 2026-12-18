@@ -10,6 +10,7 @@ pub mod async_session_opener;
 pub mod async_transport;
 pub mod enumerator;
 pub mod error;
+mod framing;
 pub mod rm;
 pub mod session_opener;
 pub mod transport;

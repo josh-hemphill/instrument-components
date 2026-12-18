@@ -49,7 +49,7 @@ impl SessionOpener for VisaSessionOpener {
             })?;
 
         let identity = read_identity_from_instrument(&instr);
-        let transport = VisaTransport::new(instr).with_identity(identity);
+        let transport = VisaTransport::try_new(instr)?.with_identity(identity);
         Ok(Box::new(transport))
     }
 }

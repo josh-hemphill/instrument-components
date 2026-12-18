@@ -5,6 +5,7 @@ edition="2021"
 publish=false
 [workspace]
 [dependencies]
-instrument-visa={version="=0.4.0-alpha.4",features=["driver-sdk"]}
+instrument-visa={version="=0.4.0-alpha.4",features=["driver-sdk","tokio"]}
 instrument-scpi="=0.4.0-alpha.4"
 instrument-api="=0.4.0-alpha.4"
+instrument-core="=0.4.0-alpha.4"

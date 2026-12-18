@@ -19,15 +19,31 @@ pub(crate) fn visa_timeout_ms(timeout: Duration) -> visa_rs::vs::ViUInt32 {
 /// VISA instrument session transport.
 pub struct VisaTransport {
     instrument: Instrument,
+    framing: visa_rs::Result<()>,
     identity: TransportIdentity,
 }
 
 impl VisaTransport {
+    /// Wrap an existing session. For compatibility, setup failures are
+    /// returned by every I/O method. Use try_new to check at construction.
     pub fn new(instrument: Instrument) -> Self {
         Self {
+            framing: crate::framing::configure(&instrument),
             instrument,
             identity: TransportIdentity::default(),
         }
+    }
+
+    /// Configure a newly owned session, closing it on setup failure.
+    pub fn try_new(instrument: Instrument) -> Result<Self> {
+        let transport = Self::new(instrument);
+        if let Err(error) = transport.framing {
+            return Err(crate::framing::close_failed_setup(
+                transport.instrument,
+                error,
+            ));
+        }
+        Ok(transport)
     }
 
     pub fn with_identity(mut self, identity: TransportIdentity) -> Self {
@@ -42,6 +58,7 @@ impl VisaTransport {
 
 impl Transport for VisaTransport {
     fn write(&mut self, data: &[u8]) -> Result<()> {
+        self.framing.map_err(map_visa_error)?;
         (&self.instrument).write_all(data).map_err(|e| {
             if e.kind() == std::io::ErrorKind::TimedOut {
                 Error::Timeout
@@ -52,6 +69,7 @@ impl Transport for VisaTransport {
     }
 
     fn read(&mut self, buf: &mut [u8]) -> Result<usize> {
+        self.framing.map_err(map_visa_error)?;
         match (&self.instrument).read(buf) {
             Ok(0) => Err(Error::Transport(TransportError::Closed)),
             Ok(n) => Ok(n),
@@ -61,10 +79,14 @@ impl Transport for VisaTransport {
     }
 
     fn clear(&mut self) -> Result<()> {
-        self.instrument.clear().map_err(map_visa_error)
+        self.framing.map_err(map_visa_error)?;
+        self.instrument
+            .clear()
+            .map_err(crate::error::map_clear_error)
     }
 
     fn set_read_timeout(&mut self, timeout: Duration) -> Result<()> {
+        self.framing.map_err(map_visa_error)?;
         let attr = AttrTmoValue::new_checked(visa_timeout_ms(timeout))
             .ok_or_else(|| Error::Parse("invalid VISA timeout value".into()))?;
         self.instrument.set_attr(attr).map_err(map_visa_error)

@@ -72,7 +72,7 @@ def main():
         run('shim-compile', ['cl', '/nologo', '/MD', '/c', out/'visa_shim.c', '/Fo'+str(shim/'visa_shim.obj')])
         run('shim-archive', ['lib', '/nologo', '/OUT:'+str(shim/'instrument_visa_test.lib'), shim/'visa_shim.obj'])
     else:
-        run('shim-compile', ['cc', '-std=c11', '-c', out/'visa_shim.c', '-o', shim/'visa_shim.o'])
+        run('shim-compile', ['cc', '-std=c11', '-fPIC', '-c', out/'visa_shim.c', '-o', shim/'visa_shim.o'])
         run('shim-archive', ['ar', 'rcs', shim/'libinstrument_visa_test.a', shim/'visa_shim.o'])
     cargo = ['cargo']
     if args.mode == 'source':

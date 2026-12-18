@@ -24,15 +24,32 @@ fn map_io_error(err: io::Error) -> Error {
 /// Async VISA instrument session transport.
 pub struct VisaAsyncTransport {
     adapter: Option<InstrumentTokioAdapter>,
+    framing: visa_rs::Result<()>,
     identity: TransportIdentity,
 }
 
 impl VisaAsyncTransport {
+    /// Wrap an idle, drained adapter. Converting an adapter with outstanding
+    /// jobs cancels them. Prefer try_new for immediate setup error reporting.
     pub fn new(adapter: InstrumentTokioAdapter, identity: TransportIdentity) -> Self {
+        // AsyncInstrument::new enables termination, so apply the GPIB policy
+        // after that transition. Keep the installed handler for future calls.
+        let io: visa_rs::AsyncInstrument = adapter.into();
         Self {
-            adapter: Some(adapter),
+            framing: crate::framing::configure(io.instrument()),
+            adapter: Some(io.into()),
             identity,
         }
+    }
+
+    /// Configure an idle, drained adapter and close its session on failure.
+    pub fn try_new(adapter: InstrumentTokioAdapter, identity: TransportIdentity) -> Result<Self> {
+        let transport = Self::new(adapter, identity);
+        if let Err(error) = transport.framing {
+            let adapter = transport.adapter.expect("new transport owns an adapter");
+            return Err(crate::framing::close_failed_setup(adapter.into(), error));
+        }
+        Ok(transport)
     }
 
     pub fn adapter(&self) -> Option<&InstrumentTokioAdapter> {
@@ -45,16 +62,17 @@ impl VisaAsyncTransport {
 
     fn with_sync_instrument<F>(&mut self, f: F) -> Result<()>
     where
-        F: FnOnce(&Instrument) -> visa_rs::Result<()>,
+        F: FnOnce(&Instrument) -> Result<()>,
     {
+        self.framing.map_err(map_visa_error)?;
         let adapter = self
             .adapter
             .take()
             .ok_or_else(|| Error::Transport(TransportError::Closed))?;
-        let instr: Instrument = adapter.into();
-        let result = f(&instr).map_err(map_visa_error);
-        let adapter = InstrumentTokioAdapter::try_from(instr).map_err(map_visa_error)?;
-        self.adapter = Some(adapter);
+        // Recreating AsyncInstrument here would enable LF termination again.
+        let io: visa_rs::AsyncInstrument = adapter.into();
+        let result = f(io.instrument());
+        self.adapter = Some(io.into());
         result
     }
 }
@@ -65,6 +83,7 @@ impl AsyncTransport for VisaAsyncTransport {
         data: &'a [u8],
     ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         Box::pin(async move {
+            self.framing.map_err(map_visa_error)?;
             let adapter = self
                 .adapter
                 .as_mut()
@@ -78,6 +97,7 @@ impl AsyncTransport for VisaAsyncTransport {
         buf: &'a mut [u8],
     ) -> Pin<Box<dyn Future<Output = Result<usize>> + Send + 'a>> {
         Box::pin(async move {
+            self.framing.map_err(map_visa_error)?;
             let adapter = self
                 .adapter
                 .as_mut()
@@ -91,7 +111,9 @@ impl AsyncTransport for VisaAsyncTransport {
     }
 
     fn clear<'a>(&'a mut self) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
-        Box::pin(async move { self.with_sync_instrument(|instr| instr.clear()) })
+        Box::pin(async move {
+            self.with_sync_instrument(|instr| instr.clear().map_err(crate::error::map_clear_error))
+        })
     }
 
     fn set_read_timeout<'a>(
@@ -104,7 +126,7 @@ impl AsyncTransport for VisaAsyncTransport {
     fn apply_read_timeout(&mut self, timeout: Duration) -> Result<()> {
         let attr = AttrTmoValue::new_checked(visa_timeout_ms(timeout))
             .ok_or_else(|| Error::Parse("invalid VISA timeout value".into()))?;
-        self.with_sync_instrument(move |instr| instr.set_attr(attr))
+        self.with_sync_instrument(move |instr| instr.set_attr(attr).map_err(map_visa_error))
     }
 
     fn identity(&self) -> TransportIdentity {
