@@ -57,9 +57,8 @@ impl AsyncSessionOpener for VisaAsyncSessionOpener {
                 })?;
 
             let identity = read_identity_from_instrument(&instr);
-            let adapter =
-                visa_rs::InstrumentTokioAdapter::try_from(instr).map_err(map_visa_error)?;
-            let transport = VisaAsyncTransport::try_new(adapter, identity)?;
+            let io = visa_rs::AsyncInstrument::new(instr).map_err(map_visa_error)?;
+            let transport = VisaAsyncTransport::try_new(io, identity)?;
             Ok(Box::new(transport) as DynAsyncTransport)
         })
     }

@@ -12,6 +12,16 @@ pub(crate) fn configure(instr: &Instrument) -> visa_rs::Result<()> {
     {
         instr.set_attr(AttrTermcharEn::VI_FALSE)?;
         instr.set_attr(AttrSendEndEn::VI_TRUE)?;
+        // A successful visa-rs setter can include VI_WARN_NSUP_ATTR_STATE.
+        // Only admit transfers when both effective settings match.
+        if AttrTermcharEn::get_from(instr)?.into_inner() != 0
+            || AttrSendEndEn::get_from(instr)?.into_inner() != 1
+        {
+            return Err(
+                visa_rs::Error::try_from(vs::VI_ERROR_NSUP_ATTR_STATE as vs::ViStatus)
+                    .expect("standard VISA unsupported attribute state"),
+            );
+        }
     }
     Ok(())
 }

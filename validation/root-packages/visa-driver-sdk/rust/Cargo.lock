@@ -459,6 +459,7 @@ dependencies = [
  "instrument-core",
  "instrument-scpi",
  "instrument-visa",
+ "tokio",
 ]
 
 [[package]]

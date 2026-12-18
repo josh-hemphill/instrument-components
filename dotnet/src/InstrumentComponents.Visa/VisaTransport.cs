@@ -21,6 +21,8 @@ public sealed class VisaTransport : TransportBase, IDisposable
         {
             session.TerminationCharacterEnabled = false;
             session.SendEndEnabled = true;
+            if (session.TerminationCharacterEnabled || !session.SendEndEnabled)
+                throw new TransportException("The VISA provider did not apply GPIB framing. Check termination and send END support.");
         }
         _session = session;
         _identity = identity ?? new TransportIdentity();

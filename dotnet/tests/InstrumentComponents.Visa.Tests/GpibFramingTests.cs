@@ -113,6 +113,24 @@ public class GpibFramingTests
         Assert.Equal(1, state.Disposals);
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task ProviderIgnoringAnAttributeCannotAdmitATransfer(bool asynchronous, bool ignoreTermination)
+    {
+        var session = NewSession(out var state);
+        state.Ignore = ignoreTermination ? "termination" : "send end";
+        var opener = new VisaSessionOpener((_, _, _) => session);
+        var error = asynchronous
+            ? await Assert.ThrowsAsync<TransportException>(() => opener.OpenAsync(Address, new ConnectOptions()).AsTask())
+            : Assert.Throws<TransportException>(() => opener.Open(Address, new ConnectOptions()));
+        Assert.Contains("framing", error.Message);
+        Assert.Equal(0, state.PortRequests);
+        Assert.Equal(1, state.Disposals);
+    }
+
     [Fact]
     public void FailedDirectWrapLeavesCallerResponsibleForItsSession()
     {
@@ -136,7 +154,8 @@ public class GpibFramingTests
         internal HardwareInterfaceType Interface = HardwareInterfaceType.Gpib;
         internal string ResourceClass = "INSTR";
         internal bool Termination = true, SendEnd;
-        internal int FramingWrites, Disposals;
+        internal int FramingWrites, Disposals, PortRequests;
+        internal string? Ignore;
         internal byte[]? SentWithEnd;
         internal Exception? SetupError, DisposeError, ClearError;
 
@@ -146,12 +165,20 @@ public class GpibFramingTests
             {
                 case "get_HardwareInterfaceType": return Interface;
                 case "get_ResourceClass": return ResourceClass;
-                case "set_TerminationCharacterEnabled": FramingWrites++; Termination = (bool)args![0]!; break;
+                case "get_TerminationCharacterEnabled": return Termination;
+                case "get_SendEndEnabled": return SendEnd;
+                case "set_TerminationCharacterEnabled":
+                    FramingWrites++;
+                    if (Ignore != "termination") Termination = (bool)args![0]!;
+                    break;
                 case "set_SendEndEnabled":
                     if (SetupError != null) throw SetupError;
-                    FramingWrites++; SendEnd = (bool)args![0]!; break;
+                    FramingWrites++;
+                    if (Ignore != "send end") SendEnd = (bool)args![0]!;
+                    break;
                 case "set_TimeoutMilliseconds": break;
                 case "get_RawIO":
+                    PortRequests++;
                     var port = DispatchProxy.Create<IMessageBasedRawIO, RawProxy>();
                     ((RawProxy)port).State = this;
                     return port;

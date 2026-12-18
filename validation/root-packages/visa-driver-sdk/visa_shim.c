@@ -12,10 +12,17 @@ static int transport, termchar, send_end;
 static ViHndlr completion;
 static ViAddr completion_context;
 static ViUInt32 received;
-static ViJobId job;
 static ViEventType completion_type;
+static int transfers, terminations;
+int shim_transfers(void) { return transfers; }
+int shim_terminations(void) { return terminations; }
+void shim_complete_read(void) {
+    if (!completion || completion(2, completion_type, 9, completion_context) < 0) abort();
+}
+static ViJobId job;
 void shim_transport(int active) {
     if (completion) abort();
+    transfers = terminations = 0;
     transport = active;
     termchar = 1;
     send_end = 0;
@@ -33,9 +40,11 @@ int32_t VISA_CALL viOpenDefaultRM(uint32_t *result){*result=1;return 0;}
 int32_t VISA_CALL viOpen(uint32_t rm,const char *name,uint32_t access,uint32_t timeout,uint32_t *result){(void)rm;(void)access;(void)timeout;*result=strstr(name,"INTFC")?3:2;return 0;}
 int32_t VISA_CALL viClose(uint32_t session){if(session==1){rm_closed++;return 0;}closes++;if(close_fail){close_fail=0;return -1073807360;}return 0;}
 int32_t VISA_CALL viGetAttribute(uint32_t session,uint32_t attr,void *result){
+ if (transport && attr == 1073676344u) { *(ViUInt16*)result = termchar; return 0; }
+ if (transport && attr == 1073676310u) { *(ViUInt16*)result = send_end; return 0; }
  if(transport && session == 9) {
     switch(attr) {
-    case 0x3FFF4025: *(ViStatus*)result = 0; break;
+    case 0x3FFF4025: *(ViStatus*)result = mode == 14 ? -1073807339 : 0; break;
     case 0x3FFF4006: *(ViJobId*)result = job; break;
     case 0x3FFF4026: *(ViUInt32*)result = received; break;
     case 0x3FFF4028: *(uint64_t*)result = received; break;
@@ -49,6 +58,9 @@ int32_t VISA_CALL viGetAttribute(uint32_t session,uint32_t attr,void *result){
 }
 int32_t VISA_CALL viSetAttribute(uint32_t session,uint32_t attr,uintptr_t value){(void)session;
  if (transport) {
+    /* VI_WARN_NSUP_ATTR_STATE. A setter can complete without applying the value. */
+    if ((mode == 9 && attr == 1073676344u && !value) ||
+        (mode == 10 && attr == 1073676310u && value)) return 0x3FFF0084;
     if (attr==1073676344u) termchar = (int)value;
     if (attr==1073676310u) {
         if (mode == 8) return -1073807360;
@@ -56,10 +68,16 @@ int32_t VISA_CALL viSetAttribute(uint32_t session,uint32_t attr,uintptr_t value)
     }
  }
  if(attr==1073676310u&&value==1)policy|=1;if(attr==1073676342u&&value==0)policy|=2;if(attr==1073676344u&&value==0)policy|=4;return 0;}
-int32_t VISA_CALL viWrite(uint32_t session,const uint8_t *bytes,uint32_t length,uint32_t *written){(void)session;(void)bytes;*written=length;return rm_closed?-1073807360:0;}
+int32_t VISA_CALL viWrite(uint32_t session,const uint8_t *bytes,uint32_t length,uint32_t *written){(void)session;
+ if (transport && (!bytes || length != 3 || bytes[0]!=1 || bytes[1]!=10 || bytes[2]!=2)) abort();
+ transfers++;
+ if (transport && mode==13) return -1073807339;
+ *written=length;return rm_closed?-1073807360:0;}
 int32_t VISA_CALL viRead(uint32_t session,uint8_t *bytes,uint32_t length,uint32_t *actual){
  (void)session;
  if (transport) {
+    transfers++;
+    if (mode == 13) return -1073807339;
     const uint8_t frame[] = {1, 10, 2, 0, 255};
     *actual = termchar ? 2 : sizeof(frame);
     if (length < *actual) abort();
@@ -103,6 +121,7 @@ ViStatus VISA_CALL viGpibControlATN(ViSession vi, ViUInt16 mode) { abort(); }
 ViStatus VISA_CALL viGpibControlREN(ViSession vi, ViUInt16 mode) { abort(); }
 ViStatus VISA_CALL viInstallHandler(ViSession vi, ViEventType eventType, ViHndlr handler, ViAddr userHandle) {
     if (!transport || completion || !handler) abort();
+    if (mode == 12) return -1073807360;
     completion = handler;
     completion_context = userHandle;
     completion_type = eventType;
@@ -115,10 +134,15 @@ ViStatus VISA_CALL viReadAsync(ViSession vi, ViPBuf buf, ViUInt32 cnt, ViPJobId 
     *jobId = ++job;
     ViStatus status = viRead(vi, buf, cnt, &received);
     if (status < 0) return status;
+    if (mode == 11) return 0;
     return completion(vi, completion_type, 9, completion_context);
 }
 ViStatus VISA_CALL viSetBuf(ViSession vi, ViUInt16 mask, ViUInt32 size) { abort(); }
-ViStatus VISA_CALL viTerminate(ViObject vi, ViUInt16 degree, ViJobId jobId) { abort(); }
+ViStatus VISA_CALL viTerminate(ViObject vi, ViUInt16 degree, ViJobId jobId) {
+    if (!transport || mode != 11) abort();
+    terminations++;
+    return 0;
+}
 ViStatus VISA_CALL viUninstallHandler(ViSession vi, ViEventType eventType, ViHndlr handler, ViAddr userHandle) {
     if (!completion || completion != handler || completion_context != userHandle) abort();
     completion = NULL;
@@ -127,4 +151,10 @@ ViStatus VISA_CALL viUninstallHandler(ViSession vi, ViEventType eventType, ViHnd
 }
 ViStatus VISA_CALL viUnlock(ViSession vi) { abort(); }
 ViStatus VISA_CALL viWaitOnEvent(ViSession vi, ViEventType inEventType, ViUInt32 timeout, ViPEventType outEventType, ViPEvent outContext) { abort(); }
-ViStatus VISA_CALL viWriteAsync(ViSession vi, ViConstBuf buf, ViUInt32 cnt, ViPJobId jobId) { abort(); }
+ViStatus VISA_CALL viWriteAsync(ViSession vi, ViConstBuf buf, ViUInt32 cnt, ViPJobId jobId) {
+    if (!completion) abort();
+    *jobId = ++job;
+    ViStatus status = viWrite(vi, buf, cnt, &received);
+    if (status < 0) return status;
+    return completion(vi, completion_type, 9, completion_context);
+}

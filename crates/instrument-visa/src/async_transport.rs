@@ -14,7 +14,14 @@ use visa_rs::prelude::Instrument;
 use visa_rs::InstrumentTokioAdapter;
 
 fn map_io_error(err: io::Error) -> Error {
-    if err.kind() == io::ErrorKind::TimedOut {
+    // visa-rs 0.7.1 uses io::Error::other for both submission and
+    // completion failures on the Tokio path.
+    let status = err
+        .get_ref()
+        .and_then(|e| e.downcast_ref::<visa_rs::Error>());
+    if err.kind() == io::ErrorKind::TimedOut
+        || status.copied().is_some_and(crate::error::is_timeout)
+    {
         Error::Timeout
     } else {
         Error::Transport(TransportError::Io(err.to_string()))
@@ -24,32 +31,28 @@ fn map_io_error(err: io::Error) -> Error {
 /// Async VISA instrument session transport.
 pub struct VisaAsyncTransport {
     adapter: Option<InstrumentTokioAdapter>,
-    framing: visa_rs::Result<()>,
     identity: TransportIdentity,
 }
 
 impl VisaAsyncTransport {
-    /// Wrap an idle, drained adapter. Converting an adapter with outstanding
-    /// jobs cancels them. Prefer try_new for immediate setup error reporting.
+    /// Preserve an existing caller-configured adapter, including buffered
+    /// bytes and pending jobs. Use try_new for a newly opened VISA session.
     pub fn new(adapter: InstrumentTokioAdapter, identity: TransportIdentity) -> Self {
-        // AsyncInstrument::new enables termination, so apply the GPIB policy
-        // after that transition. Keep the installed handler for future calls.
-        let io: visa_rs::AsyncInstrument = adapter.into();
         Self {
-            framing: crate::framing::configure(io.instrument()),
-            adapter: Some(io.into()),
+            adapter: Some(adapter),
             identity,
         }
     }
 
-    /// Configure an idle, drained adapter and close its session on failure.
-    pub fn try_new(adapter: InstrumentTokioAdapter, identity: TransportIdentity) -> Result<Self> {
-        let transport = Self::new(adapter, identity);
-        if let Err(error) = transport.framing {
-            let adapter = transport.adapter.expect("new transport owns an adapter");
-            return Err(crate::framing::close_failed_setup(adapter.into(), error));
+    /// Configure a newly opened async instrument before creating the adapter.
+    /// Close the session on framing failure.
+    pub fn try_new(io: visa_rs::AsyncInstrument, identity: TransportIdentity) -> Result<Self> {
+        // AsyncInstrument::new enables termination. Apply GPIB framing after
+        // that transition, before the adapter can hold pending transfers.
+        if let Err(error) = crate::framing::configure(io.instrument()) {
+            return Err(crate::framing::close_failed_setup(io.into(), error));
         }
-        Ok(transport)
+        Ok(Self::new(io.into(), identity))
     }
 
     pub fn adapter(&self) -> Option<&InstrumentTokioAdapter> {
@@ -64,7 +67,6 @@ impl VisaAsyncTransport {
     where
         F: FnOnce(&Instrument) -> Result<()>,
     {
-        self.framing.map_err(map_visa_error)?;
         let adapter = self
             .adapter
             .take()
@@ -83,12 +85,16 @@ impl AsyncTransport for VisaAsyncTransport {
         data: &'a [u8],
     ) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
         Box::pin(async move {
-            self.framing.map_err(map_visa_error)?;
             let adapter = self
                 .adapter
                 .as_mut()
                 .ok_or_else(|| Error::Transport(TransportError::Closed))?;
-            adapter.write_all(data).await.map_err(map_io_error)
+            adapter.write_all(data).await.map_err(map_io_error)?;
+            // In visa-rs 0.7.1 poll_write reports acceptance before completion.
+            // An empty write checks that last job without starting another one
+            // or invoking viFlush on a provider that may not support it.
+            adapter.write(&[]).await.map_err(map_io_error)?;
+            Ok(())
         })
     }
 
@@ -97,7 +103,6 @@ impl AsyncTransport for VisaAsyncTransport {
         buf: &'a mut [u8],
     ) -> Pin<Box<dyn Future<Output = Result<usize>> + Send + 'a>> {
         Box::pin(async move {
-            self.framing.map_err(map_visa_error)?;
             let adapter = self
                 .adapter
                 .as_mut()
