@@ -1,3 +1,4 @@
+mod transport;
 use instrument_api::*;
 use instrument_scpi::{coordination::*, eoi::TextTermination, *};
 use instrument_visa::{message_connector::*, visa_rs::vs, SharedRm};
@@ -59,6 +60,7 @@ fn open(source: &GpibMessageConnector) -> Result<Box<dyn MessageIo>> {
     })
 }
 fn main() -> Result<()> {
+    transport::verify();
     unsafe {
         shim_reset();
     }

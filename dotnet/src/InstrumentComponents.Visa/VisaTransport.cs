@@ -11,8 +11,19 @@ public sealed class VisaTransport : TransportBase, IDisposable
     private IMessageBasedSession? _session;
     private readonly TransportIdentity _identity;
 
+    /// <summary>Configures GPIB instrument framing before first use. Ownership
+    /// transfers on success. On failure the caller must close its session.</summary>
     public VisaTransport(IMessageBasedSession session, TransportIdentity? identity = null)
     {
+        ArgumentNullException.ThrowIfNull(session);
+        // Use the resolved provider attributes so aliases receive the same policy.
+        if (session.HardwareInterfaceType == HardwareInterfaceType.Gpib && session.ResourceClass == "INSTR")
+        {
+            session.TerminationCharacterEnabled = false;
+            session.SendEndEnabled = true;
+            if (session.TerminationCharacterEnabled || !session.SendEndEnabled)
+                throw new TransportException("The VISA provider did not apply GPIB framing. Check termination and send END support.");
+        }
         _session = session;
         _identity = identity ?? new TransportIdentity();
     }
@@ -20,13 +31,16 @@ public sealed class VisaTransport : TransportBase, IDisposable
     public IMessageBasedSession Session =>
         _session ?? throw new TransportClosedException();
 
+    internal static bool IsTimeout(Exception error) =>
+        error is IOTimeoutException or NativeVisaException { ErrorCode: -1073807339 }; // VI_ERROR_TMO
+
     public override void Write(ReadOnlySpan<byte> data)
     {
         try
         {
             Session.RawIO.Write(data.ToArray());
         }
-        catch (IOTimeoutException)
+        catch (Exception ex) when (IsTimeout(ex))
         {
             throw new InstrumentTimeoutException();
         }
@@ -46,7 +60,7 @@ public sealed class VisaTransport : TransportBase, IDisposable
             data.CopyTo(buffer);
             return data.Length;
         }
-        catch (IOTimeoutException)
+        catch (Exception ex) when (IsTimeout(ex))
         {
             throw new InstrumentTimeoutException();
         }
@@ -65,6 +79,10 @@ public sealed class VisaTransport : TransportBase, IDisposable
         try
         {
             Session.Clear();
+        }
+        catch (Exception ex) when (IsTimeout(ex))
+        {
+            throw new InstrumentTimeoutException();
         }
         catch (Exception ex)
         {

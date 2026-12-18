@@ -14,7 +14,14 @@ use visa_rs::prelude::Instrument;
 use visa_rs::InstrumentTokioAdapter;
 
 fn map_io_error(err: io::Error) -> Error {
-    if err.kind() == io::ErrorKind::TimedOut {
+    // visa-rs 0.7.1 uses io::Error::other for both submission and
+    // completion failures on the Tokio path.
+    let status = err
+        .get_ref()
+        .and_then(|e| e.downcast_ref::<visa_rs::Error>());
+    if err.kind() == io::ErrorKind::TimedOut
+        || status.copied().is_some_and(crate::error::is_timeout)
+    {
         Error::Timeout
     } else {
         Error::Transport(TransportError::Io(err.to_string()))
@@ -28,11 +35,24 @@ pub struct VisaAsyncTransport {
 }
 
 impl VisaAsyncTransport {
+    /// Preserve an existing caller-configured adapter, including buffered
+    /// bytes and pending jobs. Use try_new for a newly opened VISA session.
     pub fn new(adapter: InstrumentTokioAdapter, identity: TransportIdentity) -> Self {
         Self {
             adapter: Some(adapter),
             identity,
         }
+    }
+
+    /// Configure a newly opened async instrument before creating the adapter.
+    /// Close the session on framing failure.
+    pub fn try_new(io: visa_rs::AsyncInstrument, identity: TransportIdentity) -> Result<Self> {
+        // AsyncInstrument::new enables termination. Apply GPIB framing after
+        // that transition, before the adapter can hold pending transfers.
+        if let Err(error) = crate::framing::configure(io.instrument()) {
+            return Err(crate::framing::close_failed_setup(io.into(), error));
+        }
+        Ok(Self::new(io.into(), identity))
     }
 
     pub fn adapter(&self) -> Option<&InstrumentTokioAdapter> {
@@ -45,16 +65,16 @@ impl VisaAsyncTransport {
 
     fn with_sync_instrument<F>(&mut self, f: F) -> Result<()>
     where
-        F: FnOnce(&Instrument) -> visa_rs::Result<()>,
+        F: FnOnce(&Instrument) -> Result<()>,
     {
         let adapter = self
             .adapter
             .take()
             .ok_or_else(|| Error::Transport(TransportError::Closed))?;
-        let instr: Instrument = adapter.into();
-        let result = f(&instr).map_err(map_visa_error);
-        let adapter = InstrumentTokioAdapter::try_from(instr).map_err(map_visa_error)?;
-        self.adapter = Some(adapter);
+        // Recreating AsyncInstrument here would enable LF termination again.
+        let io: visa_rs::AsyncInstrument = adapter.into();
+        let result = f(io.instrument());
+        self.adapter = Some(io.into());
         result
     }
 }
@@ -69,7 +89,12 @@ impl AsyncTransport for VisaAsyncTransport {
                 .adapter
                 .as_mut()
                 .ok_or_else(|| Error::Transport(TransportError::Closed))?;
-            adapter.write_all(data).await.map_err(map_io_error)
+            adapter.write_all(data).await.map_err(map_io_error)?;
+            // In visa-rs 0.7.1 poll_write reports acceptance before completion.
+            // An empty write checks that last job without starting another one
+            // or invoking viFlush on a provider that may not support it.
+            adapter.write(&[]).await.map_err(map_io_error)?;
+            Ok(())
         })
     }
 
@@ -91,7 +116,9 @@ impl AsyncTransport for VisaAsyncTransport {
     }
 
     fn clear<'a>(&'a mut self) -> Pin<Box<dyn Future<Output = Result<()>> + Send + 'a>> {
-        Box::pin(async move { self.with_sync_instrument(|instr| instr.clear()) })
+        Box::pin(async move {
+            self.with_sync_instrument(|instr| instr.clear().map_err(crate::error::map_clear_error))
+        })
     }
 
     fn set_read_timeout<'a>(
@@ -104,7 +131,7 @@ impl AsyncTransport for VisaAsyncTransport {
     fn apply_read_timeout(&mut self, timeout: Duration) -> Result<()> {
         let attr = AttrTmoValue::new_checked(visa_timeout_ms(timeout))
             .ok_or_else(|| Error::Parse("invalid VISA timeout value".into()))?;
-        self.with_sync_instrument(move |instr| instr.set_attr(attr))
+        self.with_sync_instrument(move |instr| instr.set_attr(attr).map_err(map_visa_error))
     }
 
     fn identity(&self) -> TransportIdentity {

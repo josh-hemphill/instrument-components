@@ -18,14 +18,13 @@ impl Gate {
         let mut s = self.state.lock().unwrap();
         s.0 = true;
         self.changed.notify_all();
-        while !s.1 {
-            s = self
-                .changed
-                .wait_timeout(s, Duration::from_secs(5))
-                .unwrap()
-                .0;
-            assert!(s.1, "bounded test transfer timed out");
-        }
+        // A notification or spurious wakeup does not prove release. Keep
+        // the original five-second bound across all predicate checks.
+        let (state, _) = self
+            .changed
+            .wait_timeout_while(s, Duration::from_secs(5), |state| !state.1)
+            .unwrap();
+        assert!(state.1, "bounded test transfer timed out");
     }
     fn entered(&self) {
         let mut s = self.state.lock().unwrap();

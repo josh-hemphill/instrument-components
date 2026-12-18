@@ -20,14 +20,25 @@ public sealed class VisaSessionOpener : ISessionOpener, IAsyncSessionOpener
         try
         {
             var session = _open(address.Raw, accessMode, (int)opts.OpenTimeout.TotalMilliseconds);
-            if (session is IMessageBasedSession messageSession) return new VisaTransport(messageSession);
-            try { session.Dispose(); } catch { }
-            throw new InstrumentUnsupportedException($"VISA resource '{address.Raw}' is not a message session");
+            try
+            {
+                if (session is IMessageBasedSession messageSession) return new VisaTransport(messageSession);
+                throw new InstrumentUnsupportedException($"VISA resource '{address.Raw}' is not a message session");
+            }
+            catch (Exception setup)
+            {
+                try { session.Dispose(); }
+                catch (Exception cleanup)
+                {
+                    throw new TransportException("VISA session setup and close both failed.",
+                        new AggregateException(setup, cleanup));
+                }
+                throw;
+            }
         }
         catch (InstrumentException) { throw; }
         catch (NativeVisaException ex) when (ex.ErrorCode == -1073807300) { throw new SessionLimitException(address.Raw, ex); }
-        catch (NativeVisaException ex) when (ex.ErrorCode == -1073807339) { throw new InstrumentTimeoutException(); }
-        catch (IOTimeoutException) { throw new InstrumentTimeoutException(); }
+        catch (Exception ex) when (VisaTransport.IsTimeout(ex)) { throw new InstrumentTimeoutException(); }
         catch (Exception ex) { throw new TransportException(ex.Message, ex); }
     }
 

@@ -12,7 +12,6 @@ use std::ffi::CString;
 use std::future::Future;
 use std::pin::Pin;
 use visa_rs::prelude::AsResourceManager;
-use visa_rs::InstrumentTokioAdapter;
 
 /// Opens async VISA sessions for instrument-core.
 #[derive(Clone)]
@@ -58,8 +57,8 @@ impl AsyncSessionOpener for VisaAsyncSessionOpener {
                 })?;
 
             let identity = read_identity_from_instrument(&instr);
-            let adapter = InstrumentTokioAdapter::try_from(instr).map_err(map_visa_error)?;
-            let transport = VisaAsyncTransport::new(adapter, identity);
+            let io = visa_rs::AsyncInstrument::new(instr).map_err(map_visa_error)?;
+            let transport = VisaAsyncTransport::try_new(io, identity)?;
             Ok(Box::new(transport) as DynAsyncTransport)
         })
     }
