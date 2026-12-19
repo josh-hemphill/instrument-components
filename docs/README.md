@@ -4,6 +4,7 @@ The **published** documentation is the MkDocs site in [`docs-site/`](../docs-sit
 
 This folder is contributor planning and the source of truth for:
 
+- [Published Rust API baseline and migration](rust-api-baseline.md)
 - [dual-native-plan.md](dual-native-plan.md)
 - [parity-checklist.md](parity-checklist.md)
 - [capability-matrix.md](capability-matrix.md) — copy into `docs-site/docs/capability-matrix.md` when it changes

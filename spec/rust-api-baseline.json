@@ -1,0 +1,65 @@
+{
+  "instrument-analysis": {
+    "0.1.0-alpha.1": "cf7ca12fcf4fd9b42cdbd50ea9fcfd6fbb2b88e2d18108330a61e3b2cacf4f58",
+    "0.1.0-alpha.2": "44ea9789bc39ecbb59d70d7723475a13dfe85b93472b5b9a77bdd6e3782b48b6"
+  },
+  "instrument-api": {
+    "0.4.0-alpha.3": "f880b361186afc35e79f4be4c5f4d8602105f6f04ab6c80903d6d7a6a743136f",
+    "0.4.0-alpha.4": "68d798ee22df7f802087dedece3445e58715226c2fb00f24b064a2a0c12b0915"
+  },
+  "instrument-components": {
+    "0.1.1": "b47723ef9e0d2ef9905ad77fe1080b8b4fb03bc5e45f95392896bc51af26a6fa",
+    "0.4.0-alpha.3": "34dedb0c6fbeecad1c234313c5f2f43ac8abba70f5efdb3ebd23d061d51faf82",
+    "0.4.0-alpha.4": "859a6b2d81f7f734b023f4ecb454f6e3df59eccfa16e64319242f75aa972031c"
+  },
+  "instrument-core": {
+    "0.1.1": "92bab5c77f6efb7d86b49bb61dc2430b766195cc7d4dde802bb623e148a9b5dc",
+    "0.4.0-alpha.3": "9e2a78807bd60df68fef10ac59c866bc087150b2ef6136fb5786f40161fde886",
+    "0.4.0-alpha.4": "21e008dfe858975a2c1646053785fa0d6b3e9af9158b0f17ff8e43aac1461cdc"
+  },
+  "instrument-driver-keithley": {
+    "0.4.0-alpha.3": "9b1f136eb8bd8eea8540b337818c6ad0b1ea3cd373bef788fb898a6779c52a09",
+    "0.4.0-alpha.4": "46de7a40d0e0d2f3eabcd114a73268c8b14c43e09fa06c6fe54ebbbf40ecf3f4"
+  },
+  "instrument-driver-keysight": {
+    "0.4.0-alpha.3": "e7e65950eb7e37043268bca531bc7065ce32ad2964d8a15e52e138af7fd39084",
+    "0.4.0-alpha.4": "e9d4534e3229629e4e6136927722db97ddf165fe84198799951e264fa23810c8"
+  },
+  "instrument-driver-rigol": {
+    "0.4.0-alpha.3": "091ccd00c24000c1d7d80d8c5a8ede16c690e63eac31ccc7e9494109d430bed0",
+    "0.4.0-alpha.4": "2fca5d12af52a4a6b975dbbacb749888b2f3393304a3bab0f6fd6bd4de273ad5"
+  },
+  "instrument-driver-siglent": {
+    "0.4.0-alpha.3": "2fc1d1cb59982a53b5202182c294be59ac9b5d3eb8ecf43eec43cceab8a63a39",
+    "0.4.0-alpha.4": "6d73a00f1688b7dad80660fd7e225fdbbfecbaa69152e400fb62f7b975e070bf"
+  },
+  "instrument-driver-tektronix": {
+    "0.4.0-alpha.3": "1f3d54f68555d651f29b6cbec05ac9887089e2b2c2b15a7db0a17580529fbd96",
+    "0.4.0-alpha.4": "5b4a69469ec2b997e39701df6dc16ef3ccbdbd8628717d1044fb61a28ff611e5"
+  },
+  "instrument-io": {
+    "0.1.0-alpha.1": "53cba5fa4a6fe77bdfc467670bcf7d71256dfe8b1ce5308cdd715286d9fc1702",
+    "0.1.0-alpha.2": "1a3c6b833772b5d4dbe2ebf0915520342c0a34b0661eb7271183ba8c0f3a02ae"
+  },
+  "instrument-runtime": {
+    "0.4.0-alpha.3": "9081fedc3f8457051ed11943dcd50146b5db428c10f663b0adf1cd3ebdf6ca6e",
+    "0.4.0-alpha.4": "e20843138da612ffb57e374754cc04276e0182b06c9ae4a40557dada00830aa9"
+  },
+  "instrument-scpi": {
+    "0.4.0-alpha.3": "26a34ad254f11324d06b57959f29835c3b32e9756eaf66b408b3743bcf713d87",
+    "0.4.0-alpha.4": "4dde9f24f01c0f3abd903413f1105a3798895b42d1449e27eec3dff23626f656"
+  },
+  "instrument-testkit": {
+    "0.4.0-alpha.3": "2908a438e1ec50866c165d26d7f1bd555e9a05df118a354586d8ab124491c8cd",
+    "0.4.0-alpha.4": "3fdbfabf863e68ba837bca22caef1c4ceed5d5f0d976b39acbf907a16fdf83e6"
+  },
+  "instrument-visa": {
+    "0.1.1": "3b0af6c86b2b14354ea28e6ab423ab79c24a9e3ac57ac59251c79465cd979736",
+    "0.4.0-alpha.3": "666c02a737fd4c409529f30363dafb41bd9a833edf850be7ca0cae8362acf60f",
+    "0.4.0-alpha.4": "c840460a39f35bce2125d3ff1d9814b2c56936914a9c04260d15e5fb6fffa26a"
+  },
+  "instrument-workflows": {
+    "0.1.0-alpha.1": "1b378bae9294a1e82149a250909f3c04799d5cd61ae72c092585f886fac51a49",
+    "0.1.0-alpha.2": "dc2e7ec7a9adeb7b9c27fcbd45e8b4ea9adb8da7072d5398316ddf4eeac2a8ed"
+  }
+}
