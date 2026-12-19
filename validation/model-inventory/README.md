@@ -43,6 +43,12 @@ associated model and alias helpers in the following packaged source modules.
 | Tektronix | afg.rs | AFG3022B, AFG31022 | 2 |
 | Tektronix | tds1002.rs | TDS1002 and its spaced alias | 2 |
 
+The 34980A descriptor depends on its routes. The synthetic 34922A switch
+and digital module expose all 25 declarations, including the two chassis
+permissions. No connection is opened. Generated factories use the default
+profiles without inventory overrides, so the lists exclude operations added
+only by a custom binding, such as `DcPowerSupplyChannelCount`.
+
 Registration kind is essential for the two overlapping 332x IDs. Operation
 names reflect the locked Rust debug representations and are display labels,
 not a stable wire format. This inventory awards no verification credit.

@@ -20,6 +20,11 @@ A commissioned factory needs explicit configuration. The lists below describe
 factory declarations. Actual operations depend on the binding and session.
 The `legacy::` prefix distinguishes older API operations from catalog names.
 
+- **34980A** uses a synthetic switch, input and output ports, a clock and
+  a counter. Both chassis-wide permissions are set for declaration inspection
+  only. No chassis action ran. Real bindings may expose a subset.
+- **Generated power supplies** use default profiles without inventory overrides.
+  Binding outputs can add `DcPowerSupplyChannelCount` at configuration time.
 - **33210A and 33220A** share IDs across registration types. The generated
   alternatives declare identity queries only.
 - **E36312A** appears under Keithley and Keysight. Treat the Keithley hint

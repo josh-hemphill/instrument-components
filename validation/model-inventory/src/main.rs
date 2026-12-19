@@ -47,13 +47,31 @@ fn commissioned(io: Arc<Script>) -> instrument_api::Result<Vec<DriverDescriptor>
                         channel: 7,
                         slot: 1,
                         local: 1,
-                        module: hp34980::Module::Hp34937A,
+                        module: hp34980::Module::Hp34922A,
                     }],
-                    ports: vec![],
-                    clocks: vec![],
-                    counters: vec![],
-                    chassis_open_all_authorized: false,
-                    chassis_analog_bus_open_all_authorized: false,
+                    ports: vec![
+                        hp34980::DigitalPort {
+                            port: 1,
+                            slot: 2,
+                            local: 101,
+                            direction: hp34980::Direction::Input,
+                        },
+                        hp34980::DigitalPort {
+                            port: 2,
+                            slot: 2,
+                            local: 102,
+                            direction: hp34980::Direction::Output,
+                        },
+                    ],
+                    clocks: vec![hp34980::ClockModule { module: 1, slot: 2 }],
+                    counters: vec![hp34980::CounterChannel {
+                        channel: 1,
+                        slot: 2,
+                        local: 301,
+                    }],
+                    // Expose both chassis declarations only on this inert TestKit fixture.
+                    chassis_open_all_authorized: true,
+                    chassis_analog_bus_open_all_authorized: true,
                 },
             }],
             io.clone(),
@@ -298,6 +316,44 @@ mod tests {
             45
         );
         assert_eq!(data.len(), 61);
+        // This descriptor is route-dependent. A switch-only fixture loses 17 operations.
+        use instrument_api::catalog::CatalogOperation::*;
+        let mainframe = &data
+            .iter()
+            .find(|(_, d)| d.id == "keysight.34980a")
+            .unwrap()
+            .1;
+        let expected = [
+            SwitchCloseChannel,
+            SwitchOpenChannel,
+            SwitchChannelIsClosed,
+            SwitchCloseChannels,
+            SwitchOpenChannels,
+            SwitchChannelsAreClosed,
+            SwitchOpenAll,
+            SwitchOpenAllAnalogBuses,
+            DeviceClear,
+            ClearStatus,
+            DigitalIoReadByte,
+            DigitalIoWriteByte,
+            DigitalIoSetClockFrequency,
+            DigitalIoProgramClockFrequency,
+            DigitalIoReadClockFrequency,
+            DigitalIoSetClockLevel,
+            DigitalIoReadClockLevel,
+            DigitalIoSetClockEnabled,
+            DigitalIoReadClockEnabled,
+            CounterMeasureFrequencyChannel,
+            CounterMeasurePeriodChannel,
+            CounterMeasurePulseWidthChannel,
+            CounterMeasureDutyCycleChannel,
+            CounterReadTotalizeChannel,
+            CounterSetInputThreshold,
+        ];
+        assert_eq!(
+            mainframe.operations,
+            expected.into_iter().map(Operation::Catalog).collect()
+        );
         let page = render(data);
         assert_eq!(page.matches("| unknown | unknown |").count(), 92);
         assert!(
