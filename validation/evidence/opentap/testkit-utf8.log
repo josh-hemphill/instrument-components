@@ -1,0 +1,782 @@
+  Determining projects to restore...
+  Restored /home/jhemphill/Documents/ChatGPT/instrument-components/release-work/instrument-components/dotnet/src/InstrumentComponents.Runtime/InstrumentComponents.Runtime.csproj (in 255 ms).
+  Restored /home/jhemphill/Documents/ChatGPT/instrument-components/release-work/instrument-components/dotnet/tests/InstrumentComponents.OpenTap.Tests/InstrumentComponents.OpenTap.Tests.csproj (in 258 ms).
+  Restored /home/jhemphill/Documents/ChatGPT/instrument-components/release-work/instrument-components/dotnet/src/InstrumentComponents.Abstractions/InstrumentComponents.Abstractions.csproj (in 255 ms).
+  Restored /home/jhemphill/Documents/ChatGPT/instrument-components/release-work/instrument-components/dotnet/src/InstrumentComponents/InstrumentComponents.csproj (in 255 ms).
+  Restored /home/jhemphill/Documents/ChatGPT/instrument-components/release-work/instrument-components/dotnet/src/InstrumentComponents.Scpi/InstrumentComponents.Scpi.csproj (in 255 ms).
+  Restored /home/jhemphill/Documents/ChatGPT/instrument-components/release-work/instrument-components/dotnet/src/InstrumentComponents.Workflows/InstrumentComponents.Workflows.csproj (in 255 ms).
+  Restored /home/jhemphill/Documents/ChatGPT/instrument-components/release-work/instrument-components/dotnet/src/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.csproj (in 255 ms).
+  InstrumentComponents.Abstractions -> /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents.Abstractions/release/InstrumentComponents.Abstractions.dll
+  InstrumentComponents.Runtime -> /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents.Runtime/release/InstrumentComponents.Runtime.dll
+  InstrumentComponents.Scpi -> /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents.Scpi/release/InstrumentComponents.Scpi.dll
+  InstrumentComponents -> /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents/release/InstrumentComponents.dll
+  InstrumentComponents.Workflows -> /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents.Workflows/release/InstrumentComponents.Workflows.dll
+  InstrumentComponents.OpenTap -> /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents.OpenTap/release/InstrumentComponents.OpenTap.dll
+  InstrumentComponents.OpenTap.Tests -> /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll
+Test run for /home/jhemphill/ic-utf8-proof/build/bin/InstrumentComponents.OpenTap.Tests/release/InstrumentComponents.OpenTap.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 18.0.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.29)
+[xUnit.net 00:00:00.07]   Discovering: InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.13]   Discovered:  InstrumentComponents.OpenTap.Tests
+[xUnit.net 00:00:00.13]   Starting:    InstrumentComponents.OpenTap.Tests
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: True, expectedUnit: "Ohm") [355 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ConfiguredFunctionUnitIsTakenFromRepliesAcrossViews(resistance: False, expectedUnit: "A") [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.DriverReportedOverloadFailsScalarAndSampleVerdictsWithoutMagnitudeHeuristics [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 1.25, high: 1.25, expected: Pass) [14 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScalarLimitsUseProviderValueAndInclusiveBounds(low: 2, high: 3, expected: Fail) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.ScopeTraceAndSampleLoopPublishActualOwnedValues [9 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.TemperatureAndConfiguredReadsKeepUnknownPhysicalUnits [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationExecutionTests.LegacyStepsExecuteThroughOpaqueCapabilitiesAndPublishTheirShape [317 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestMethodsExistOnTypedInstrumentViews [30 ms]
+{"actualRuntime":"8.0.29","framework":".NET 8.0.29","architecture":"X64","os":"Fedora Linux 44 (KDE Plasma Desktop Edition)","openTapAssembly":"9.32.2.0","pluginAssembly":"0.4.0.0","loadedAssemblies":[{"identity":"InstrumentComponents.Abstractions, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"4acf5064ca630dce2e69a92937d8cdd1582b546fa1abf34fc7c4e46cf576afdf"},{"identity":"InstrumentComponents.OpenTap, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"df97874c6d253afbe6bc5869e96435fe4d06d4c76ccd6ef081c32ad562ee304d"},{"identity":"InstrumentComponents.OpenTap.Tests, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null","sha256":"f424adac3f89011aade435f6976ddf1a51782337f73980f510b9223ad45ec8b5"},{"identity":"InstrumentComponents.Runtime, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"c0455b57232f85f682ba8957c0d0235ff1bbc06f1007d3f598d6b5919cda92cb"},{"identity":"InstrumentComponents.Scpi, Version=0.4.0.0, Culture=neutral, PublicKeyToken=null","sha256":"9314f7922199b405abc795f7007315391cefe8b371682ebf9ca68c337ee976c0"},{"identity":"InstrumentComponents.Workflows, Version=0.1.0.0, Culture=neutral, PublicKeyToken=null","sha256":"5af14928cb24d4e8a88c068d9cab3cb042016a266479f4a58fba13cf72cf0408"},{"identity":"Microsoft.CSharp, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"e663c8989a437e75ceb9f2332b2fdee9cd7c3a412a3900efbdd29e5f0a98f691"},{"identity":"Microsoft.TestPlatform.CommunicationUtilities, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f49dbb9a8e6136ea3e753b1986f2e5c0b23a74bb18d6938b75a3834f361c1281"},{"identity":"Microsoft.TestPlatform.CoreUtilities, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ebd9b8f45403ed68bd5b75ef033216967dab2300e8ec6d51dac94b74e4e0398e"},{"identity":"Microsoft.TestPlatform.CrossPlatEngine, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ba72f55bbcac8e906718656e03b311016996d1b2d3f9371c5d5e7936c7e218f8"},{"identity":"Microsoft.TestPlatform.PlatformAbstractions, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"a1dbd7f90ad0cb3e1cf636fc3ae66ad18739bdfb97189cc7196e0911904ce54f"},{"identity":"Microsoft.VisualStudio.TestPlatform.Common, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"c8b869b598856047d0d6d7fdf4853465a179706cfb03d4b3e7828b6f70d9e6a9"},{"identity":"Microsoft.VisualStudio.TestPlatform.ObjectModel, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"d386e1a57f5046b519d6ebbd1df3699cd313f0b27ce83c448019bd520f1d6a7d"},{"identity":"Microsoft.Win32.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"341983d9ad35bed38c450367cc41807cde1fecaced0310b9dc57c134938fd8fa"},{"identity":"netstandard, Version=2.1.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"b225555ebcbe84142d24cd79713d6965c2401434c78623780da1905423588a1d"},{"identity":"Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed","sha256":"72cf291d4bab0edd08a9b07c6173e1e7ad1abb7ab727fd7044bf6305d7515661"},{"identity":"NuGet.Frameworks, Version=6.5.0.154, Culture=neutral, PublicKeyToken=31bf3856ad364e35","sha256":"d72b1c0dcdc1003a32f1114cafd8c6a0d9fabb0dee553a2190fa43d354e0f527"},{"identity":"OpenTap, Version=9.32.2.0, Culture=neutral, PublicKeyToken=null","sha256":"154263bb2bb63b03db6973dcecf3456e26f22051628791f52e88c448c3f838b5"},{"identity":"System.Collections, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f7a2b6b6281b9444a7c02427ccbaf3e0ca0ac8a2719fd4aaf78b5ccd89eb6e1a"},{"identity":"System.Collections.Concurrent, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"17675e918ab7bf0cefc05c0aea1f2b28cd8333e16383faeae6cf6d00fbe39618"},{"identity":"System.Collections.Immutable, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"510a333f08f8863dbc17f08eb2c7d45fb2db2cef27f0e2a3cd308ad0deed070a"},{"identity":"System.Collections.NonGeneric, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"d42bb00f8c1d4bcf516fe2c6408471edadf64dc3f04667117c6abed2f279902f"},{"identity":"System.ComponentModel, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"176db21cbc98671fee99d65ab00623dd214338fbfd6038e4cb775e83eb2485bb"},{"identity":"System.ComponentModel.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f918ef79492a8e322117ba88f5125f2bd5867f3960aff08e6c9cc3281e61d9bb"},{"identity":"System.ComponentModel.TypeConverter, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"cd32ff8ee6d49174578b5b5dc457f5e2a7ffd56da850b892ab309f8647cca38c"},{"identity":"System.Console, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"8f371fdc22c0cc1f28d36e2302014428a125dbc293a0b54dc69561bfb0b29a22"},{"identity":"System.Data.Common, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"73e25aef2ae72f401075905526b4e09f7b38fb38558434c7f47ce63962d8d978"},{"identity":"System.Diagnostics.Debug, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"b5e52dcb7c77c397ae1559bb5339fe296184f8563373e12202e56aaa7449236f"},{"identity":"System.Diagnostics.FileVersionInfo, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"2f5d643d9d65acfd152bfc24f8f0cff41870824caa14b4dbeed14b1777d5e7a8"},{"identity":"System.Diagnostics.Process, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"219a55cea2cc249e54734873664ee39b7673e605e1d87f082042376e321433d9"},{"identity":"System.Diagnostics.TraceSource, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"1c052e4f850e3f9697b0adb766e63f6cd4126c1548984c7589210fd7d63fe6dd"},{"identity":"System.Diagnostics.Tracing, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f1c0ceec1bee71d86100d72b8c0357d4a4390130ceefc6e245edb1dbbd916c96"},{"identity":"System.Globalization, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"bc3b7d12836a2ddd18961bcc358f0d4fb344986aef11ff0c22383d7224a21169"},{"identity":"System.IO, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"9d34c2ff9a7940167c778d553b02357be623e10af79deb1ae56a07932da47862"},{"identity":"System.IO.FileSystem, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"c316e4c3812e5b9fb734faf4718853665b4e82a4252b5e120bd84cf9aca4bc9b"},{"identity":"System.IO.MemoryMappedFiles, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"8a1e2d3b5a41a14d4e1593415d6e1822e5772ca872dcb8129e360fa5897bece5"},{"identity":"System.IO.Pipes, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"8a8f315919d13bde3cc1cc3c875153807c4066d3476c160f65083793f6d832f1"},{"identity":"System.Linq, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"73a157d85fbc7db9e8ce1b158aeb6869b6d5076bee82a33849460e425468d0c7"},{"identity":"System.Linq.Expressions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"64ec6e23fea9e8590b70e757204781937b6157f976c459e9a2ce41ef6e9b9d03"},{"identity":"System.Linq.Parallel, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f0139d5bc0d141d2eebed5e28b067a85bc8b03db7fd5a8757fbb57e30c89d806"},{"identity":"System.Memory, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"b64e8c47f161cd07cf858cb8631f1822ac81bac7238e8b3f0041bdd93dd0abd7"},{"identity":"System.Net.Http, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"2f591da32a0ea44781a781e750ba8ebc5d4d41bc59507b369102060ec8b9eab1"},{"identity":"System.Net.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"b8688f57ba6220d9767d37fdd4c32574b85a74decbb57fd95380b213738a898c"},{"identity":"System.Net.Sockets, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"91fc86408e7f9bc263ae228d435f0cadb3aa3650e5bcdc0af2a0c149bc17b017"},{"identity":"System.Numerics.Vectors, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"b4b042908cfd0a0ff6605e208e48d6183a65a29c3975faf30ff0c250fc3a0bcb"},{"identity":"System.ObjectModel, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"411322a9e31c781394e823b06839c7cb1ce5c042c992151cceb9376399e41e2d"},{"identity":"System.Private.CoreLib, Version=8.0.0.0, Culture=neutral, PublicKeyToken=7cec85d7bea7798e","sha256":"725314c5f6ec03c7fdcf615ffa23c757429f70ac71625c6e2551d1bce4d3fcbb"},{"identity":"System.Private.Uri, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"5796a6562c9c2a493ec5112497f590ccd342d6a82f6c800295b716a1fae40522"},{"identity":"System.Private.Xml, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"8a545fdd6768d473247ec09e989f13c76cdaaa102c6af42e4d4dba5664d87ca8"},{"identity":"System.Private.Xml.Linq, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"b129ef5d9dac3c0c753a13e9a3dd33a073947ab75075bf996da8dec6a93933d6"},{"identity":"System.Reflection, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ea6dddf196eaa00db4e3a2b5d8a0dcf2d983f62b95e10aa427c9fa78c90afaab"},{"identity":"System.Reflection.Emit.ILGeneration, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"26e1863fe88da94d7a19ce40c07009575ba423fc0bbc7dc0d69cdf097627c850"},{"identity":"System.Reflection.Emit.Lightweight, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"93c4851f4d4d8b61b81f6101eaa199f87c7868c5190b0967e1dfd8c2b33142b6"},{"identity":"System.Reflection.Extensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"10ffebec452e7c8122898378824fe38c8d3a01e06e211a365083e7880108e6c5"},{"identity":"System.Reflection.Metadata, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ad47e65c8af7f0b62cbdb579f3a9118ebdd4c4058781a3fab19d607dd5d2b685"},{"identity":"System.Reflection.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"2235523ce85d367f08a584cf4f8fd661f2f7a6015f6ee77d390662f1ce93b960"},{"identity":"System.Reflection.TypeExtensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ed8707d2c7f4c4060e25a7cd455f2ae0f257b45c2c4f84ca5f5bcc52d1e578bf"},{"identity":"System.Runtime, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"973fdc1f32432cf7cbac508bc82ee2640c650d432f48b6f694bec8f77c59703b"},{"identity":"System.Runtime.Extensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"a84f7920b27a89ca604622365fe2683b6b10d63cba43ec40aa0de9e313d03c62"},{"identity":"System.Runtime.InteropServices, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"1fca23019c0ff072438e72fd4fcbaf80d27fe01ce771ab560279392e009d4f9b"},{"identity":"System.Runtime.InteropServices.RuntimeInformation, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"33a58ea8d1e81212e1802f511066c64a13fa4a3ea5293ee630ef45c334531f73"},{"identity":"System.Runtime.Intrinsics, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"76d8cbd1c23b316fdfd99b3e8237cc001c8d3dee1b3a5eaaa3eef517ba4633dc"},{"identity":"System.Runtime.Loader, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"497a1aae6ddf84737c227d1deaab6b9ba1eacef0392afbe143f46e3e4673aa46"},{"identity":"System.Runtime.Numerics, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"06e1acf12e54f110b006a7b2a7a2d7dabe0bf96a35a2b63f6da7b356fc941422"},{"identity":"System.Runtime.Serialization.Formatters, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"0d67fb3a0055bc1f9b3305b8efabd6fb8e9e1870b0bad968ecd2db1d009c77b3"},{"identity":"System.Runtime.Serialization.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"265b29dc2e19a034b6ca316e0296fa701950239e8a4f118e73a9c571ef79f2ec"},{"identity":"System.Security.Cryptography, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"ecfc3d140a7a571f90183058b004f05d661709b947d34e54bed88eaddf27896f"},{"identity":"System.Security.Cryptography.Algorithms, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"e86d2669a162f637ebb61fe9b24b9653ba14a0b1f83b0da76884ed9c4277a7b7"},{"identity":"System.Security.Cryptography.Primitives, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"da89290f944a47625192e62aabaf11c85c76aa7dfc984401643a228fb8973f46"},{"identity":"System.Text.Encoding, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"75e305b28585198e1f4fa6bd650b4b1bc7468f6a2ddab028f99f22ddd9f142fd"},{"identity":"System.Text.Encoding.Extensions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"d4270aef18dcc189bbf8d8b0e908bd2bd38fca24b93968b39747ef3e870a4fb0"},{"identity":"System.Text.Encodings.Web, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"93b93c03b6e347fdab6de715ba06e8f7dd6065dd9c7b061dbdb3195c7c4fe39b"},{"identity":"System.Text.Json, Version=8.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51","sha256":"3387a3be1d1d2855c7dc00730fa5e72f44377d29c4ed04adff18e74547793f99"},{"identity":"System.Text.RegularExpressions, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"55a98827a293da195a34a6aff1ad90f05de5428d0fe54362f1db4bc9f37864c7"},{"identity":"System.Threading, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"f4d8774a90dd7dc4d94035fdd7d59d5fbe051bc326839cefabddaacf9204f22d"},{"identity":"System.Threading.Tasks, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"0531ce1768aefb0bd5102c15886511be6e19f38262425e00b0f8803f027b7e79"},{"identity":"System.Threading.Thread, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"00240b824cdfcf9f2db4b5b1fea509532e45b612c548a1ebf131c3608cfa72f7"},{"identity":"System.Threading.ThreadPool, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"2663e0c1b754a8bf03367f1f249259e478bd2f4ca2c3c95e2c52e3432ab83e11"},{"identity":"System.Xml.ReaderWriter, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"600aa03de4e10eec2fdcc3a2e4d5922607b777a7b7869655bf2cf449d87f72fb"},{"identity":"System.Xml.XDocument, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"7cc8944314e4af5bcf75b254041a530a989cc879b7fe572948545e751a0f7a3d"},{"identity":"System.Xml.XmlSerializer, Version=8.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"1455ca09131160b8e28abb1643143649b85472675dcc565c47216e506da700ea"},{"identity":"testhost, Version=15.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a","sha256":"a3cd45ba265180096b9b79100f64554dce11c63041e3d1c6ac8227f7f8fb67ae"},{"identity":"xunit.abstractions, Version=2.0.0.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"3166dc70323fb30ccf1cedb0fe86f2ad122c46d254542342d90386efc4c9285c"},{"identity":"xunit.assert, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"bcd9711b22d227ac8cd4c1568e72433a0f576d2ec8aae64ac508081892015b1d"},{"identity":"xunit.core, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"2f7feeec8c6dec7df684c25fb80aadb292b963d09723460f03d53c5ad2088acc"},{"identity":"xunit.execution.dotnet, Version=2.9.3.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"e70febe547c15f8155db3e2d95c3ba4445a59cbc21a3e7541ab22ed49d3dcf7b"},{"identity":"xunit.runner.reporters.netcoreapp10, Version=2.9.0.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"194458c816e0ea9ff0c5eac8896c52133fe9205661833b3d0f57e85a4e66936b"},{"identity":"xunit.runner.utility.netcoreapp10, Version=2.9.0.0, Culture=neutral, PublicKeyToken=8d05b1bb7a6fdb6c","sha256":"ec705ad62e33f31fc46ad5800c9b1694c02d0ec4e1ee704712da9f24ebbea22e"},{"identity":"xunit.runner.visualstudio.testadapter, Version=2.8.2.0, Culture=neutral, PublicKeyToken=null","sha256":"c5ac41b36fac0fcef9714fb80fea0175913530fb53dd7bb8e5e1470339667100"},{"identity":"xunit.runner.visualstudio.testadapter, Version=2.8.2.0, Culture=neutral, PublicKeyToken=null","sha256":"c5ac41b36fac0fcef9714fb80fea0175913530fb53dd7bb8e5e1470339667100"},{"identity":"xunit.runner.visualstudio.testadapter, Version=2.8.2.0, Culture=neutral, PublicKeyToken=null","sha256":"c5ac41b36fac0fcef9714fb80fea0175913530fb53dd7bb8e5e1470339667100"}],"stepCount":196,"hardwareValidated":false,"nativeAotClaim":false}
+PASS extended-opentap:DmmMeasureResistanceStep:loaded:sync
+PASS extended-opentap:DcPowerSupplyChannelCountStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:loaded:sync
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:loaded:sync
+PASS extended-opentap:ClearStatusStep:loaded:sync
+PASS extended-opentap:DeviceClearStep:loaded:sync
+PASS extended-opentap:AbortStep:loaded:sync
+PASS extended-opentap:AbortAndResetStep:loaded:sync
+PASS extended-opentap:ResetStep:loaded:sync
+PASS extended-opentap:ShutdownStep:loaded:sync
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:loaded:sync
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:loaded:sync
+PASS extended-opentap:DmmArmImmediateStep:loaded:sync
+PASS extended-opentap:DmmReadNplcStep:loaded:sync
+PASS extended-opentap:DmmReadAcBandwidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:loaded:sync
+PASS extended-opentap:CounterConfigureInputStep:loaded:sync
+PASS extended-opentap:CounterMeasureTimeIntervalStep:loaded:sync
+PASS extended-opentap:SwitchCloseChannelsStep:loaded:sync
+PASS extended-opentap:SwitchOpenChannelsStep:loaded:sync
+PASS extended-opentap:SwitchChannelsAreClosedStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockLevelStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockLevelStep:loaded:sync
+PASS extended-opentap:DigitalIoSetClockEnabledStep:loaded:sync
+PASS extended-opentap:DigitalIoReadClockEnabledStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetAverageCountStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:loaded:sync
+PASS extended-opentap:OscilloscopeAutosetStep:loaded:sync
+PASS extended-opentap:OscilloscopeWaitSingleStep:loaded:sync
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:loaded:sync
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasurePeriodChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:loaded:sync
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:loaded:sync
+PASS extended-opentap:CounterReadTotalizeChannelStep:loaded:sync
+PASS extended-opentap:CounterSetInputThresholdStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:loaded:sync
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:loaded:sync
+PASS extended-opentap:DmmFetchQuantityStep:loaded:sync
+PASS extended-opentap:DmmReadQuantityStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:loaded:sync
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:loaded:sync
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:loaded:sync
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:loaded:sync
+PASS extended-opentap:CounterSetTimeIntervalStopDelayStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerSetReferenceLevelStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerCaptureSpectrumStep:loaded:sync
+PASS extended-opentap:CounterSetRelativeTriggerLevelStep:loaded:sync
+PASS extended-opentap:SwitchOpenAllAnalogBusesStep:loaded:sync
+PASS extended-opentap:DmmSetAutoZeroStep:loaded:sync
+PASS extended-opentap:DmmReadAutoZeroStep:loaded:sync
+PASS extended-opentap:DmmSetDisplayEnabledStep:loaded:sync
+PASS extended-opentap:DmmReadDisplayEnabledStep:loaded:sync
+PASS extended-opentap:DmmSetMathEnabledStep:loaded:sync
+PASS extended-opentap:DmmReadMathEnabledStep:loaded:sync
+PASS extended-opentap:DmmBeginVoltageDcPollingStep:loaded:sync
+PASS extended-opentap:DmmPollVoltageDcStep:loaded:sync
+PASS extended-opentap:DmmEndVoltageDcPollingStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetHorizontalViewStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetDelayedTimebaseScaleStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadDelayedTimebaseScaleStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetHorizontalPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadHorizontalPositionStep:loaded:sync
+PASS extended-opentap:OscilloscopeSetProbeFactorStep:loaded:sync
+PASS extended-opentap:OscilloscopeReadProbeFactorStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerWaitOpcWithTimeoutStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerReadSweepCompleteStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerCaptureTimeTraceStep:loaded:sync
+PASS extended-opentap:SpectrumAnalyzerFetchCompletedTimeTraceStep:loaded:sync
+PASS extended-opentap:DmmMeasureResistanceStep:direct:sync
+PASS extended-opentap:DcPowerSupplyChannelCountStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:direct:sync
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:direct:sync
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:direct:sync
+PASS extended-opentap:ClearStatusStep:direct:sync
+PASS extended-opentap:DeviceClearStep:direct:sync
+PASS extended-opentap:AbortStep:direct:sync
+PASS extended-opentap:AbortAndResetStep:direct:sync
+PASS extended-opentap:ResetStep:direct:sync
+PASS extended-opentap:ShutdownStep:direct:sync
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:direct:sync
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:direct:sync
+PASS extended-opentap:DmmArmImmediateStep:direct:sync
+PASS extended-opentap:DmmReadNplcStep:direct:sync
+PASS extended-opentap:DmmReadAcBandwidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:direct:sync
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:direct:sync
+PASS extended-opentap:CounterConfigureInputStep:direct:sync
+PASS extended-opentap:CounterMeasureTimeIntervalStep:direct:sync
+PASS extended-opentap:SwitchCloseChannelsStep:direct:sync
+PASS extended-opentap:SwitchOpenChannelsStep:direct:sync
+PASS extended-opentap:SwitchChannelsAreClosedStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockLevelStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockLevelStep:direct:sync
+PASS extended-opentap:DigitalIoSetClockEnabledStep:direct:sync
+PASS extended-opentap:DigitalIoReadClockEnabledStep:direct:sync
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:direct:sync
+PASS extended-opentap:OscilloscopeSetAverageCountStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:direct:sync
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:direct:sync
+PASS extended-opentap:OscilloscopeAutosetStep:direct:sync
+PASS extended-opentap:OscilloscopeWaitSingleStep:direct:sync
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:direct:sync
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:direct:sync
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:direct:sync
+PASS extended-opentap:CounterMeasurePeriodChannelStep:direct:sync
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:direct:sync
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:direct:sync
+PASS extended-opentap:CounterReadTotalizeChannelStep:direct:sync
+PASS extended-opentap:CounterSetInputThresholdStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:direct:sync
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:direct:sync
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:direct:sync
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:direct:sync
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:direct:sync
+PASS extended-opentap:DmmFetchQuantityStep:direct:sync
+PASS extended-opentap:DmmReadQuantityStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:direct:sync
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:direct:sync
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:direct:sync
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:direct:sync
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:direct:sync
+PASS extended-opentap:CounterSetTimeIntervalStopDelayStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerSetReferenceLevelStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerCaptureSpectrumStep:direct:sync
+PASS extended-opentap:CounterSetRelativeTriggerLevelStep:direct:sync
+PASS extended-opentap:SwitchOpenAllAnalogBusesStep:direct:sync
+PASS extended-opentap:DmmSetAutoZeroStep:direct:sync
+PASS extended-opentap:DmmReadAutoZeroStep:direct:sync
+PASS extended-opentap:DmmSetDisplayEnabledStep:direct:sync
+PASS extended-opentap:DmmReadDisplayEnabledStep:direct:sync
+PASS extended-opentap:DmmSetMathEnabledStep:direct:sync
+PASS extended-opentap:DmmReadMathEnabledStep:direct:sync
+PASS extended-opentap:DmmBeginVoltageDcPollingStep:direct:sync
+PASS extended-opentap:DmmPollVoltageDcStep:direct:sync
+PASS extended-opentap:DmmEndVoltageDcPollingStep:direct:sync
+PASS extended-opentap:OscilloscopeSetHorizontalViewStep:direct:sync
+PASS extended-opentap:OscilloscopeSetDelayedTimebaseScaleStep:direct:sync
+PASS extended-opentap:OscilloscopeReadDelayedTimebaseScaleStep:direct:sync
+PASS extended-opentap:OscilloscopeSetHorizontalPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeReadHorizontalPositionStep:direct:sync
+PASS extended-opentap:OscilloscopeSetProbeFactorStep:direct:sync
+PASS extended-opentap:OscilloscopeReadProbeFactorStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerWaitOpcWithTimeoutStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerReadSweepCompleteStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerCaptureTimeTraceStep:direct:sync
+PASS extended-opentap:SpectrumAnalyzerFetchCompletedTimeTraceStep:direct:sync
+PASS extended-opentap:DmmMeasureResistanceStep:loaded:native
+PASS extended-opentap:DcPowerSupplyChannelCountStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:loaded:native
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:loaded:native
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:loaded:native
+PASS extended-opentap:ClearStatusStep:loaded:native
+PASS extended-opentap:DeviceClearStep:loaded:native
+PASS extended-opentap:AbortStep:loaded:native
+PASS extended-opentap:AbortAndResetStep:loaded:native
+PASS extended-opentap:ResetStep:loaded:native
+PASS extended-opentap:ShutdownStep:loaded:native
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:loaded:native
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:loaded:native
+PASS extended-opentap:DmmArmImmediateStep:loaded:native
+PASS extended-opentap:DmmReadNplcStep:loaded:native
+PASS extended-opentap:DmmReadAcBandwidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:loaded:native
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:loaded:native
+PASS extended-opentap:CounterConfigureInputStep:loaded:native
+PASS extended-opentap:CounterMeasureTimeIntervalStep:loaded:native
+PASS extended-opentap:SwitchCloseChannelsStep:loaded:native
+PASS extended-opentap:SwitchOpenChannelsStep:loaded:native
+PASS extended-opentap:SwitchChannelsAreClosedStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockLevelStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockLevelStep:loaded:native
+PASS extended-opentap:DigitalIoSetClockEnabledStep:loaded:native
+PASS extended-opentap:DigitalIoReadClockEnabledStep:loaded:native
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:loaded:native
+PASS extended-opentap:OscilloscopeSetAverageCountStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:loaded:native
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:loaded:native
+PASS extended-opentap:OscilloscopeAutosetStep:loaded:native
+PASS extended-opentap:OscilloscopeWaitSingleStep:loaded:native
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:loaded:native
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:loaded:native
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:loaded:native
+PASS extended-opentap:CounterMeasurePeriodChannelStep:loaded:native
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:loaded:native
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:loaded:native
+PASS extended-opentap:CounterReadTotalizeChannelStep:loaded:native
+PASS extended-opentap:CounterSetInputThresholdStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:loaded:native
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestCoversEveryShippedStepExactlyOnce [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ManifestValidationTests.ManifestDisplayAndParametersMatchStepMetadata [21 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OpenTapRuntimeReceiptTests.ActualRuntimeAndArchitectureMatchTheRequestedCiCell [80 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: False) [742 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: False) [323 ms]
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:loaded:native
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:loaded:native
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:loaded:native
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:loaded:native
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:loaded:native
+PASS extended-opentap:DmmFetchQuantityStep:loaded:native
+PASS extended-opentap:DmmReadQuantityStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:loaded:native
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:loaded:native
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:loaded:native
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:loaded:native
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:loaded:native
+PASS extended-opentap:CounterSetTimeIntervalStopDelayStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerSetReferenceLevelStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerCaptureSpectrumStep:loaded:native
+PASS extended-opentap:CounterSetRelativeTriggerLevelStep:loaded:native
+PASS extended-opentap:SwitchOpenAllAnalogBusesStep:loaded:native
+PASS extended-opentap:DmmSetAutoZeroStep:loaded:native
+PASS extended-opentap:DmmReadAutoZeroStep:loaded:native
+PASS extended-opentap:DmmSetDisplayEnabledStep:loaded:native
+PASS extended-opentap:DmmReadDisplayEnabledStep:loaded:native
+PASS extended-opentap:DmmSetMathEnabledStep:loaded:native
+PASS extended-opentap:DmmReadMathEnabledStep:loaded:native
+PASS extended-opentap:DmmBeginVoltageDcPollingStep:loaded:native
+PASS extended-opentap:DmmPollVoltageDcStep:loaded:native
+PASS extended-opentap:DmmEndVoltageDcPollingStep:loaded:native
+PASS extended-opentap:OscilloscopeSetHorizontalViewStep:loaded:native
+PASS extended-opentap:OscilloscopeSetDelayedTimebaseScaleStep:loaded:native
+PASS extended-opentap:OscilloscopeReadDelayedTimebaseScaleStep:loaded:native
+PASS extended-opentap:OscilloscopeSetHorizontalPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeReadHorizontalPositionStep:loaded:native
+PASS extended-opentap:OscilloscopeSetProbeFactorStep:loaded:native
+PASS extended-opentap:OscilloscopeReadProbeFactorStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerWaitOpcWithTimeoutStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerReadSweepCompleteStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerCaptureTimeTraceStep:loaded:native
+PASS extended-opentap:SpectrumAnalyzerFetchCompletedTimeTraceStep:loaded:native
+PASS extended-opentap:DmmMeasureResistanceStep:direct:native
+PASS extended-opentap:DcPowerSupplyChannelCountStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadFrequencyStep:direct:native
+PASS extended-opentap:OscilloscopeReadTimebaseScaleStep:direct:native
+PASS extended-opentap:DcPowerSupplySetSenseModeStep:direct:native
+PASS extended-opentap:ClearStatusStep:direct:native
+PASS extended-opentap:DeviceClearStep:direct:native
+PASS extended-opentap:AbortStep:direct:native
+PASS extended-opentap:AbortAndResetStep:direct:native
+PASS extended-opentap:ResetStep:direct:native
+PASS extended-opentap:ShutdownStep:direct:native
+PASS extended-opentap:DmmConfigureVoltageDcIntegrationStep:direct:native
+PASS extended-opentap:DmmConfigureVoltageAcBandwidthStep:direct:native
+PASS extended-opentap:DmmArmImmediateStep:direct:native
+PASS extended-opentap:DmmReadNplcStep:direct:native
+PASS extended-opentap:DmmReadAcBandwidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeUnitStep:direct:native
+PASS extended-opentap:FunctionGeneratorProgramAmplitudeStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseWidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseTransitionStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetRampSymmetryStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetSyncOutputStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetOutputInvertedStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadOffsetStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadPulseWidthStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadRampSymmetryStep:direct:native
+PASS extended-opentap:CounterConfigureInputStep:direct:native
+PASS extended-opentap:CounterMeasureTimeIntervalStep:direct:native
+PASS extended-opentap:SwitchCloseChannelsStep:direct:native
+PASS extended-opentap:SwitchOpenChannelsStep:direct:native
+PASS extended-opentap:SwitchChannelsAreClosedStep:direct:native
+PASS extended-opentap:DigitalIoSetClockFrequencyStep:direct:native
+PASS extended-opentap:DigitalIoReadClockFrequencyStep:direct:native
+PASS extended-opentap:DigitalIoSetClockLevelStep:direct:native
+PASS extended-opentap:DigitalIoReadClockLevelStep:direct:native
+PASS extended-opentap:DigitalIoSetClockEnabledStep:direct:native
+PASS extended-opentap:DigitalIoReadClockEnabledStep:direct:native
+PASS extended-opentap:OscilloscopeSetAcquisitionModeStep:direct:native
+PASS extended-opentap:OscilloscopeSetAverageCountStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerCouplingStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelPositionStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelBandwidthLimitStep:direct:native
+PASS extended-opentap:OscilloscopeSetChannelInvertedStep:direct:native
+PASS extended-opentap:OscilloscopeAutosetStep:direct:native
+PASS extended-opentap:OscilloscopeWaitSingleStep:direct:native
+PASS extended-opentap:OscilloscopeCaptureWaveformStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetStartFrequencyStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetStopFrequencyStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetInputImpedanceStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetVerticalScaleStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetSweepTimeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetVideoFilterStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetInputRangeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetTrackingOffsetEnabledStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerFetchSpectrumStep:direct:native
+PASS extended-opentap:FunctionGeneratorReadAmplitudeStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseDutyCycleStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetPulseHoldStep:direct:native
+PASS extended-opentap:CounterMeasureFrequencyChannelStep:direct:native
+PASS extended-opentap:CounterMeasurePeriodChannelStep:direct:native
+PASS extended-opentap:CounterMeasurePulseWidthChannelStep:direct:native
+PASS extended-opentap:CounterMeasureDutyCycleChannelStep:direct:native
+PASS extended-opentap:CounterReadTotalizeChannelStep:direct:native
+PASS extended-opentap:CounterSetInputThresholdStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetFrequencyRangeStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerManualPointStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerClearTraceStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerClearDisplayStep:direct:native
+PASS extended-opentap:OscilloscopeReadChannelPositionStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerModeStep:direct:native
+PASS extended-opentap:DigitalIoProgramClockFrequencyStep:direct:native
+PASS extended-opentap:OscilloscopeSetTriggerHoldoffStep:direct:native
+PASS extended-opentap:OscilloscopeReadTriggerHoldoffStep:direct:native
+PASS extended-opentap:DmmFetchQuantityStep:direct:native
+PASS extended-opentap:DmmReadQuantityStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetWaveformStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetFrequencyStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetAmplitudeVppStep:direct:native
+PASS extended-opentap:FunctionGeneratorSetOffsetStep:direct:native
+PASS extended-opentap:FunctionGeneratorOutputEnableStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetMarkerPeakStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerMarkerXStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerMarkerYStep:direct:native
+PASS extended-opentap:CounterMeasureFrequencyQuantityStep:direct:native
+PASS extended-opentap:CounterMeasurePeriodQuantityStep:direct:native
+PASS extended-opentap:CounterSetTimeIntervalStopDelayStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerSetReferenceLevelStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerCaptureSpectrumStep:direct:native
+PASS extended-opentap:CounterSetRelativeTriggerLevelStep:direct:native
+PASS extended-opentap:SwitchOpenAllAnalogBusesStep:direct:native
+PASS extended-opentap:DmmSetAutoZeroStep:direct:native
+PASS extended-opentap:DmmReadAutoZeroStep:direct:native
+PASS extended-opentap:DmmSetDisplayEnabledStep:direct:native
+PASS extended-opentap:DmmReadDisplayEnabledStep:direct:native
+PASS extended-opentap:DmmSetMathEnabledStep:direct:native
+PASS extended-opentap:DmmReadMathEnabledStep:direct:native
+PASS extended-opentap:DmmBeginVoltageDcPollingStep:direct:native
+PASS extended-opentap:DmmPollVoltageDcStep:direct:native
+PASS extended-opentap:DmmEndVoltageDcPollingStep:direct:native
+PASS extended-opentap:OscilloscopeSetHorizontalViewStep:direct:native
+PASS extended-opentap:OscilloscopeSetDelayedTimebaseScaleStep:direct:native
+PASS extended-opentap:OscilloscopeReadDelayedTimebaseScaleStep:direct:native
+PASS extended-opentap:OscilloscopeSetHorizontalPositionStep:direct:native
+PASS extended-opentap:OscilloscopeReadHorizontalPositionStep:direct:native
+PASS extended-opentap:OscilloscopeSetProbeFactorStep:direct:native
+PASS extended-opentap:OscilloscopeReadProbeFactorStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerWaitOpcWithTimeoutStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerReadSweepCompleteStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerCaptureTimeTraceStep:direct:native
+PASS extended-opentap:SpectrumAnalyzerFetchCompletedTimeTraceStep:direct:native
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: True, native: True) [584 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.NondefaultRequestsAndTypedResultsExecuteDirectlyAndSavedReloaded(roundTrip: False, native: True) [312 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedOperationOracleTests.IndependentCasesJoinEveryAddedStepAndEverySdkOperationIsCovered [17 ms]
+  Passed InstrumentComponents.OpenTap.Tests.NativeBoardQueueTests.TapAbortCancelsTheRealPhysicalBoardQueueBeforeAnySecondEndpointTraffic [63 ms]
+  Passed InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.AllEightInstrumentsRoundTripWithoutBroker [15 ms]
+  Passed InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.TestPlanRoundTripsEveryStepBoundToTypedInstruments [83 ms]
+  Passed InstrumentComponents.OpenTap.Tests.TapPlanRoundTripTests.BaselineSerializedLegacyPlanLoadsAndExecutesUnmodified [13 ms]
+  Passed InstrumentComponents.OpenTap.Tests.EditorMetadataTests.RealOpenTapAnnotationsExposeEnumsUnitsRulesAndReadOnlyPreview [30 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.PackShipsTwelveInstrumentsAndCatalogedSteps [35 ms]
+PASS opentap:identity_query:nondefault
+PASS opentap:safe_shutdown:nondefault
+PASS opentap:dmm_measure_voltage_dc:nondefault
+PASS opentap:dmm_measure_scalar:nondefault
+PASS opentap:psu_configure_output:nondefault
+PASS opentap:psu_readback:nondefault
+PASS opentap:fgen_configure_output:nondefault
+PASS opentap:scope_measure_vpp:nondefault
+PASS opentap:scope_measure_frequency:nondefault
+PASS opentap:scope_capture_trace:nondefault
+PASS opentap:switch_close_route:nondefault
+PASS opentap:switch_open_route:nondefault
+PASS opentap:switch_open_all:nondefault
+PASS opentap:counter_measure_frequency:nondefault
+PASS opentap:counter_measure_period:nondefault
+PASS opentap:power_meter_read:nondefault
+PASS opentap:specan_marker_peak:nondefault
+PASS opentap:dmm_measure_voltage_ac:nondefault
+PASS opentap:dmm_measure_current_dc:nondefault
+PASS opentap:dmm_measure_current_ac:nondefault
+PASS opentap:dmm_measure_resistance_2w:nondefault
+PASS opentap:dmm_configure_voltage_dc:nondefault
+PASS opentap:dmm_initiate:nondefault
+PASS opentap:dmm_fetch:nondefault
+PASS opentap:dmm_read:nondefault
+PASS opentap:dmm_software_trigger:nondefault
+PASS opentap:dmm_measure_resistance_4w:nondefault
+PASS opentap:dmm_measure_temperature:nondefault
+PASS opentap:dmm_configure_voltage_ac:nondefault
+PASS opentap:dmm_configure_current_dc:nondefault
+PASS opentap:dmm_configure_current_ac:nondefault
+PASS opentap:dmm_configure_resistance:nondefault
+PASS opentap:dmm_configure_resistance_4w:nondefault
+PASS opentap:psu_set_voltage:nondefault
+PASS opentap:psu_set_current_limit:nondefault
+PASS opentap:psu_output_enable:nondefault
+PASS opentap:psu_output_state_query:nondefault
+PASS opentap:psu_ovp_level:nondefault
+PASS opentap:psu_ovp_enable:nondefault
+PASS opentap:psu_ovp_query:nondefault
+PASS opentap:psu_read_voltage:nondefault
+PASS opentap:psu_read_current:nondefault
+PASS opentap:fgen_set_duty_cycle:nondefault
+PASS opentap:fgen_set_load:nondefault
+PASS opentap:fgen_set_burst_count:nondefault
+PASS opentap:fgen_set_burst_state:nondefault
+PASS opentap:fgen_set_burst_trigger:nondefault
+PASS opentap:scope_set_timebase_scale:nondefault
+PASS opentap:scope_set_channel_scale:nondefault
+PASS opentap:scope_set_channel_display:nondefault
+PASS opentap:scope_set_channel_coupling:nondefault
+PASS opentap:scope_set_trigger_source:nondefault
+PASS opentap:scope_set_trigger_level:nondefault
+PASS opentap:scope_set_trigger_slope:nondefault
+PASS opentap:scope_run:nondefault
+PASS opentap:scope_stop:nondefault
+PASS opentap:scope_single:nondefault
+PASS opentap:switch_is_closed:nondefault
+PASS opentap:counter_set_gate_time:nondefault
+PASS opentap:counter_select_channel:nondefault
+PASS opentap:counter_reset_totalize:nondefault
+PASS opentap:counter_read_totalize:nondefault
+PASS opentap:pwrmeter_configure_measurement:nondefault
+PASS opentap:pwrmeter_initiate:nondefault
+PASS opentap:pwrmeter_fetch:nondefault
+PASS opentap:specan_set_center_frequency:nondefault
+PASS opentap:specan_set_span:nondefault
+PASS opentap:specan_set_rbw:nondefault
+PASS opentap:specan_set_vbw:nondefault
+PASS opentap:specan_set_ref_level:nondefault
+PASS opentap:specan_sweep_continuous:nondefault
+PASS opentap:specan_single_sweep:nondefault
+PASS opentap:specan_wait_opc:nondefault
+PASS opentap:specan_fetch_trace:nondefault
+PASS opentap:daq_measure_voltage_dc:nondefault
+PASS opentap:rf_generator_configure:nondefault
+PASS opentap:rf_generator_output_enable:nondefault
+PASS opentap:rf_generator_output_state:nondefault
+PASS opentap:rf_receiver_frequency:nondefault
+PASS opentap:rf_receiver_power:nondefault
+PASS opentap:switch_close_channel:nondefault
+PASS opentap:switch_open_channel:nondefault
+PASS opentap:switch_channel_is_closed:nondefault
+PASS opentap:digital_io_read_byte:nondefault
+PASS opentap:digital_io_write_byte:nondefault
+PASS opentap:identity_query:loaded-nondefault
+PASS opentap:safe_shutdown:loaded-nondefault
+PASS opentap:dmm_measure_voltage_dc:loaded-nondefault
+PASS opentap:dmm_measure_scalar:loaded-nondefault
+PASS opentap:psu_configure_output:loaded-nondefault
+PASS opentap:psu_readback:loaded-nondefault
+PASS opentap:fgen_configure_output:loaded-nondefault
+PASS opentap:scope_measure_vpp:loaded-nondefault
+PASS opentap:scope_measure_frequency:loaded-nondefault
+PASS opentap:scope_capture_trace:loaded-nondefault
+PASS opentap:switch_close_route:loaded-nondefault
+PASS opentap:switch_open_route:loaded-nondefault
+PASS opentap:switch_open_all:loaded-nondefault
+PASS opentap:counter_measure_frequency:loaded-nondefault
+PASS opentap:counter_measure_period:loaded-nondefault
+PASS opentap:power_meter_read:loaded-nondefault
+PASS opentap:specan_marker_peak:loaded-nondefault
+PASS opentap:dmm_measure_voltage_ac:loaded-nondefault
+PASS opentap:dmm_measure_current_dc:loaded-nondefault
+PASS opentap:dmm_measure_current_ac:loaded-nondefault
+PASS opentap:dmm_measure_resistance_2w:loaded-nondefault
+PASS opentap:dmm_configure_voltage_dc:loaded-nondefault
+PASS opentap:dmm_initiate:loaded-nondefault
+PASS opentap:dmm_fetch:loaded-nondefault
+PASS opentap:dmm_read:loaded-nondefault
+PASS opentap:dmm_software_trigger:loaded-nondefault
+PASS opentap:dmm_measure_resistance_4w:loaded-nondefault
+PASS opentap:dmm_measure_temperature:loaded-nondefault
+PASS opentap:dmm_configure_voltage_ac:loaded-nondefault
+PASS opentap:dmm_configure_current_dc:loaded-nondefault
+PASS opentap:dmm_configure_current_ac:loaded-nondefault
+PASS opentap:dmm_configure_resistance:loaded-nondefault
+PASS opentap:dmm_configure_resistance_4w:loaded-nondefault
+PASS opentap:psu_set_voltage:loaded-nondefault
+PASS opentap:psu_set_current_limit:loaded-nondefault
+PASS opentap:psu_output_enable:loaded-nondefault
+PASS opentap:psu_output_state_query:loaded-nondefault
+PASS opentap:psu_ovp_level:loaded-nondefault
+PASS opentap:psu_ovp_enable:loaded-nondefault
+PASS opentap:psu_ovp_query:loaded-nondefault
+PASS opentap:psu_read_voltage:loaded-nondefault
+PASS opentap:psu_read_current:loaded-nondefault
+PASS opentap:fgen_set_duty_cycle:loaded-nondefault
+PASS opentap:fgen_set_load:loaded-nondefault
+PASS opentap:fgen_set_burst_count:loaded-nondefault
+PASS opentap:fgen_set_burst_state:loaded-nondefault
+PASS opentap:fgen_set_burst_trigger:loaded-nondefault
+PASS opentap:scope_set_timebase_scale:loaded-nondefault
+PASS opentap:scope_set_channel_scale:loaded-nondefault
+PASS opentap:scope_set_channel_display:loaded-nondefault
+PASS opentap:scope_set_channel_coupling:loaded-nondefault
+PASS opentap:scope_set_trigger_source:loaded-nondefault
+PASS opentap:scope_set_trigger_level:loaded-nondefault
+PASS opentap:scope_set_trigger_slope:loaded-nondefault
+PASS opentap:scope_run:loaded-nondefault
+PASS opentap:scope_stop:loaded-nondefault
+PASS opentap:scope_single:loaded-nondefault
+PASS opentap:switch_is_closed:loaded-nondefault
+PASS opentap:counter_set_gate_time:loaded-nondefault
+PASS opentap:counter_select_channel:loaded-nondefault
+PASS opentap:counter_reset_totalize:loaded-nondefault
+PASS opentap:counter_read_totalize:loaded-nondefault
+PASS opentap:pwrmeter_configure_measurement:loaded-nondefault
+PASS opentap:pwrmeter_initiate:loaded-nondefault
+PASS opentap:pwrmeter_fetch:loaded-nondefault
+PASS opentap:specan_set_center_frequency:loaded-nondefault
+PASS opentap:specan_set_span:loaded-nondefault
+PASS opentap:specan_set_rbw:loaded-nondefault
+PASS opentap:specan_set_vbw:loaded-nondefault
+PASS opentap:specan_set_ref_level:loaded-nondefault
+PASS opentap:specan_sweep_continuous:loaded-nondefault
+PASS opentap:specan_single_sweep:loaded-nondefault
+PASS opentap:specan_wait_opc:loaded-nondefault
+PASS opentap:specan_fetch_trace:loaded-nondefault
+PASS opentap:daq_measure_voltage_dc:loaded-nondefault
+PASS opentap:rf_generator_configure:loaded-nondefault
+PASS opentap:rf_generator_output_enable:loaded-nondefault
+PASS opentap:rf_generator_output_state:loaded-nondefault
+PASS opentap:rf_receiver_frequency:loaded-nondefault
+PASS opentap:rf_receiver_power:loaded-nondefault
+PASS opentap:switch_close_channel:loaded-nondefault
+PASS opentap:switch_open_channel:loaded-nondefault
+PASS opentap:switch_channel_is_closed:loaded-nondefault
+PASS opentap:digital_io_read_byte:loaded-nondefault
+PASS opentap:digital_io_write_byte:loaded-nondefault
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.PhaseIResultTablesMatchGoldenCatalog [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.StepTypesMatchGoldenCatalog [112 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.InstrumentTypesMatchGoldenCatalog [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.PublicContractTests.AllLegacyPublicTypesSettingsDefaultsAndPhaseIContractsAreUnchanged [37 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: False) [237 ms]
+  Passed InstrumentComponents.OpenTap.Tests.OperationOracleTests.AllShippedStepsForwardExactArgumentsAndPublishExactValuesBeforeAndAfterRoundTrip(roundTrip: True) [592 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.StagedCounterQuantityWorksWithoutChannelShortcutCapabilities [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepWithDispatchedFailurePublishesNoSuccessfulResult [405 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: False) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositePreflightsAllCapabilitiesBeforeItsFirstMutation(shutdown: True) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.NativePlanCancellationWhileQueuedOnTheHandleDispatchesNoSecondRequest [8 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LogicalRangesAndHostPreviewRemainPassiveFrozenAndDistinctFromWireAddresses [14 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 2) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 0) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.LegacyCompositeInvalidArgumentsRefuseBeforeEarlierMutations(invalid: 1) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.EveryNewStepRefusesMissingCapabilityBeforeDispatch [262 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: False) [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.AbortedNativeCallAndCloseRetainOwnershipUntilRealBackendDrain(owns: True) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1-4294967295") [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "3-1") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1,,2") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1-1025") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1;*RST") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1-2-3") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "1,1") [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "4294967296") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "0") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.BadSelectionIsBoundedAndRefusedBeforeIo(text: "s911") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.SynchronousAbortWithholdsTheResultAndWaitsForTheUnpreemptibleCall [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.MalformedNonfiniteOversizedOrWrongUnitRepliesPublishNoPartialTables [26 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FiniteOverloadIsMachineReadableAndFailsTheTypedQuantityStep [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 2) [9 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 0) [8 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.FullSizeSampleEnvelopeAndSpectrumPublishOneCompleteVersionedTable(shape: 1) [8 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ExtendedSafetyTests.PublicTypedPublishersRejectInvalidValuesAndConflictingRequestContext [14 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.SafeShutdownCallsActionThenSeparateResetAndAbortsResetOnActionFailure [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ProviderReceivesSelectionAndClampedTimeoutAndFailedOpenCanRetry [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ClassViewsShareOneOpaqueHandleWithoutIdentityProbe [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.ExactCapabilitiesAreCheckedAndNeverInferredFromPrimaryKind [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.DeviceBoundaryTests.FailedOpenCleansOwnedHandleAndPreservesCleanupFailure [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompleteScopeWorkflowProjectionKeepsActualBindingAndRejectsPartialGroups(mode: 1, failSecond: False) [32 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompleteScopeWorkflowProjectionKeepsActualBindingAndRejectsPartialGroups(mode: 0, failSecond: False) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompleteScopeWorkflowProjectionKeepsActualBindingAndRejectsPartialGroups(mode: 0, failSecond: True) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompleteScopeWorkflowProjectionKeepsActualBindingAndRejectsPartialGroups(mode: 1, failSecond: True) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompleteScopeWorkflowProjectionKeepsActualBindingAndRejectsPartialGroups(mode: 2, failSecond: False) [19 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompleteScopeWorkflowProjectionKeepsActualBindingAndRejectsPartialGroups(mode: 2, failSecond: True) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.SpectrumMarkerStepsPublishThePhysicalUnit(composite: True, unit: Dbm, label: "dBm") [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.SpectrumMarkerStepsPublishThePhysicalUnit(composite: False, unit: Dbm, label: "dBm") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.SpectrumMarkerStepsPublishThePhysicalUnit(composite: True, unit: Dbv, label: "dBV") [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.SpectrumMarkerStepsPublishThePhysicalUnit(composite: False, unit: Dbv, label: "dBV") [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 5) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 4) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 3) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 1) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 7) [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 0) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 6) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.FinitePublisherCoversEveryTypedReplyWithoutAnyFollowupDispatch(kind: 2) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.RawWorkerExecutionWaitsForActualTerminalAndSuppressesLateSuccess [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CapturedContextRejectsAnotherRequestBeforePublishing [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompletedZeroSpanProjectionDoesNotIssueAnotherFetch(mode: 0) [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompletedZeroSpanProjectionDoesNotIssueAnotherFetch(mode: 1) [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.CompletedZeroSpanProjectionDoesNotIssueAnotherFetch(mode: 2) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.NamedLegacyPolicyKeepsOldScalarAndIdentitySamplesWithoutInventedSchemas [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.OwningClientDispatchPublishesTheActualImmutableBinding(worker: False) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.OwningClientDispatchPublishesTheActualImmutableBinding(worker: True) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.CatalogPublisherTests.ExplicitPublicationSnapshotsLegacyPayloadBeforeClassificationAndReturnsOwnedFallback [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackageXmlBundlesPluginAndCoreWithoutVisa [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ArchitectureTests.PackSourcesDoNotReferenceIviVisa [13 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.CapturedCompositeExecutorCannotResetAReplacementBinding [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ConcurrentOpenAndCloseDuringProviderAcquisitionOwnExactlyOneHandle [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ActiveBackendReentrantCloseRefusesBeforeWaitingForConcurrentDrain [7 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.FullRouteExpansionRetainsAllBoundedChannels [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.PassiveQueriesRemainSafeDuringRepeatedCloseAndRebind [23 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.FailedDisposalRetiresOnceAndPermitsExplicitFreshAttachment [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.IdentityCompletionUsesItsCapturedFieldsRatherThanAReplacement [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.PresentationIsPassiveAddressScopedAndRetiredOnCloseAndReplacement [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.DeferredPreflightEnumerationCanCloseWithoutAResourceLockDeadlock [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.DirectAttachmentSettingsCannotBeRecommissionedAsAnotherEndpoint [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.LifecycleRegressionTests.ProviderCallbacksCannotMixAdmissionAndPresentationFromDifferentSettings [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.FormattedNameIncludesAssignedInstrument [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepErrorsWhenInstrumentIsMissing [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.SampleCountAndLimitRulesSurfaceInTheEditor [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.StepFoundationTests.EveryStepBindsInstrumentAtDisplayOrderOne [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: False, kind: Timeout) [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: True, kind: Device) [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: False, kind: Device) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: True, kind: CancelledBeforeDispatch) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: True, kind: Transport) [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: False, kind: Transport) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: True, kind: Device) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: True, kind: Timeout) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: True, kind: Timeout) [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: False, kind: Transport) [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: False, kind: Cancelled) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: True, kind: Transport) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: False, kind: Timeout) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: False, kind: Device) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: False, kind: CancelledBeforeDispatch) [5 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: True, kind: Cancelled) [4 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: False, kind: Cancelled) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: False, kind: CancelledBeforeDispatch) [3 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: True, abort: True, kind: Cancelled) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.OpenTapClassifiesTheSdkReportedOutcomeUsingThePlanAbortToken(native: False, abort: True, kind: CancelledBeforeDispatch) [2 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.AbortedBindingRetainsTheActualTokenAndSdkCancellationCause(native: True, kind: Cancelled) [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.AbortedBindingRetainsTheActualTokenAndSdkCancellationCause(native: False, kind: CancelledBeforeDispatch) [1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.AbortedBindingRetainsTheActualTokenAndSdkCancellationCause(native: False, kind: Cancelled) [2 ms]
+[xUnit.net 00:00:05.61]   Finished:    InstrumentComponents.OpenTap.Tests
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.AbortedBindingRetainsTheActualTokenAndSdkCancellationCause(native: True, kind: CancelledBeforeDispatch) [< 1 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.TapAbortInterruptsActualSdkWaitWithoutFollowingCommandOrResult(native: True, settle: True) [111 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.TapAbortInterruptsActualSdkWaitWithoutFollowingCommandOrResult(native: False, settle: True) [106 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.TapAbortInterruptsActualSdkWaitWithoutFollowingCommandOrResult(native: True, settle: False) [6 ms]
+  Passed InstrumentComponents.OpenTap.Tests.ProcedureAbortTests.TapAbortInterruptsActualSdkWaitWithoutFollowingCommandOrResult(native: False, settle: False) [6 ms]
+Results File: /home/jhemphill/ic-utf8-proof/plugin.trx
+
+Test Run Successful.
+Total tests: 136
+     Passed: 136
+ Total time: 6.0643 Seconds
