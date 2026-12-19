@@ -26,8 +26,7 @@ Require all four cells to pass with byte-identical bundle.sha256 (64 ASCII
 hex digits followed by one LF) and manifest.json files,
 six Cargo and six NuGet bindings per proof.json, Rust sync and async markers,
 Clippy, and two successful Native AOT runs per framework. Check execution.json
-and the logs for failures. Only the example dependency graph is exercised.
-Full five-vendor composition, release provenance, linked VISA and physical
+and the logs for failures. Release provenance, linked VISA and physical
 qualification have separate gates. Never promote this synthetic artifact.
 
 ## Local Linux check
@@ -53,3 +52,24 @@ done
 On failure retain the logs, then repeat in a fresh directory. No registry
 rollback is necessary. When changing vendor pins, review the source commits
 and regenerate the entire matrix together.
+
+## Five-vendor composition
+
+The same commands also build the all-five static application. The Linux
+producer adapts the pinned Keysight composition fixtures in stage_app.py
+and stages test sources from all five archives. Keep this adapter in sync
+with Keysight validation/composition/validate.py when pins change. Consumer
+jobs copy the fixture, select the target framework and supply local feeds.
+The SDK and drivers enter the application as packages only.
+
+Check the separate composition artifact for each cell (locally, the
+framework directory's all/ subdirectory). Require proof.json to match
+the shared bundle digest, SDK revision, RID, framework, 13 Cargo checksums,
+13 NuGet hashes and native executable. Check both lock files, restore assets,
+and eight successful execution.json entries with matching logs. Rust uses
+an offline generated lock for default and async runs with release Clippy.
+Native AOT runs twice, each with four frontends. Each execution must report
+3,236 synthetic cases across Keysight (1,900), Keithley (297), Rigol (203),
+Siglent (134) and Tektronix (702), plus the combined registration checks.
+Repeated runs and frontends exercise the same cases. A passing example
+alone is insufficient. A failed composition can leave partial logs.

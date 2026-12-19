@@ -147,6 +147,9 @@ def consume(bundle, digest, work, framework):
             raise ValueError("Execution hash differs: " + key)
     shutil.copy2(payload / "manifest.json", out / "manifest.json")
     (out / "bundle.sha256").write_bytes(digest.encode("ascii") + b"\n")
+    from composition import compose
+
+    compose(payload, work / "all", framework, hashes, digest, revision)
 
 
 if __name__ == "__main__":

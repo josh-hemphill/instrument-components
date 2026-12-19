@@ -89,3 +89,15 @@ jobs:
             ${{ runner.temp }}/cell/proof/consumer/rust/Cargo.lock
             ${{ runner.temp }}/cell/proof/consumer/dotnet/obj/project.assets.json
             ${{ runner.temp }}/cell/proof/native/Preview*
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: composition-${{ matrix.os }}-${{ matrix.framework }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/cell/all/*.json
+            ${{ runner.temp }}/cell/all/*.log
+            ${{ runner.temp }}/cell/all/app/rust/Cargo.lock
+            ${{ runner.temp }}/cell/all/app/dotnet/packages.lock.json
+            ${{ runner.temp }}/cell/all/app/dotnet/obj/project.assets.json
+            ${{ runner.temp }}/cell/all/native/Composition*

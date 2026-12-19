@@ -2,11 +2,44 @@ import tempfile
 from pathlib import Path
 import unittest
 
+from composition import check_cases, COUNTS
 from consume import consume, verify_proof
 from produce import inventory
 
 
 class Rehearsal(unittest.TestCase):
+    def test_composition_markers(self):
+        for native in (False, True):
+            lines = [
+                "PASS all-five static "
+                + ("Native AOT app:" if native else "application:")
+                + " ok"
+            ]
+            for name, count in COUNTS.items():
+                if native:
+                    label = (
+                        "conformance"
+                        if name in ("Keysight", "Tektronix")
+                        else "packaged Native AOT"
+                    )
+                    lines.append(
+                        f"PASS {name} {label}: {count} independent cases x 4 frontends; exact traffic, values, units, errors and lifetime"
+                    )
+                else:
+                    lines.append(
+                        f"PASS {name} package: {count} independent cases; exact traffic, values, units, errors and resource lifetime"
+                    )
+            text = "\r\n".join(lines)
+            check_cases(text, native)
+            for bad in (
+                text.replace("1900", "1901"),
+                text.split("\n", 1)[1],
+                text + "\n" + lines[-1],
+                text.rsplit("\n", 1)[0],
+            ):
+                with self.assertRaises(ValueError):
+                    check_cases(bad, native)
+
     def test_inventory(self):
         files = list(inventory().values())
         self.assertEqual(len(set(files)), 31)
