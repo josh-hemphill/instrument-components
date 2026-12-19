@@ -22,7 +22,8 @@ fresh caches, using only local first-party inputs. Third-party packages may
 require internet access. The disposable local Git commit identifies the
 sample. The manifest records the actual main and vendor sources.
 
-Require all four cells to pass with identical bundle.sha256 and manifest.json,
+Require all four cells to pass with byte-identical bundle.sha256 (64 ASCII
+hex digits followed by one LF) and manifest.json files,
 six Cargo and six NuGet bindings per proof.json, Rust sync and async markers,
 Clippy, and two successful Native AOT runs per framework. Check execution.json
 and the logs for failures. Only the example dependency graph is exercised.

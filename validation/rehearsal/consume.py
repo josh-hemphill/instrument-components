@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import runpy
@@ -136,8 +137,16 @@ def consume(bundle, digest, work, framework):
     )
     proof = json.loads((out / "proof.json").read_text())
     verify_proof(proof, hashes, framework, revision)
+    binary = out / "native" / ("Preview.exe" if os.name == "nt" else "Preview")
+    for key, path in {
+        "nativeSha256": binary,
+        "helperSha256": ROOT / "tools/validate-public-preview.py",
+        "loggerSha256": ROOT / "tools/qualification_logs.py",
+    }.items():
+        if proof[key] != sha(path):
+            raise ValueError("Execution hash differs: " + key)
     shutil.copy2(payload / "manifest.json", out / "manifest.json")
-    (out / "bundle.sha256").write_text(digest + "\n")
+    (out / "bundle.sha256").write_bytes(digest.encode("ascii") + b"\n")
 
 
 if __name__ == "__main__":
