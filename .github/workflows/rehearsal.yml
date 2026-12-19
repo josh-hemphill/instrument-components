@@ -1,0 +1,91 @@
+name: Isolated stable rehearsal
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/rehearsal.yml'
+      - 'validation/rehearsal/**'
+permissions:
+  contents: read
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      digest: ${{ steps.bundle.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - run: python validation/rehearsal/test_rehearsal.py -v
+      - id: bundle
+        shell: bash
+        run: |
+          set -eu
+          python validation/rehearsal/produce.py "$RUNNER_TEMP/build"
+          echo "digest=$(sha256sum "$RUNNER_TEMP/build/candidate.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-candidate
+          path: ${{ runner.temp }}/build/candidate.tar.gz
+          if-no-files-found: error
+  consume:
+    needs: produce
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net8.0, net10.0]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: synthetic-candidate
+          path: ${{ runner.temp }}
+      - name: Execute package-only consumers
+        env:
+          BUNDLE_SHA: ${{ needs.produce.outputs.digest }}
+          FRAMEWORK: ${{ matrix.framework }}
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys
+          temp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          subprocess.run([sys.executable, 'validation/rehearsal/consume.py',
+                          temp/'candidate.tar.gz', os.environ['BUNDLE_SHA'],
+                          temp/'cell', os.environ['FRAMEWORK']], check=True)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rehearsal-${{ matrix.os }}-${{ matrix.framework }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/cell/proof/*.json
+            ${{ runner.temp }}/cell/proof/*.log
+            ${{ runner.temp }}/cell/proof/bundle.sha256
+            ${{ runner.temp }}/cell/proof/consumer/rust/Cargo.lock
+            ${{ runner.temp }}/cell/proof/consumer/dotnet/obj/project.assets.json
+            ${{ runner.temp }}/cell/proof/native/Preview*
