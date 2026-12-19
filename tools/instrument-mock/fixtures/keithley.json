@@ -1,0 +1,1 @@
+{"version":1,"steps":[{"query":":MEAS:VOLT:DC?","reply":"3.3"},{"close":true}]}

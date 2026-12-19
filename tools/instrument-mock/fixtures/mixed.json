@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "steps": [
+    {"write": "*CLS"},
+    {"query": "TEXT?", "max": 2, "reply": "Ω"},
+    {"raw": "DATA?", "max": 4, "hex": "00ff0A0D"},
+    {"status": 64},
+    {"clear": true},
+    {"recover": true},
+    {"close": true}
+  ]
+}
