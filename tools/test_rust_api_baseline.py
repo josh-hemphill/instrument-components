@@ -47,17 +47,44 @@ class BaselineTests(unittest.TestCase):
                 audit.run([sys.executable, "-c", "raise SystemExit(1)"], directory,
                           Path(directory) / "log", expected=100)
 
+    def test_listing_requires_matching_root(self):
+        for bad in ("", "Warning: toolchain fallback", "pub mod wrong_root", "pub mod example::child"):
+            with self.subTest(text=bad), self.assertRaises(ValueError):
+                audit.listing(bad, "example")
+        self.assertEqual(audit.listing("pub mod example\n", "example"),
+                         ["pub mod example\n"])
+
+    def test_witness_requires_both_variants_and_only_e0004(self):
+        error = "error[E0004]: patterns Unit::Dbv and Unit::SpectrumLogAmplitude not covered"
+        audit.verify_witness(error)
+        for bad in ("", error.replace("Dbv", "Dbm"), error.replace("E0004", "E0308"),
+                    error + "\nerror[E0308]: mismatched types"):
+            with self.subTest(log=bad), self.assertRaises(ValueError):
+                audit.verify_witness(bad)
+
+    def test_stale_doc_cannot_replace_missing_output(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            doc = root / "target/doc/example.json"
+            doc.parent.mkdir(parents=True)
+            doc.write_text("{}")
+            (root / "Cargo.toml").write_text('[lib]\nname="example"')
+            with patch.object(audit, "run"), self.assertRaises(FileNotFoundError):
+                audit.extract(root, root, "default")
+            self.assertFalse(doc.exists())
+
     def test_reports(self):
-        clean = "Checked [0s] 208 checks: 208 pass, 71 skip\nFinished [0s]"
+        clean = "Checked [0s] 208 checks: 208 pass, 71 skip\nFinished [0s] <unknown>"
         audit.verify_report(clean, set())
         expected = {"enum_variant_added"}
         found = """Checked [0s] 208 checks: 207 pass, 1 fail, 0 warn, 71 skip
 --- failure enum_variant_added: enum variant added on exhaustive enum ---
   variant Unit:Dbv in src/catalog.rs:34
   variant Unit:SpectrumLogAmplitude in src/catalog.rs:36
-Finished [0s]"""
+Finished [0s] <unknown>"""
         audit.verify_report(found, expected)
-        for bad in ("", clean, found.split("Finished")[0], found.replace("208", "207"),
+        for bad in ("", clean, found.split("Finished")[0], found.removesuffix("0s] <unknown>"),
+                    found.replace("208", "207"),
                     found.replace("Dbv", "Unknown"), found.replace("enum_variant_added", "enum_missing"),
                     found + "\n--- failure extra: unexpected ---"):
             with self.subTest(report=bad), self.assertRaises(ValueError):

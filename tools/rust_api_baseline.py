@@ -89,25 +89,37 @@ def extract(output, source, feature):
     cmd = ["cargo", "rustdoc", "--locked", "--lib", "--target-dir", target]
     if feature != "default":
         cmd.extend(["--features", feature])
+    doc = target / "doc" / f"{lib}.json"
+    doc.unlink(missing_ok=True)
     run([*cmd, "--", "-Z", "unstable-options", "--output-format", "json"],
         source, output / f"{prefix}.build")
-    doc = target / "doc" / f"{lib}.json"
     info = json.loads(doc.read_bytes())
     if info["crate_version"] != manifest["package"]["version"] or info["index"][str(info["root"])]["name"] != lib:
         raise ValueError(f"Wrong rustdoc identity for {prefix}")
     saved = output / f"{prefix}.json"
     saved.write_bytes(doc.read_bytes())
-    text = run(["cargo", "public-api", "--rustdoc-json", saved], output, output / f"{prefix}.txt")
-    if not text.strip():
-        raise ValueError(f"Empty public API for {prefix}")
-    return saved, text.splitlines(keepends=True)
+    with (output / f"{prefix}.stderr").open("w") as diagnostics:
+        result = subprocess.run(["cargo", "public-api", "--rustdoc-json", saved],
+                                cwd=output, check=True, stdout=subprocess.PIPE,
+                                stderr=diagnostics, text=True)
+    lines = listing(result.stdout, lib)
+    (output / f"{prefix}.txt").write_text(result.stdout)
+    return saved, lines
+
+
+def listing(text, lib):
+    lines = text.splitlines(keepends=True)
+    if not lines or lines[0].rstrip() != f"pub mod {lib}":
+        raise ValueError(f"Missing public API root for {lib}")
+    return lines
 
 
 def verify_report(report, expected):
     failures = re.findall(r"^--- failure (\w+):", report, re.M)
     summary = re.search(r"Checked .*? (\d+) checks: (\d+) pass(?:, (\d+) fail)?", report)
-    if (not summary or int(summary[1]) != 208 or int(summary[2]) != 208 - len(expected)
-            or int(summary[3] or 0) != len(expected) or "Finished [" not in report
+    finished = re.search(r"^ *Finished \[ *\d+(?:\.\d+)?s\] <unknown>\n?\Z", report, re.M)
+    if (not finished or not summary or int(summary[1]) != 208 or int(summary[2]) != 208 - len(expected)
+            or int(summary[3] or 0) != len(expected)
             or sorted(failures) != sorted(expected)):
         raise ValueError(f"Incomplete or unexpected diagnostics: {failures}, expected {sorted(expected)}")
     if "enum_variant_added" in expected:
@@ -141,6 +153,10 @@ instrument-api = {{path = "../{source.name}"}}
 """)
         log = run(["cargo", "check", "--offline"], consumer, consumer / f"{version}.log",
                   expected=0 if version == PREVIEW[0] else 101)
+    verify_witness(log)
+
+
+def verify_witness(log):
     if (re.findall(r"^error\[(E\d+)\]", log, re.M) != ["E0004"]
             or not all(token in log for token in ("Unit::Dbv", "Unit::SpectrumLogAmplitude"))):
         raise ValueError("Exhaustive consumer did not fail for both expected variants")

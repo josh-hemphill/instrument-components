@@ -50,8 +50,9 @@ feature switches available at both ends.
   Choose transports separately. Replace `DeviceCatalog::from_devices` and
   embedded classes with explicitly registered factories, host-supplied candidates
   and `DeviceCatalog::new`. Check the [Rust composition example](../docs-site/docs/getting-started.md#rust-composition).
-* **instrument-core** (four comparisons). Replace `dialect`, `scpi_commands`
-  and `InstrumentSession::dialect_for` usage with driver capabilities. Update
+* **instrument-core** (four comparisons). Replace `dialect`, `scpi_commands`,
+  `InstrumentSession::dialect_for` and `AsyncInstrumentSession::dialect_for`
+  usage with driver capabilities. Update
   `ConnectOptions` literals to supply `max_response_bytes` or use struct update
   syntax with `Default::default()`. The raw default of `None` leaves the payload
   unbounded. Set an explicit limit for bounded callers.
@@ -81,7 +82,8 @@ cat "$out/report.json"
 
 Choose a fresh output path outside Cargo workspaces. The runner verifies each
 archive before unpacking. It records tool versions, build logs, rustdoc JSON,
-public API listings, unified diffs and semver logs. The `consumer` directory
+public API listings, separate tool diagnostics, unified diffs and semver logs.
+The `consumer` directory
 contains the unchanged exhaustive match and both compiler logs. The runner
 requires a successful alpha.3 build and E0004 naming both new variants on alpha.4.
 
