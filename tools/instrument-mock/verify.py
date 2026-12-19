@@ -39,6 +39,13 @@ class Cli(unittest.TestCase):
         for args in [[], ["mock", "absent"], ["replay", DEMO[1], "absent"]]:
             self.check(args, code=2)
 
+    def test_invalid_timeout_before_open(self):
+        for value in ("", "0", "61", "bad"):
+            p = subprocess.run([BIN, "mock", "absent"], capture_output=True, timeout=5,
+                               env=dict(os.environ, INSTRUMENT_MOCK_TIMEOUT=value))
+            self.assertEqual((p.returncode, p.stdout), (2, b""))
+            self.assertIn(b"INSTRUMENT_MOCK_TIMEOUT", p.stderr)
+
     def test_limits(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "case.json"
@@ -55,7 +62,8 @@ class Cli(unittest.TestCase):
             self.check(args, line+b"x", 1, diagnostic=b"step 1:")
             path.write_bytes(fixture([dict(clear=True)]*4095+[end]))
             self.check(args, b"@clear\n"*4095)
-            for invalid in [valid+b" ", b"\xff", b"{}", b'{"version":1,"version":1,"steps":[{"close":true}]}',
+            for invalid in [b' [1,[{"query":"Q?","reply":"x"},{"close":true}]]',
+                            valid+b" ", b"\xff", b"{}", b'{"version":1,"version":1,"steps":[{"close":true}]}',
                             fixture([]), fixture([dict(clear=True)]*4096+[end]), fixture([dict(clear=True)])]:
                 path.write_bytes(invalid)
                 self.check(args, code=2)
@@ -82,6 +90,44 @@ class Cli(unittest.TestCase):
                 self.assertTrue(1.8 <= time.monotonic()-start <= 5)
             finally:
                 p.kill()
+
+    def test_closed_diagnostics(self):
+        for stalled in (False, True):
+            with subprocess.Popen([BIN, *DEMO], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=subprocess.PIPE, env=dict(os.environ, INSTRUMENT_MOCK_TIMEOUT="1")) as p:
+                try:
+                    p.stderr.close()
+                    if not stalled:
+                        p.stdout.close()
+                    p.stdin.write(b"READ?\n")
+                    p.stdin.flush()
+                    self.assertEqual(p.wait(timeout=4), 1)
+                    if stalled:
+                        self.assertEqual(p.stdout.read(), b"1.25\n")
+                finally:
+                    p.kill()
+
+    @unittest.skipUnless(os.name == "posix", "requires POSIX pipe flags")
+    def test_full_diagnostics(self):
+        read, write = os.pipe()
+        try:
+            os.set_blocking(write, False)
+            with self.assertRaises(BlockingIOError):
+                while True:
+                    os.write(write, b"x"*4096)
+            os.set_blocking(write, True)
+            with subprocess.Popen([BIN, *DEMO], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=write, env=dict(os.environ, INSTRUMENT_MOCK_TIMEOUT="1")) as p:
+                try:
+                    p.stdin.write(b"READ?\n")
+                    p.stdin.flush()
+                    self.assertEqual(p.wait(timeout=4), 1)
+                    self.assertEqual(p.stdout.read(), b"1.25\n")
+                finally:
+                    p.kill()
+        finally:
+            os.close(read)
+            os.close(write)
 
     def test_broken_output(self):
         with subprocess.Popen([BIN, *DEMO], stdin=subprocess.PIPE, stdout=subprocess.PIPE,

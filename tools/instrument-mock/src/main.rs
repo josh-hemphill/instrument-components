@@ -126,13 +126,28 @@ fn run(
     Ok(())
 }
 
+// A disconnected or backpressured diagnostic pipe must not panic or
+// prevent the watchdog from terminating a stalled session.
+fn diagnose(message: String) {
+    let (done, received) = std::sync::mpsc::channel();
+    if std::thread::Builder::new()
+        .spawn(move || {
+            let _ = writeln!(io::stderr(), "{message}");
+            let _ = done.send(());
+        })
+        .is_ok()
+    {
+        let _ = received.recv_timeout(Duration::from_millis(100));
+    }
+}
+
 fn main() -> ExitCode {
     let args: Vec<_> = env::args_os().skip(1).collect();
     let (fixture, requests) = match args.as_slice() {
         [mode, path] if mode == "mock" => (Path::new(path), None),
         [mode, path, input] if mode == "replay" => (Path::new(path), Some(Path::new(input))),
         _ => {
-            eprintln!("usage: instrument-mock mock FIXTURE | replay FIXTURE REQUESTS");
+            diagnose("usage: instrument-mock mock FIXTURE | replay FIXTURE REQUESTS".into());
             return ExitCode::from(2);
         }
     };
@@ -142,20 +157,20 @@ fn main() -> ExitCode {
         Some(value) => match value.to_str().and_then(|v| v.parse::<u64>().ok()) {
             Some(n @ 1..=60) => n,
             _ => {
-                eprintln!("INSTRUMENT_MOCK_TIMEOUT must be 1..60 seconds");
+                diagnose("INSTRUMENT_MOCK_TIMEOUT must be 1..60 seconds".into());
                 return ExitCode::from(2);
             }
         },
     };
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(seconds));
-        eprintln!("session timeout");
+        diagnose("session timeout".into());
         std::process::exit(1);
     });
     match run(fixture, requests, io::stdout().lock(), |_| {}) {
         Ok(()) => ExitCode::SUCCESS,
         Err((code, error)) => {
-            eprintln!("{error}");
+            diagnose(error);
             ExitCode::from(code)
         }
     }
@@ -231,7 +246,7 @@ mod tests {
             Some("step 1: request mismatch"),
         );
         let result = run(
-            Path::new("fixtures/demo.txt"),
+            Path::new("tests/invalid-array.json"),
             Some(Path::new("fixtures/demo.txt")),
             io::sink(),
             |_| panic!("opened invalid fixture"),

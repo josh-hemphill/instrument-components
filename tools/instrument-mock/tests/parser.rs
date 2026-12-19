@@ -16,3 +16,10 @@ fn rejects_ambiguous_or_lossy_input() {
     }
     parse(include_bytes!("../fixtures/demo.json")).unwrap();
 }
+
+#[test]
+fn requires_named_fields_even_at_root() {
+    assert!(parse(br#" [1,[{"close":true}]]"#).is_err());
+    assert!(parse(br#"{"version":1,"steps":[["Q?","x"],{"close":true}]}"#).is_err());
+    parse(b" \n\t{\"version\":1,\"steps\":[{\"close\":true}]}").unwrap();
+}

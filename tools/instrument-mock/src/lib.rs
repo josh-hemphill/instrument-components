@@ -117,6 +117,11 @@ pub fn parse(bytes: &[u8]) -> Result<(Vec<Request>, Vec<ScriptStep>), String> {
     if bytes.len() > MAX_FILE {
         return Err("fixture exceeds 1 MiB".into());
     }
+    // Serde also accepts positional arrays for derived structs. Version 1
+    // requires named fields, including at the root.
+    if bytes.iter().find(|b| !b.is_ascii_whitespace()) != Some(&b'{') {
+        return Err("expected a JSON fixture object".into());
+    }
     let f: Fixture = serde_json::from_slice(bytes).map_err(|e| e.to_string())?;
     let n = f.steps.len();
     if f.version != 1 || !(1..=LIMIT).contains(&n) {
