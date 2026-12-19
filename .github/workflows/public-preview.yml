@@ -2,20 +2,41 @@ name: Public preview getting-started
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['validation/public-preview/**', 'tools/validate-public-preview.py', '.github/workflows/public-preview.yml', 'docs-site/docs/getting-started.md']
+    paths: ['tools/public_registry_gate.py', 'tools/test_public_registry_gate.py', 'spec/rust-api-baseline.json', 'validation/nuget-compatibility/archives.sha256', 'tools/qualification_logs.py', 'validation/public-preview/**', 'tools/validate-public-preview.py', '.github/workflows/public-preview.yml', 'docs-site/docs/getting-started.md']
 permissions:
   contents: read
 jobs:
   version-coherence:
+    outputs:
+      published: ${{ steps.channel.outputs.published }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python tools/validate-public-preview.py --check
+      - run: python tools/test_public_registry_gate.py -v
+      - id: channel
+        shell: python
+        run: |
+          import json, os, pathlib, sys
+          sys.path.insert(0, 'tools')
+          from public_registry_gate import SDK
+          current = json.loads(pathlib.Path('spec/driver-sdk-release.json').read_text())['version']
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('published=' + str(current == SDK).lower(), file=output)
+      - run: python tools/public_registry_gate.py "${{ runner.temp }}/registry.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-archive-baseline
+          path: ${{ runner.temp }}/registry.json
+          if-no-files-found: error
   consumer:
-    if: github.event_name == 'workflow_dispatch'
+    needs: version-coherence
+    if: github.event_name == 'workflow_dispatch' || needs.version-coherence.outputs.published == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -25,6 +46,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -46,6 +69,8 @@ jobs:
           import os,pathlib,subprocess,sys
           output=pathlib.Path(os.environ['RUNNER_TEMP'])/'public-preview'
           subprocess.run([sys.executable,'tools/validate-public-preview.py','--output',str(output),'--framework',os.environ['FRAMEWORK']],check=True)
+      - if: needs.version-coherence.outputs.published == 'true'
+        run: python tools/public_registry_gate.py "${{ runner.temp }}/public-preview" --framework ${{ matrix.framework }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,3 +79,5 @@ jobs:
             ${{ runner.temp }}/public-preview/*.json
             ${{ runner.temp }}/public-preview/*.log
             ${{ runner.temp }}/public-preview/native/Preview*
+            ${{ runner.temp }}/public-preview/consumer/rust/Cargo.lock
+            ${{ runner.temp }}/public-preview/consumer/dotnet/obj/project.assets.json
