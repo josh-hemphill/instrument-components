@@ -193,6 +193,21 @@ macro_rules! scenarios {
                 DriverContractViolation
             );
 
+            // Even an identical message must not match the wrong operation.
+            let script = fixture([Query("READ?".into(), Ok("1".into())), Close(Ok(()))]);
+            let mut io = $call!($connector::open(&script, &context())).unwrap();
+            assert_eq!(
+                $call!(io.write("READ?")).unwrap_err().kind,
+                DriverContractViolation
+            );
+            io.close().unwrap();
+            assert_eq!(script.events(), ["write:READ?", "close:"]);
+            assert_eq!((script.opens(), script.closes()), (1, 1));
+            assert_eq!(
+                script.assert_complete().unwrap_err().kind,
+                DriverContractViolation
+            );
+
             let script = fixture([Write("INIT".into()), Close(Ok(()))]);
             let mut io = $call!($connector::open(&script, &context())).unwrap();
             assert_eq!(
