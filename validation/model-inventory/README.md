@@ -54,3 +54,85 @@ names reflect the locked Rust debug representations and are display labels,
 not a stable wire format. This inventory awards no verification credit.
 It does not evaluate package test transcripts, .NET, async, hardware, or
 connection-specific operation availability.
+
+## Evaluate scoped evidence offline
+
+Use Python 3.11 or newer from the repository root after checking the locked
+inventory above. This local report does not edit the public page. Start with
+an empty ledger and a separate trusted review index.
+
+```sh
+work="$(mktemp -d)"
+mkdir "$work/evidence"
+printf '%s\n' '{"runs":[]}' > "$work/evidence/ledger.json"
+printf '%s\n' '{}' > "$work/reviews.json"
+python3 tools/model_qualification.py "$work/evidence" \
+  --reviews "$work/reviews.json" --as-of 2026-01-02T00:00:00Z
+python3 tools/test_model_qualification.py -v
+```
+
+Expect an empty `rows` array, the supplied evaluation time and SHA-256 hashes
+of the two historical evidence indexes. Historical records and aggregate
+package test counts grant no credit here. The tests build synthetic examples
+of both evidence types in temporary directories.
+
+### Evidence format
+
+Each entry in `runs` is the lowercase SHA-256 of a UTF-8 JSON run file.
+Store each artifact as `<digest>.json` in the ledger directory. Hash the
+exact bytes, including any final newline. Create expected and actual artifacts
+first, then the run, then append its digest to the ledger.
+
+A run contains exactly the following fields.
+
+| Field | Meaning |
+| --- | --- |
+| `scope` | Exact object described below |
+| `kind` | `mock` or `hardware` |
+| `at`, `expires` | UTC seconds in the format shown above. Reviewers approve the validity interval with the run. |
+| `url` | HTTPS run link including a path. The evaluator never follows it. |
+| `expected`, `actual` | SHA-256 digests of the two artifacts |
+| `passed` | Boolean outcome reported by the runner |
+
+Scope fields are nonempty exact strings. Copy `registration`, `driver`,
+`scheme`, `manufacturer` and `model` from one TSV row. Use one declared
+`operation` label, `language` set to `rust`, `mode` set to `sync`,
+`packageSha256` from that driver's locked registry checksum and `revision`
+as a full 40-character lowercase Git commit. Record `options`, `channel`,
+`firmware`, `transport`, `provider` and `deviceId` (a pseudonym of the form
+`redacted-` followed by 16 lowercase hex digits). Use explicit values such as
+`not-applicable` where appropriate. Never include real serials or credentials.
+A changed field defines a different row. Mock scope metadata describes the
+simulated configuration.
+
+Each artifact has exactly three fields. Its `identity` is a copy of the run's
+first five fields (`scope`, `kind`, `at`, `expires`, `url`). Its `role` is
+`expected` or `actual`. Its `data` depends on the kind.
+
+- Mock data contains `positive` and `rejection`, each a nonempty ordered
+  array of event strings. The two expected transcripts must differ. Both
+  observed sequences must match exactly.
+- Hardware data contains `unit` and `value`. Expected data also contains
+  `tolerance`, an absolute nonnegative amount in that unit. Actual data also
+  contains the boolean `safeCleanup`. Use decimal strings with up to 32
+  digits on either side of the point and no exponent. Matching units,
+  absolute error at or below tolerance and confirmed cleanup are required.
+
+### Review and decision policy
+
+The separate review file maps approved run digests to nonempty reviewer
+names. Keep it under independent access control. Review the original logs,
+package provenance, configuration, transcript semantics, physical measurements,
+cleanup and expiry before adding an approval. Keep all attempts, including
+failures and unreviewed runs. The tool checks internal consistency. It cannot
+authenticate reviewers, detect omitted attempts, verify physical provenance,
+or establish safe operating limits.
+
+The newest attempt per exact scope and kind controls the column. A failure
+or mismatched observation gives `failed`. A passing attempt at or beyond
+expiry gives `stale`. A current pass without approval gives `unreviewed`.
+Only a current reviewed pass gives `mock-verified` or `hardware-verified`
+in its own column. A missing counterpart remains `unknown`. Ties within
+a column, future attempts, corrupt artifacts and malformed records reject
+the entire ledger with exit 2 and no partial report. Exit 0 means the report
+was evaluated, even if some attempts failed.

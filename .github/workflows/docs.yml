@@ -13,6 +13,11 @@ on:
     paths:
       - 'docs-site/**'
       - 'validation/model-inventory/**'
+      - 'tools/model_qualification.py'
+      - 'tools/test_model_qualification.py'
+      - 'tools/qualification_logs.py'
+      - 'spec/device-execution-evidence.json'
+      - 'spec/managed-evidence-history.json'
       - 'README.md'
       - 'docs/implementer-helpers.md'
       - 'docs/releases/**'
@@ -50,6 +55,8 @@ jobs:
           cargo test --locked
           cargo run --quiet --locked > "$RUNNER_TEMP/model-inventory.md"
           diff -u ../../docs-site/docs/model-inventory.md "$RUNNER_TEMP/model-inventory.md"
+      - name: Check offline qualification decisions
+        run: python tools/test_model_qualification.py -v
       - name: Install MkDocs
         run: pip install -r docs-site/requirements.txt
       - name: Build site
