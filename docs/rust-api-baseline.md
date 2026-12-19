@@ -153,6 +153,29 @@ status deadline fails before consuming a step. Text limits count UTF-8 bytes.
 These tests exercise in-memory Rust scripts only. They provide no evidence
 about transport framing, hardware cleanup or cross-language equivalence.
 
+### Compare bounded text with .NET TestKit
+
+In this checkout, both TestKits count the UTF-8 bytes of a bounded reply.
+For example, `Ω` fits two bytes. A one-byte limit consumes the query and
+returns a parse error. Invalid limits fail before consuming the query.
+The .NET implementation also rejects unpaired UTF-16 surrogates on bounded
+reads. Raw and unbounded reads keep their existing behavior.
+
+The published .NET TestKit 0.4.0-alpha.4 counts UTF-16 code units instead.
+Use the source project to test the correction. The public event strings for
+status reads still differ (`status:` in .NET and `status` in Rust). Compare
+the operation separately from its event label.
+
+From the repository root with the .NET 8 runtime available, run
+
+```sh
+dotnet test dotnet/tests/InstrumentComponents.Runtime.Tests -c Release --filter FullyQualifiedName~ScriptByteBoundsTests
+cargo +stable test --locked -p instrument-testkit --test replay --all-features
+```
+
+These tests cover scripted replies only. They do not establish encoding
+or framing behavior for a physical transport.
+
 ## Before stable publication
 
 Proposed policy for the first stable minor line: keep internal versions aligned

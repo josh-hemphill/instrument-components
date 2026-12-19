@@ -1,3 +1,4 @@
+using System.Text;
 using InstrumentComponents.Drivers;
 using InstrumentComponents.Scpi;
 namespace InstrumentComponents.TestKit;
@@ -107,15 +108,42 @@ public sealed class Script(IEnumerable<ScriptStep> steps,MessageCapabilities? ca
     private sealed class Io(Script script) : IMessageIo, IAsyncMessageIo
     {
         public MessageCapabilities Capabilities=>script._capabilities;
-        public string QueryBounded(string message,int maxBytes){if(maxBytes<=0||maxBytes>Capabilities.MaxBodyBytes)throw new DriverException(DriverErrorKind.InvalidArgument,"Script query bound");var b=Query(message);if(b.Length>maxBytes)throw new DriverException(DriverErrorKind.Parse,"Text response oversized");return b;}
+        private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+
+        private void ValidateBound(int maxBytes)
+        {
+            if (maxBytes <= 0 || maxBytes > Capabilities.MaxBodyBytes)
+                throw new DriverException(DriverErrorKind.InvalidArgument, "Script query bound");
+        }
+
+        private static string BoundedReply(string body, int maxBytes)
+        {
+            try
+            {
+                if (StrictUtf8.GetByteCount(body) > maxBytes)
+                    throw new DriverException(DriverErrorKind.Parse, "Text response oversized");
+                return body;
+            }
+            catch (EncoderFallbackException error)
+            {
+                throw new DriverException(DriverErrorKind.Parse, "Invalid Unicode in text response", error);
+            }
+        }
+
+        public string QueryBounded(string message, int maxBytes)
+        {
+            ValidateBound(maxBytes);
+            return BoundedReply(Query(message), maxBytes);
+        }
+
         public byte[] QueryBytes(string message,int maxBytes)=>script.Raw(message,maxBytes);
         public byte ReadStatusByte(TimeSpan remaining){if(remaining<=TimeSpan.Zero)throw new DriverException(DriverErrorKind.Timeout,"Zero poll deadline");return byte.Parse(script.Call("status"),System.Globalization.CultureInfo.InvariantCulture);}
         public void DeviceClear()=>script.Call("clear");
         public ValueTask<string> QueryBoundedAsync(string message, int maxBytes, CancellationToken cancellationToken = default)
         {
-            if (maxBytes <= 0 || maxBytes > Capabilities.MaxBodyBytes) throw new DriverException(DriverErrorKind.InvalidArgument, "Script query bound");
-            return new(script.AsyncCall("query", message, cancellationToken, next => next.Response.Length <= maxBytes
-                ? next.Response : throw new DriverException(DriverErrorKind.Parse, "Text response oversized")));
+            ValidateBound(maxBytes);
+            return new(script.AsyncCall("query", message, cancellationToken,
+                next => BoundedReply(next.Response, maxBytes)));
         }
         public ValueTask<byte[]> QueryBytesAsync(string message, int maxBytes, CancellationToken cancellationToken = default)
             => new(script.AsyncCall("raw", message, cancellationToken, next => RawReply(next, maxBytes), maxBytes));
