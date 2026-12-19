@@ -163,6 +163,7 @@ class RoutingTests(unittest.TestCase):
             self.assertEqual(call[3], tag)
             if call[2] == 'create':
                 actual.append('create')
+                self.assertNotIn('--draft', call)
                 self.assertIn('--verify-tag', call)
                 self.assertIn('--generate-notes', call)
                 self.assertEqual('--prerelease' in call, not stable)
@@ -232,6 +233,15 @@ class RoutingTests(unittest.TestCase):
             self.manifest.symlink_to('original')
             self.invoke(self.root, error='regular stable manifest')
             self.assertFalse(self.calls)
+
+    def test_receipt_separation(self):
+        tag = 'v0.4.0-alpha.4'
+        self.prepare(tag, {self.proof.name: b'old receipt'})
+        self.invoke(tag, stable=False, error='Reserved receipt filename')
+        self.assertFalse(self.calls)
+        self.files = Path.cwd()
+        self.invoke(tag, stable=False, error='Separate the assets directory')
+        self.assertFalse(self.calls)
 
     def test_parent_path(self):
         self.prepare(self.root, {self.tap: b'tap'})

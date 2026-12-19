@@ -58,7 +58,8 @@ initials and only letters, digits, dots, underscores or hyphens thereafter.
 ## Retry after interruption
 
 Reserve `release-assets-proof.json` in the working directory for the tool.
-Archive each receipt before retrying. The tool removes the previous receipt
+Keep the assets in a separate directory. The receipt filename is also
+reserved inside that directory. Archive each receipt before retrying. The tool removes the previous receipt
 and writes a sorted list of asset names, source commit, tag and SHA-256
 only after all operations succeed. An interrupted upload can leave a
 partially populated release. Retry with the same approved inputs. The tool

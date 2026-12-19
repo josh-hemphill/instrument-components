@@ -48,8 +48,12 @@ def sha(path):
 def inventory(directory):
     if directory.is_symlink() or not directory.is_dir() or '#' in str(directory.resolve()):
         raise ValueError('Expected regular assets directory')
+    if directory.samefile(Path.cwd()):
+        raise ValueError('Separate the assets directory from the receipt directory')
     result = {}
     for path in sorted(directory.iterdir()):
+        if path.name.casefold() == RECEIPT.name.casefold():
+            raise ValueError('Reserved receipt filename')
         if (path.is_symlink() or not path.is_file() or not path.stat().st_size
                 or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', path.name)):
             raise ValueError('Invalid release asset: ' + path.name)
