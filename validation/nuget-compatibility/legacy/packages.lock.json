@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net8.0": {
+      "InstrumentComponents": {
+        "type": "Direct",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "vTwLwxkoVmONdm4+X0Oqr9Yn6jasQncHfy5NuEai0zzSZiTxsv4ax9NU6cwJVRo4RcVzz1lqjeC9VEwLX5wOKg==",
+        "dependencies": {
+          "System.Text.Json": "8.0.5"
+        }
+      },
+      "InstrumentComponents.OpenTap": {
+        "type": "Direct",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "xokHGtex/x5M1Ap4hKahmxuigIWwVq0uNEdh2wGmUK1+HImrqWFDz6+kPDYJezi9/h5RmMt4XbCf3oSi+3RFhQ==",
+        "dependencies": {
+          "InstrumentComponents": "0.1.1",
+          "OpenTAP": "9.32.2"
+        }
+      },
+      "InstrumentComponents.OpenTap.Visa": {
+        "type": "Direct",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "PsTkbnLrs3WVEldeKr1kKlP9XWKBBN4N/d2zoWmMxgVSMo6UbnLdrGSUTi8iAOELOC2l6ktgDB3atG1rnJyrkg==",
+        "dependencies": {
+          "InstrumentComponents.OpenTap": "0.1.1",
+          "InstrumentComponents.Visa": "0.1.1"
+        }
+      },
+      "InstrumentComponents.Visa": {
+        "type": "Direct",
+        "requested": "[0.1.1, 0.1.1]",
+        "resolved": "0.1.1",
+        "contentHash": "tprYhde6Tj1pdvPr4O796NmsI1ZvmajgFWIENmvm9hSUXUNPw7S1uZywgENX1iZ0HkfVesvxW7wTOhubjFUljA==",
+        "dependencies": {
+          "InstrumentComponents": "0.1.1",
+          "IviFoundation.Visa": "8.0.2"
+        }
+      },
+      "IviFoundation.Visa": {
+        "type": "Transitive",
+        "resolved": "8.0.2",
+        "contentHash": "M7gBB5H9WyPwF5MKK0Q5+I9sYaKH1GMHdezjwsmtYwH7t0oy5nSK7B9ooGnX043eoDkY7o/5DvNy8DEzKHqW3Q=="
+      },
+      "OpenTAP": {
+        "type": "Transitive",
+        "resolved": "9.32.2",
+        "contentHash": "/2ifJOKrJzHQoqCGyL1gqdlcy20l1tCQkUr6QZyULzJdWoPZusP5yY67i8rGGIgqAkzrM7ES5s3wEz15MwwdOw=="
+      },
+      "System.Text.Json": {
+        "type": "Transitive",
+        "resolved": "8.0.5",
+        "contentHash": "0f1B50Ss7rqxXiaBJyzUu9bWFOO2/zSlifZ/UNMdiIpDYe4cY4LQQicP4nirK1OS31I43rn062UIJ1Q9bpmHpg=="
+      }
+    }
+  }
+}

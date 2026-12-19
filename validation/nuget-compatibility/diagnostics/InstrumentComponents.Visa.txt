@@ -1,0 +1,1 @@
+CP0002: Member 'InstrumentComponents.Discovery.Discovery InstrumentComponents.Visa.VisaDiscovery.Create()' exists on legacy/InstrumentComponents.Visa.dll but not on preview/InstrumentComponents.Visa.dll

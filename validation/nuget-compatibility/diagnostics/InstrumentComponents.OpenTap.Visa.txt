@@ -1,0 +1,3 @@
+CP0001: Type 'InstrumentComponents.OpenTap.Visa.OpenTapVisaScpiIoProvider' exists on legacy/InstrumentComponents.OpenTap.Visa.dll but not on preview/InstrumentComponents.OpenTap.Visa.dll
+CP0002: Member 'void InstrumentComponents.OpenTap.Visa.OpenTapVisa.Register()' exists on legacy/InstrumentComponents.OpenTap.Visa.dll but not on preview/InstrumentComponents.OpenTap.Visa.dll
+CP0002: Member 'void InstrumentComponents.OpenTap.Visa.OpenTapVisa.RegisterOverride()' exists on legacy/InstrumentComponents.OpenTap.Visa.dll but not on preview/InstrumentComponents.OpenTap.Visa.dll
