@@ -1,9 +1,9 @@
 # Implementer helper packages
 
-IO, Analysis and Workflows are published as **0.1.0-alpha.1** for the
-**0.4.0-alpha.3** SDK. Pin exact versions in the consuming app and restore using
-its package lock. Use the [alpha.3 integration handoff](releases/0.4.0-alpha.3/INTEGRATION.md)
-for package and release links. Physical hardware verification is pending.
+IO, Analysis and Workflows are published as **0.1.0-alpha.2** for the
+**0.4.0-alpha.4** SDK. Pin exact versions in the consuming app and restore using
+its package lock. Use the [integration guide](releases/0.4.0-alpha.4/INTEGRATION.md)
+for package versions and commissioning guidance. Physical hardware verification is pending.
 
 | Responsibility | Rust | .NET | Dependency boundary |
 | --- | --- | --- | --- |

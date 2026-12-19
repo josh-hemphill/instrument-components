@@ -10,7 +10,14 @@ on:
         required: false
         default: ''
   pull_request:
-    paths: ['docs-site/**', '.github/workflows/docs.yml']
+    paths:
+      - 'docs-site/**'
+      - 'README.md'
+      - 'docs/implementer-helpers.md'
+      - 'docs/releases/**'
+      - 'spec/published-install.json'
+      - 'tools/*check_install_docs.py'
+      - '.github/workflows/docs.yml'
 
 permissions:
   contents: read
@@ -31,6 +38,10 @@ jobs:
           python-version: "3.x"
           cache: pip
           cache-dependency-path: docs-site/requirements.txt
+      - name: Check published install instructions
+        run: |
+          python tools/check_install_docs.py
+          python tools/test_check_install_docs.py
       - name: Install MkDocs
         run: pip install -r docs-site/requirements.txt
       - name: Build site
