@@ -27,23 +27,30 @@ def check(root=ROOT):
         f'dotnet add package InstrumentComponents --version "[{sdk}]"',
         f'dotnet add package InstrumentComponents.Drivers.Keysight --version "[{sdk}]"',
     ]
+    history = f"[Historical stable v0.1.1 source README]({REPO}/blob/v0.1.1/README.md)"
+    framing = ("The default branch also includes [GPIB framing changes]"
+               "(docs/visa-session-framing.md) made after this release.")
     required = {
         "README.md": [
-            f"**{sdk}** is the published", f"published at **{helpers}**", f"](docs/{handoff})",
-            "[GPIB framing changes](docs/visa-session-framing.md) made after this release",
-            f"]({REPO}/releases/tag/v{sdk})",
-            f"]({REPO}/releases/tag/driver-sdk-v{sdk})",
+            f"**{sdk}** is the published", f"published at **{helpers}**", f"[integration guide](docs/{handoff})",
+            history, framing,
+            "[Install and run the public preview](docs-site/docs/getting-started.md)",
+            f"[Main prerelease]({REPO}/releases/tag/v{sdk})",
+            f"[SDK and helpers prerelease]({REPO}/releases/tag/driver-sdk-v{sdk})",
         ],
         GUIDE: [
             f"published **{sdk}** facade", f"published at **{helpers}**",
             "exact versions in the installation commands above",
-            f"]({REPO}/blob/v{sdk}/docs/{handoff})",
-            f"]({REPO}/tree/v{sdk}/validation/public-preview)",
-            *(f"]({REPO}-{vendor}/tree/driver-v{sdk})" for vendor in VENDORS),
+            f"[integration guide]({REPO}/blob/v{sdk}/docs/{handoff})",
+            f"[public-package example]({REPO}/tree/v{sdk}/validation/public-preview)",
+            *(f"[{vendor.title()}]({REPO}-{vendor}/tree/driver-v{sdk})" for vendor in VENDORS),
         ],
-        SITE + "index.md": [f"**{sdk}**"],
-        SITE + "initial-testing.md": [f"targets the published `{sdk}` release"],
-        "docs/implementer-helpers.md": [f"**{sdk}**", f"**{helpers}**", f"]({handoff})"],
+        SITE + "index.md": [f"published **{sdk}** preview", "[Getting started](getting-started.md)"],
+        SITE + "initial-testing.md": [
+            "[current hardware-free example](getting-started.md#run-without-hardware)",
+            f"targets the published `{sdk}` release",
+        ],
+        "docs/implementer-helpers.md": [f"**{sdk}** SDK", f"published as **{helpers}**", f"[integration guide]({handoff})"],
         "docs/" + handoff: [f"`{sdk}`", f"`{helpers}`"],
     }
     errors = []
@@ -55,7 +62,10 @@ def check(root=ROOT):
         if path == GUIDE:
             actual = [line.strip() for line in text.splitlines()
                       if line.strip().startswith(("cargo add ", "dotnet add "))]
-            if actual != commands:
+            blocks = re.findall(r"^```sh\n(.*?)^```$", text, re.M | re.S)
+            if (actual != commands or len(blocks) < 2
+                    or blocks[0].splitlines() != commands[:2]
+                    or blocks[1].splitlines() != commands[2:]):
                 errors.append(f"{path}: expected install commands {commands}")
         if path.startswith("docs/releases/"):
             continue  # Immutable handoff links back to earlier releases.
@@ -63,11 +73,14 @@ def check(root=ROOT):
             if path == GUIDE:
                 line = line.replace("--upgrade-from 0.2.0-alpha.1", "")
             if path == SITE + "initial-testing.md":
-                if "targets the published" not in line:
-                    continue  # Retain historical observations about the original preview.
-                line = line.replace("**0.2.0-alpha.1**", "").replace("`0.2.0-alpha.1`", "")
-            if path == "README.md" and line.startswith("- [Historical stable "):
-                continue
+                line = line.replace("Published alpha.1 byte-stream helpers", "")
+                line = line.replace("historical findings in **0.2.0-alpha.1**", "")
+                line = line.replace("edge cases in `0.2.0-alpha.1`:", "")
+                line = line.replace("Published `0.2.0-alpha.1` archives", "")
+            if path == "README.md":
+                line = line.replace(history, "").replace(framing, "")
+            if re.search(r"gpib.*fram|fram.*gpib", line, re.I):
+                errors.append(f"{path}:{number}: keep GPIB framing notes in the source-only guide")
             for version in re.findall(VERSION, line):
                 if version not in (sdk, helpers):
                     errors.append(f"{path}:{number}: unexpected version {version}")
