@@ -21,3 +21,42 @@ python tools/validate-public-preview.py --output /tmp/instrument-preview --frame
 Run that command from the main checkout. Choose a new output directory for each run; on Windows use a path such as `C:\Temp\instrument-preview`. `.github/workflows/public-preview.yml` tests Linux/Windows x64 and .NET 8/10 separately from normal core builds. No external driver implementation is required by ordinary core builds or bundled in core artifacts.
 
 For the 34401A factory migration, see the [getting-started upgrade instructions](../../docs-site/docs/getting-started.md#upgrade-from-02). Validation uses fresh public packages by default. Pass `--feeds` to qualify development artifacts from an isolated feed.
+
+## Verify the published preview baseline
+
+Use Python 3.12 or later from a clean checkout with internet access.
+From the repository root, run these commands in Bash with fresh output paths.
+
+```bash
+set -eu
+work=$(mktemp -d)
+python3 tools/test_public_registry_gate.py -v
+python3 tools/public_registry_gate.py "$work/registry.json"
+for framework in net8.0 net10.0; do
+  python3 tools/validate-public-preview.py --output "$work/$framework" --framework "$framework"
+  python3 tools/public_registry_gate.py "$work/$framework" --framework "$framework"
+done
+```
+
+The first gate downloads 15 crates and 16 NuGets over HTTPS and compares
+the archive bytes with spec/rust-api-baseline.json and
+validation/nuget-compatibility/archives.sha256. It creates a new JSON
+receipt only after every match. Use a new path on retry. The three helpers
+in each ecosystem use 0.1.0-alpha.2 and the remainder use 0.4.0-alpha.4.
+
+The second gate checks the six crates and six NuGets used by this example
+against those same pins, including cache bytes, Cargo lock entries, NuGet
+restore metadata, execution flags, native hash and checkout revision.
+The archive SHA-512 must match its cache sidecar. The restore content
+hash must match NuGet metadata and may differ from the archive hash.
+Keep the output intact until verification finishes. Inspect the eight
+successful phases, logs and executable in each hosted artifact.
+
+The workflow runs the archive check on matching pull requests and manual
+dispatches. The four consumer jobs run on matching PRs while the SDK
+version matches the published baseline. Manual dispatch still runs the
+example at other versions without the pinned comparison. Update the pins
+and gate only after independent review of newly published versions.
+This baseline covers trusted runner outputs and scripted behavior.
+It provides no stable release approval, physical validation or publisher
+attestation. Only the example's dependency graph executes.
