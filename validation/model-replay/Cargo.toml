@@ -1,0 +1,14 @@
+[package]
+name = "instrument-model-replay"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+instrument-api = "=0.4.0-alpha.4"
+instrument-testkit = "=0.4.0-alpha.4"
+instrument-driver-keithley = "=0.4.0-alpha.4"
+instrument-driver-keysight = "=0.4.0-alpha.4"
+instrument-runtime = "=0.4.0-alpha.4"
