@@ -74,19 +74,24 @@ class Controls(unittest.TestCase):
                 verify.diagnostics(name, code, changed, expected)
 
     def test_compile_failure(self):
-        output = """Attach.cs(6,76): error CS1061: missing 'AttachSession'
-Attach.cs(7,50): error CS7036: missing 'OpenTapVisa.Register(IOpenTapDeviceProvider)'
+        source = Path("/tmp/example (old)/preview/Attach.cs")
+        output = f"""{source}(6,76): error CS1061: 'DmmInstrument' missing 'AttachSession'
+{source}(7,50): error CS7036: missing 'provider' for 'OpenTapVisa.Register(IOpenTapDeviceProvider)'
     0 Warning(s)
     2 Error(s)
 """
-        verify.rejected_legacy(1, output)
+        verify.rejected_legacy(1, output + output, source)
         for code, changed in [
             (0, output), (1, ""), (1, output.replace("AttachSession", "Other")),
             (1, output.replace("CS7036", "CS0001")),
+            (1, output.replace("Attach.cs", "OtherAttach.cs")),
+            (1, output.replace("preview/", "other/")),
+            (1, output.replace("DmmInstrument", "object")),
+            (1, output.replace("provider", "other")),
             (1, "bad.cs: error CS0001: unrelated\n" + output),
         ]:
             with self.subTest(code=code, changed=changed), self.assertRaises(ValueError):
-                verify.rejected_legacy(code, changed)
+                verify.rejected_legacy(code, changed, source)
 
 
 if __name__ == "__main__":

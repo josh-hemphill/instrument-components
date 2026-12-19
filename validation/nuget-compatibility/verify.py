@@ -132,16 +132,21 @@ def diagnostics(name, code, output, expected):
     require(sorted(actual) == expected, f"{name} diagnostic drift\n{output}")
 
 
-def rejected_legacy(code, output):
-    errors = [line for line in output.splitlines() if ": error " in line]
+def rejected_legacy(code, output, source_path):
+    # MSBuild repeats the two diagnostics in its summary. Match the complete
+    # path before the coordinates, including when scratch paths contain spaces.
+    errors = {line for line in output.splitlines() if ": error " in line}
     require(code == 1 and re.search(r"(?m)^ +2 Error\(s\)$", output)
             and re.search(r"(?m)^ +0 Warning\(s\)$", output), output)
-    require(len(set(errors)) == 2, output)
-    for marker, symbol in [("CS1061", "'AttachSession'"), ("CS7036", "'OpenTapVisa.Register(IOpenTapDeviceProvider)'")]:
-        matching = [line for line in errors if "Attach.cs(" in line and f"error {marker}:" in line and symbol in line]
-        require(bool(matching), output)
-        errors = [line for line in errors if line not in matching]
-    require(not errors, output)
+    require(len(errors) == 2, output)
+    expected = {
+        "CS1061": ("'DmmInstrument'", "'AttachSession'"),
+        "CS7036": ("'provider'", "'OpenTapVisa.Register(IOpenTapDeviceProvider)'"),
+    }
+    for line in errors:
+        match = re.fullmatch(r"(.+)\(\d+,\d+\): error (CS\d+): (.+)", line)
+        require(match and match[1] == str(source_path) and match[2] in expected, output)
+        require(all(token in match[3] for token in expected.pop(match[2])), output)
 
 
 def check_dll(restored, extracted):
@@ -198,7 +203,7 @@ def verify(work):
     shutil.copyfile(work / "legacy/Attach.cs", work / "preview/Attach.cs")
     require((work / "preview/Attach.cs").read_bytes() == (ROOT / "legacy/Attach.cs").read_bytes(), "legacy source mismatch")
     run("dotnet", "build", "preview", "--no-restore", "-c", "Release", "--no-incremental",
-        validate=rejected_legacy)
+        validate=lambda code, output: rejected_legacy(code, output, work / "preview/Attach.cs"))
     print("Unchanged legacy consumer rejected with CS1061 and CS7036")
     run("dotnet", "tool", "install", "Microsoft.DotNet.ApiCompat.Tool", "--version", TOOL,
         "--tool-path", "tools", "--configfile", config)
