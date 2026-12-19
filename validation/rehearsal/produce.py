@@ -190,6 +190,9 @@ def produce(work, siblings):
     )
     (sample / "spec").mkdir()
     shutil.copy2(root / "spec/driver-sdk-release.json", sample / "spec")
+    from stage_app import stage as stage_composition
+
+    stage_composition(work, payload / "composition")
     manifest = dict(
         synthetic=True,
         sdk=revision,
