@@ -51,7 +51,7 @@ def inventory(directory):
     if directory.samefile(Path.cwd()):
         raise ValueError('Separate the assets directory from the receipt directory')
     result = {}
-    for path in sorted(directory.iterdir()):
+    for path in sorted(directory.iterdir(), key=lambda entry: entry.name):
         if path.name.casefold() == RECEIPT.name.casefold():
             raise ValueError('Reserved receipt filename')
         if (path.is_symlink() or not path.is_file() or not path.stat().st_size
@@ -88,6 +88,9 @@ def release_assets(tag, stable):
     if result.returncode:
         repo = subprocess.check_output(['gh', 'repo', 'view', '--json', 'nameWithOwner', '--jq',
                                         '.nameWithOwner'], text=True).strip()
+        if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*/[A-Za-z0-9._-]+', repo)
+                or repo.split('/')[1] in {'.', '..'}):
+            raise RuntimeError('Invalid repository identity')
         probe = subprocess.run(['gh', 'api', 'repos/' + repo + '/releases/tags/' + tag],
                                capture_output=True, text=True)
         if not probe.returncode or probe.stderr.strip() not in {'HTTP 404', 'gh: Not Found (HTTP 404)'}:
@@ -137,7 +140,7 @@ def main():
     if stable:
         check_manifest(args, current, hashes, prefix, version)
     # Check the remote tag without replacing checkout's local lightweight tag.
-    subprocess.run(['git', 'fetch', '--no-tags', '--depth=1', 'origin',
+    subprocess.run(['git', 'fetch', '--refmap=', '--no-prune', '--no-tags', '--depth=1', 'origin',
                     'refs/tags/' + args.tag], check=True)
     tagged = subprocess.check_output(['git', 'rev-parse', 'FETCH_HEAD^{commit}'], text=True).strip()
     if current != tagged:

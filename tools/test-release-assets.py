@@ -37,10 +37,18 @@ class TagFetchTests(unittest.TestCase):
             git('tag','-a','driver-sdk-v0.4.0-alpha.5','-m','different source',cwd=seed)
             git('push',remote,'refs/tags/driver-sdk-v0.4.0-alpha.5',cwd=seed)
             assets=base/'assets';assets.mkdir();(assets/'example.whl').write_bytes(b'original asset bytes')
-            for shape in ['absent','lightweight','annotated','wrong-remote-source']:
+            for shape in ['absent','lightweight','annotated','wrong-remote-source',
+                          'mapped-match','mapped-mismatch']:
                 with self.subTest(shape=shape):
                     checkout=base/shape;git('clone','--no-tags',remote,checkout)
-                    tag='driver-sdk-v0.4.0-alpha.5' if shape=='wrong-remote-source' else 'driver-sdk-v0.4.0-alpha.4'
+                    mismatch = shape in ('wrong-remote-source', 'mapped-mismatch')
+                    tag = 'driver-sdk-v0.4.0-alpha.5' if mismatch else 'driver-sdk-v0.4.0-alpha.4'
+                    if shape.startswith('mapped-'):
+                        git('tag', tag, first, cwd=checkout)
+                        git('tag', 'local-only', first, cwd=checkout)
+                        git('config', 'fetch.prune', 'true', cwd=checkout)
+                        git('config', 'fetch.pruneTags', 'true', cwd=checkout)
+                        git('config', '--add', 'remote.origin.fetch', '+refs/tags/*:refs/tags/*', cwd=checkout)
                     if shape=='lightweight':git('tag',tag,first,cwd=checkout)
                     if shape=='annotated':git('fetch','origin','refs/tags/'+tag+':refs/tags/'+tag,cwd=checkout)
                     before=git('tag','--list','--format=%(refname) %(objectname)',cwd=checkout)
@@ -59,14 +67,14 @@ class TagFetchTests(unittest.TestCase):
                     try:
                         os.chdir(checkout)
                         with patch.object(subprocess,'run',command),patch.object(sys,'argv',[str(HELPER),'--tag',tag,'--assets',str(assets)]):
-                            if shape=='wrong-remote-source':
+                            if mismatch:
                                 with self.assertRaisesRegex(ValueError,'immutable tag'):runpy.run_path(str(HELPER),run_name='__main__')
                             else:runpy.run_path(str(HELPER),run_name='__main__')
                     finally:os.chdir(old)
                     self.assertEqual(before,git('tag','--list','--format=%(refname) %(objectname)',cwd=checkout))
                     self.assertEqual(remote_before,git('show-ref','--tags',cwd=remote))
                     self.assertEqual(first,git('rev-parse','HEAD',cwd=checkout))
-                    if shape=='wrong-remote-source':self.assertEqual(calls,[])
+                    if mismatch:self.assertEqual(calls,[])
                     else:
                         self.assertTrue(any(c[1:3]==['release','create'] for c in calls))
                         self.assertTrue(any(c[1:3]==['release','upload'] for c in calls))
@@ -89,10 +97,11 @@ class RoutingTests(unittest.TestCase):
         self.files.mkdir()
         self.proof = Path('release-assets-proof.json')
         self.manifest = Path('approved.json')
+        self.repo = 'owner/repo'
         self.remote = {}
         self.page = None
         self.probe = (1, 'gh: Not Found (HTTP 404)')
-        self.fail = None
+        self.fail_upload = None
         self.tagged = self.commit
 
     def prepare(self, tag, files):
@@ -122,9 +131,9 @@ class RoutingTests(unittest.TestCase):
                 if self.page is None:
                     code = 1
                 else:
-                    stdout = json.dumps(self.page)
+                    stdout = self.page if isinstance(self.page, str) else json.dumps(self.page)
             elif args[1:3] == ['repo', 'view']:
-                stdout = 'owner/repo'
+                stdout = self.repo
             elif args[1] == 'api':
                 code, stderr = self.probe
             elif args[1:3] == ['release', 'download']:
@@ -134,7 +143,7 @@ class RoutingTests(unittest.TestCase):
                 path = Path(args[4])
                 self.assertTrue(path.is_absolute())
                 self.assertEqual(path.read_bytes(), (self.files/path.name).read_bytes())
-                if path.name == self.fail:
+                if path.name == self.fail_upload:
                     raise subprocess.CalledProcessError(1, args)
             else:
                 self.assertEqual(args[1:3], ['release', 'create'])
@@ -263,10 +272,21 @@ class RoutingTests(unittest.TestCase):
         self.prepare(self.root, {self.tap: b'tap', 'extra': b'extra'})
         self.invoke(self.root, error='Unexpected stable root assets')
 
+    def test_repository_lookup(self):
+        self.prepare(self.root, {self.tap: b'tap'})
+        for self.repo in ('', 'null', 'owner/', '/repo', 'owner/..', 'a/b/c', 'owner/repo?query'):
+            with self.subTest(repo=self.repo):
+                self.invoke(self.root, error='Invalid repository identity')
+                self.assertEqual([c[1:3] for c in self.calls], [['release', 'view'], ['repo', 'view']])
+
     def test_inspection(self):
         self.prepare(self.root, {self.tap: b'tap'})
         for self.probe in [(0, ''), (1, 'HTTP 403'), (1, 'HTTP 4040'), (1, 'gh: timeout (HTTP 404)')]:
             self.invoke(self.root, error='Cannot inspect')
+        self.page = '{broken'
+        self.invoke(self.root, error='Expecting property name')
+        self.page = '{"isDraft":false,"isDraft":true}'
+        self.invoke(self.root, error='Duplicate key')
         base = dict(tagName=self.root, isPrerelease=False, assets=[])
         self.page = base
         self.invoke(self.root, error='published release')
@@ -286,9 +306,9 @@ class RoutingTests(unittest.TestCase):
         self.remote = {self.wheel: b'wrong'}
         self.invoke(self.sdk, error='Immutable GitHub asset mismatch')
         self.remote = files
-        self.fail = 'SHA256SUMS'
+        self.fail_upload = 'SHA256SUMS'
         self.invoke(self.sdk, error='non-zero exit', mutations=['SHA256SUMS'])
-        self.fail = None
+        self.fail_upload = None
         self.invoke(self.sdk, mutations=['SHA256SUMS'])
         self.page['assets'].append(dict(name='SHA256SUMS'))
         self.invoke(self.sdk)
