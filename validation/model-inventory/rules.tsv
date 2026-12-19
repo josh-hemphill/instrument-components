@@ -1,0 +1,92 @@
+commissioned	keysight.33120a	scpi	Agilent Technologies	33120A
+commissioned	keysight.33120a	scpi	HEWLETT-PACKARD	33120A
+commissioned	keysight.33120a	scpi	HP	33120A
+commissioned	keysight.33210a	scpi	Agilent	33210A
+commissioned	keysight.33210a	scpi	Agilent Technologies	33210A
+commissioned	keysight.33210a	scpi	Keysight	33210A
+commissioned	keysight.33210a	scpi	Keysight Technologies	33210A
+commissioned	keysight.33220a	scpi	Agilent	33220A
+commissioned	keysight.33220a	scpi	Agilent Technologies	33220A
+commissioned	keysight.33220a	scpi	Keysight	33220A
+commissioned	keysight.33220a	scpi	Keysight Technologies	33220A
+commissioned	keysight.34401a	scpi	Agilent Technologies	34401A
+commissioned	keysight.34401a	scpi	HEWLETT-PACKARD	34401A
+commissioned	keysight.34401a	scpi	HP	34401A
+commissioned	keysight.34401a	scpi	Keysight Technologies	34401A
+commissioned	keysight.34980a	scpi	Agilent Technologies	34980A
+commissioned	keysight.34980a	scpi	Keysight Technologies	34980A
+commissioned	keysight.53132a	scpi	Agilent Technologies	53132A
+commissioned	keysight.53132a	scpi	HEWLETT-PACKARD	53132A
+commissioned	keysight.53132a	scpi	HP	53132A
+commissioned	keysight.53132a	scpi	Keysight Technologies	53132A
+commissioned	keysight.hp3497a	hpib	HP	3497A
+commissioned	keysight.hp3497a	hpib	Hewlett-Packard	3497A
+commissioned	keysight.hp3585b	hpib	Agilent Technologies	3585B
+commissioned	keysight.hp3585b	hpib	HEWLETT-PACKARD	3585B
+commissioned	keysight.hp3585b	hpib	HP	3585B
+commissioned	keysight.hp5334a	hpib	HP	5334A
+commissioned	keysight.hp5334a	hpib	Hewlett-Packard	5334A
+commissioned	keysight.hp5334b	hpib	HP	5334B
+commissioned	keysight.hp5334b	hpib	Hewlett-Packard	5334B
+commissioned	keysight.hp8920a	hpib	HP	8920A
+commissioned	keysight.hp8920a	hpib	Hewlett-Packard	8920A
+commissioned	keysight.hp8920b	hpib	HP	8920B
+commissioned	keysight.hp8920b	hpib	Hewlett-Packard	8920B
+commissioned	keysight.hp8921a	hpib	HP	8921A
+commissioned	keysight.hp8921a	hpib	Hewlett-Packard	8921A
+commissioned	tektronix.afg3022b	scpi	TEKTRONIX	AFG3022B
+commissioned	tektronix.afg31022	scpi	TEKTRONIX	AFG31022
+commissioned	tektronix.tds1002	scpi	TEKTRONIX	TDS 1002
+commissioned	tektronix.tds1002	scpi	TEKTRONIX	TDS1002
+generated	keithley.2000	scpi	Keithley Instruments	2000
+generated	keithley.2602b	scpi	Keithley Instruments	2602B
+generated	keithley.3706a	scpi	Keithley Instruments	3706A
+generated	keithley.707b	scpi	Keithley Instruments	707B
+generated	keithley.dmm6500	scpi	Keithley Instruments	DMM6500
+generated	keithley.e36312a	scpi	Keithley Instruments	E36312A
+generated	keysight.33210a	scpi	Agilent	33210A
+generated	keysight.33210a	scpi	Agilent Technologies	33210A
+generated	keysight.33210a	scpi	Keysight	33210A
+generated	keysight.33210a	scpi	Keysight Technologies	33210A
+generated	keysight.33220a	scpi	Agilent	33220A
+generated	keysight.33220a	scpi	Agilent Technologies	33220A
+generated	keysight.33220a	scpi	Keysight	33220A
+generated	keysight.33220a	scpi	Keysight Technologies	33220A
+generated	keysight.33522b	scpi	Keysight Technologies	33522B
+generated	keysight.33622a	scpi	Keysight Technologies	33622A
+generated	keysight.34410a	scpi	Keysight Technologies	34410A
+generated	keysight.34461a	scpi	Keysight Technologies	34461A
+generated	keysight.34465a	scpi	Keysight Technologies	34465A
+generated	keysight.34970a	scpi	Keysight Technologies	34970A
+generated	keysight.34972a	scpi	Keysight Technologies	34972A
+generated	keysight.53131a	scpi	Agilent Technologies	53131A
+generated	keysight.53220a	scpi	Keysight Technologies	53220A
+generated	keysight.53230a	scpi	Keysight Technologies	53230A
+generated	keysight.dsox2024a	scpi	Keysight Technologies	DSOX2024A
+generated	keysight.dsox3024t	scpi	Keysight Technologies	DSOX3024T
+generated	keysight.e36312a	scpi	Keysight Technologies	E36312A
+generated	keysight.e3631a	scpi	Keysight Technologies	E3631A
+generated	keysight.e3640a	scpi	Agilent Technologies	E3640A
+generated	keysight.n6705c	scpi	Keysight Technologies	N6705C
+generated	keysight.n9010b	scpi	Keysight Technologies	N9010B
+generated	keysight.n9020b	scpi	Keysight Technologies	N9020B
+generated	keysight.n9030b	scpi	Keysight Technologies	N9030B
+generated	keysight.u2000a	scpi	Agilent Technologies	U2000A
+generated	keysight.u2000a	scpi	Keysight Technologies	U2000A
+generated	keysight.u2001a	scpi	Keysight Technologies	U2001A
+generated	keysight.u2002a	scpi	Keysight Technologies	U2002A
+generated	keysight.u2004a	scpi	Keysight Technologies	U2004A
+generated	rigol.dg4102	scpi	Rigol Technologies	DG4102
+generated	rigol.dp832	scpi	Rigol Technologies	DP832
+generated	rigol.ds1054z	scpi	Rigol Technologies	DS1054Z
+generated	rigol.dsa815	scpi	Rigol Technologies	DSA815
+generated	rigol.dsa832	scpi	Rigol Technologies	DSA832
+generated	rigol.mso5074	scpi	Rigol Technologies	MSO5074
+generated	siglent.sdg2042x	scpi	Siglent Technologies	SDG2042X
+generated	siglent.sds1104x-e	scpi	Siglent Technologies	SDS1104X-E
+generated	siglent.spd3303x	scpi	Siglent Technologies	SPD3303X
+generated	siglent.ssa3021x	scpi	Siglent Technologies	SSA3021X
+generated	tektronix.afg31000	scpi	Tektronix	AFG31000
+generated	tektronix.fca3100	scpi	Tektronix	FCA3100
+generated	tektronix.mdo3024	scpi	Tektronix	MDO3024
+generated	tektronix.rsa306b	scpi	Tektronix	RSA306B
