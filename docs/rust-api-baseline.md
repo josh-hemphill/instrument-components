@@ -94,6 +94,44 @@ it checks lint categories, so inspect the corresponding `.semver` and `.diff`
 files for individual symbols. It fails on missing or extra categories, unexpected
 tool exits or incomplete checks. Preserve the logs on failure.
 
+## Check the public Marker Y contract
+
+The [facade consumer](../crates/instrument/tests/marker_contract.rs) matches
+every current unit exhaustively. Review its label table when the enum changes.
+Marker Y metadata names a dimension. Only dBm and dBV are valid physical
+units for this quantity. The consumer checks public reply validation directly.
+Its synthetic executor validates before returning a reply, while the typed
+methods forward requests and extract quantities. This does not exercise a
+driver, runtime lease, transport or instrument.
+
+Run from the repository root. The first pair uses workspace source. The second
+pair uses the identical consumer outside the workspace with the published
+facade. Check the temporary lockfile for registry sources and exact alpha.4
+versions of the facade, API and runtime. Expect two passing tests per build
+without async and three with async.
+
+```sh
+cargo +stable test --locked -p instrument-components --test marker_contract --no-default-features
+cargo +stable test --locked -p instrument-components --test marker_contract --all-features
+
+consumer="$(mktemp -d)"
+mkdir "$consumer/tests"
+cp crates/instrument/tests/marker_contract.rs "$consumer/tests/"
+cat > "$consumer/Cargo.toml" <<'TOML'
+[package]
+name = "marker-consumer"
+version = "0.0.0"
+edition = "2021"
+[features]
+async = ["instrument/async"]
+[dependencies]
+instrument = { package = "instrument-components", version = "=0.4.0-alpha.4" }
+tokio = { version = "1", features = ["rt", "macros"] }
+TOML
+cargo +stable test --manifest-path "$consumer/Cargo.toml" --no-default-features
+cargo +stable test --manifest-path "$consumer/Cargo.toml" --locked --all-features
+```
+
 ## Before stable publication
 
 Proposed policy for the first stable minor line: keep internal versions aligned
