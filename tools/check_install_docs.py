@@ -69,6 +69,14 @@ def check(root=ROOT):
                 errors.append(f"{path}: expected install commands {commands}")
         if path.startswith("docs/releases/"):
             continue  # Immutable handoff links back to earlier releases.
+        # A Markdown soft break renders as whitespace within the same paragraph.
+        prose = text.replace(framing, "") if path == "README.md" else text
+        for paragraph in re.split(r"\n[ \t]*\n", prose):
+            words = " ".join(paragraph.lower().split())
+            gpib = "gpib" in words and re.search(r"\bfram(?:e[ds]?|ing)\b", words)
+            visa = re.search(r"\bvisa[ -](?:session[ -])?framing\b", words)
+            if gpib or visa:
+                errors.append(f"{path}: keep GPIB/VISA framing notes in the source-only guide")
         for number, line in enumerate(text.splitlines(), 1):
             if path == GUIDE:
                 line = line.replace("--upgrade-from 0.2.0-alpha.1", "")
@@ -78,9 +86,7 @@ def check(root=ROOT):
                 line = line.replace("edge cases in `0.2.0-alpha.1`:", "")
                 line = line.replace("Published `0.2.0-alpha.1` archives", "")
             if path == "README.md":
-                line = line.replace(history, "").replace(framing, "")
-            if re.search(r"gpib.*fram|fram.*gpib", line, re.I):
-                errors.append(f"{path}:{number}: keep GPIB framing notes in the source-only guide")
+                line = line.replace(history, "")
             for version in re.findall(VERSION, line):
                 if version not in (sdk, helpers):
                     errors.append(f"{path}:{number}: unexpected version {version}")

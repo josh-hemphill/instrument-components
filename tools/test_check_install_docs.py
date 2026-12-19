@@ -41,6 +41,12 @@ class InstallDocsTest(unittest.TestCase):
                 ("README.md", "getting-started.md", "missing.md"),
                 (GUIDE, "## Install the public preview",
                  f"## Install the public preview\n{sdk} includes the GPIB framing changes."),
+                (GUIDE, "## Install the public preview",
+                 f"## Install the public preview\n\n{sdk} includes the GPIB\nframing changes."),
+                (GUIDE, "## Install the public preview",
+                 f"## Install the public preview\n\n{sdk} includes VISA session framing."),
+                (GUIDE, "## Install the public preview",
+                 "## Install the public preview\n\n[Details](docs/visa-session-framing.md)"),
                 (GUIDE, "[Keysight]", "[Tektronix]"),
                 (SITE + "initial-testing.md", "## Choosing a real connection",
                  "## Choosing a real connection\nInstall 0.4.0-alpha.3"),
@@ -55,7 +61,7 @@ class InstallDocsTest(unittest.TestCase):
                 (GUIDE, "INTEGRATION.md", "wrong.md"),
                 *((GUIDE, f"{name}/tree/driver-v", f"{name}/tree/v") for name in VENDORS),
             ]:
-                with self.subTest(path=path, token=old[:50]):
+                with self.subTest(path=path, token=old[:50], replacement=new[:100]):
                     target = root / path
                     text = target.read_text(encoding="utf8")
                     self.assertIn(old, text)
