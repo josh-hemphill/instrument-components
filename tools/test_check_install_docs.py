@@ -29,6 +29,7 @@ class InstallDocsTest(unittest.TestCase):
                 (SITE + "index.md", f"**{sdk}**", ""),
                 (SITE + "initial-testing.md", f"`{sdk}`", "`0.4.0-alpha.3`"),
                 ("docs/implementer-helpers.md", f"**{helpers}**", ""),
+                ("README.md", "made after this release", "included in this release"),
                 ("README.md", "driver-sdk-v", "wrong-v"),
                 ("README.md", "releases/tag/v", "releases/tag/broken-v"),
                 (GUIDE, f"**{helpers}**", "**0.1.0-alpha.1**"),

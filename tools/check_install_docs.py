@@ -30,6 +30,7 @@ def check(root=ROOT):
     required = {
         "README.md": [
             f"**{sdk}** is the published", f"published at **{helpers}**", f"](docs/{handoff})",
+            "[GPIB framing changes](docs/visa-session-framing.md) made after this release",
             f"]({REPO}/releases/tag/v{sdk})",
             f"]({REPO}/releases/tag/driver-sdk-v{sdk})",
         ],
