@@ -1,0 +1,16 @@
+[package]
+name = "instrument-model-inventory"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dependencies]
+instrument-api = "=0.4.0-alpha.4"
+instrument-testkit = "=0.4.0-alpha.4"
+instrument-driver-keithley = "=0.4.0-alpha.4"
+instrument-driver-keysight = "=0.4.0-alpha.4"
+instrument-driver-rigol = "=0.4.0-alpha.4"
+instrument-driver-siglent = "=0.4.0-alpha.4"
+instrument-driver-tektronix = "=0.4.0-alpha.4"

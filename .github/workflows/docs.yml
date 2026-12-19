@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - 'docs-site/**'
+      - 'validation/model-inventory/**'
       - 'README.md'
       - 'docs/implementer-helpers.md'
       - 'docs/releases/**'
@@ -42,6 +43,13 @@ jobs:
         run: |
           python tools/check_install_docs.py
           python tools/test_check_install_docs.py
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check published model inventory
+        working-directory: validation/model-inventory
+        run: |
+          cargo test --locked
+          cargo run --quiet --locked > "$RUNNER_TEMP/model-inventory.md"
+          diff -u ../../docs-site/docs/model-inventory.md "$RUNNER_TEMP/model-inventory.md"
       - name: Install MkDocs
         run: pip install -r docs-site/requirements.txt
       - name: Build site

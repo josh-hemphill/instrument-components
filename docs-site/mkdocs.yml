@@ -69,6 +69,7 @@ nav:
   - Initial preview testing: initial-testing.md
   - Discovery: discovery.md
   - Capability matrix: capability-matrix.md
+  - Model qualification inventory: model-inventory.md
   - Instrument classes:
       - DMM: classes/dmm.md
       - DC power supply: classes/dc-power-supply.md
