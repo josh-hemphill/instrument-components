@@ -1,0 +1,59 @@
+CP0001: Type 'InstrumentComponents.Classes.AsyncCounter' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.AsyncDcPowerSupply' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.AsyncDmm' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.AsyncFunctionGenerator' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.AsyncOscilloscope' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.AsyncPowerMeter' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.AsyncSpectrumAnalyzer' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.AsyncSwitch' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.Counter' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.DcPowerSupply' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.Dmm' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.FunctionGenerator' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.Oscilloscope' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.PowerMeter' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.PowerUnit' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.PowerUnitExtensions' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.SpectrumAnalyzer' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.Switch' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.VoltageTrace' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.Waveform' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Classes.WaveformExtensions' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Device.DeviceRef' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Dialects.DialectProfile' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0001: Type 'InstrumentComponents.Dialects.DialectRegistry' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Catalog.DeviceCatalog InstrumentComponents.Catalog.DeviceCatalog.FromDevices(InstrumentComponents.Session.ISessionOpener, System.Collections.Generic.IReadOnlyList<InstrumentComponents.Classifier.DiscoveredDevice>)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Catalog.DeviceCatalog InstrumentComponents.Catalog.DeviceCatalog.FromDevicesWithObserver(InstrumentComponents.Session.ISessionOpener, System.Collections.Generic.IReadOnlyList<InstrumentComponents.Classifier.DiscoveredDevice>, InstrumentComponents.Diagnostics.ICommsObserver?, InstrumentComponents.Session.IAsyncSessionOpener?)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Catalog.DeviceCatalog InstrumentComponents.Catalog.DeviceCatalog.FromFixture(string, InstrumentComponents.Mock.ScriptedFixture)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Catalog.DeviceCatalog InstrumentComponents.Catalog.DeviceCatalog.WithConnectOptions(InstrumentComponents.Connect.ConnectOptions)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Catalog.DeviceCatalog InstrumentComponents.Discovery.Discovery.Scan()' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.Counter InstrumentComponents.Catalog.DeviceCatalog.OpenCounter(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.DcPowerSupply InstrumentComponents.Catalog.DeviceCatalog.OpenDcPowerSupply(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.Dmm InstrumentComponents.Catalog.DeviceCatalog.OpenDmm(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.FunctionGenerator InstrumentComponents.Catalog.DeviceCatalog.OpenFunctionGenerator(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.Oscilloscope InstrumentComponents.Catalog.DeviceCatalog.OpenOscilloscope(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.PowerMeter InstrumentComponents.Catalog.DeviceCatalog.OpenPowerMeter(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.SpectrumAnalyzer InstrumentComponents.Catalog.DeviceCatalog.OpenSpectrumAnalyzer(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Classes.Switch InstrumentComponents.Catalog.DeviceCatalog.OpenSwitch(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Connect.ConnectOptions InstrumentComponents.Catalog.DeviceCatalog.ConnectOptions.get' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Device.DeviceRef InstrumentComponents.Catalog.DeviceCatalog.Device(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Device.DeviceRef InstrumentComponents.Catalog.DeviceCatalog.DeviceById(InstrumentComponents.Identity.DeviceId)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Device.DeviceRef InstrumentComponents.Catalog.DeviceCatalog.ReconnectByIdentity(InstrumentComponents.Identity.DeviceId)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Diagnostics.DeviceHealth InstrumentComponents.Catalog.DeviceCatalog.Health(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Dialects.DialectProfile InstrumentComponents.Session.AsyncInstrumentSession.DialectFor(InstrumentComponents.Kind.InstrumentKind)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Dialects.DialectProfile InstrumentComponents.Session.InstrumentSession.DialectFor(InstrumentComponents.Kind.InstrumentKind)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Discovery.Discovery InstrumentComponents.Discovery.Discovery.ConnectOptions(InstrumentComponents.Connect.ConnectOptions)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Discovery.Discovery InstrumentComponents.Discovery.Discovery.ManualAddress(string)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Discovery.Discovery InstrumentComponents.Discovery.Discovery.Observer(InstrumentComponents.Diagnostics.ICommsObserver)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Discovery.Discovery InstrumentComponents.Discovery.Discovery.OverrideKinds(string, System.Collections.Generic.IReadOnlyList<InstrumentComponents.Kind.InstrumentKind>)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Discovery.Discovery InstrumentComponents.Discovery.Discovery.WithProbePolicy(InstrumentComponents.Probe.ProbePolicy)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Discovery.Discovery InstrumentComponents.Discovery.Discovery.WithRegistry(InstrumentComponents.Registry.ModelRegistry)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'InstrumentComponents.Discovery.Discovery.Discovery(InstrumentComponents.Enumerator.IResourceEnumerator, InstrumentComponents.Session.ISessionOpener, InstrumentComponents.Registry.ModelRegistry, InstrumentComponents.Session.IAsyncSessionOpener?)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'System.Collections.Generic.IReadOnlyList<InstrumentComponents.Classifier.DiscoveredDevice> InstrumentComponents.Catalog.DeviceCatalog.Devices.get' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'System.Collections.Generic.IReadOnlyList<InstrumentComponents.Classifier.DiscoveredDevice> InstrumentComponents.Catalog.DeviceCatalog.DevicesByKind(InstrumentComponents.Kind.InstrumentKind)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'System.Threading.Tasks.Task<InstrumentComponents.Catalog.DeviceCatalog> InstrumentComponents.Discovery.Discovery.ScanAsync(System.Threading.CancellationToken)' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'uint? InstrumentComponents.Session.AsyncInstrumentSession.PowerSupplyChannelCount.get' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'uint? InstrumentComponents.Session.InstrumentSession.PowerSupplyChannelCount.get' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'void InstrumentComponents.Catalog.DeviceCatalog.PrintSummary()' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'void InstrumentComponents.Session.AsyncInstrumentSession.PowerSupplyChannelCount.set' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
+CP0002: Member 'void InstrumentComponents.Session.InstrumentSession.PowerSupplyChannelCount.set' exists on legacy/InstrumentComponents.dll but not on preview/InstrumentComponents.dll
