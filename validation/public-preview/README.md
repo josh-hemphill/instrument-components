@@ -47,6 +47,8 @@ in each ecosystem use 0.1.0-alpha.2 and the remainder use 0.4.0-alpha.4.
 The second gate checks the six crates and six NuGets used by this example
 against those same pins, including cache bytes, Cargo lock entries, NuGet
 restore metadata, execution flags, native hash and checkout revision.
+The archive SHA-512 must match its cache sidecar. The restore content
+hash must match NuGet metadata and may differ from the archive hash.
 Keep the output intact until verification finishes. Inspect the eight
 successful phases, logs and executable in each hosted artifact.
 

@@ -158,7 +158,21 @@ def verify(out, framework, rid, revision, expected):
         data = (cache / path / f"{name.lower()}.{SDK}.nupkg").read_bytes()
         digest = expected[name]["sha256"]
         check(data, digest, name)
-        if base64.b64encode(hashlib.sha512(data).digest()).decode() != lib["sha512"]:
+        # A signed public archive and the restore content can have different hashes.
+        sidecar = cache / path / f"{name.lower()}.{SDK}.nupkg.sha512"
+        if (
+            sidecar.read_text(encoding="utf-8-sig").strip()
+            != base64.b64encode(hashlib.sha512(data).digest()).decode()
+        ):
+            raise ValueError("Wrong archive SHA512: " + name)
+        metadata = json.loads(
+            (cache / path / ".nupkg.metadata").read_text(encoding="utf-8-sig")
+        )
+        if metadata["source"] != "https://api.nuget.org/v3/index.json":
+            raise ValueError("Wrong NuGet feed: " + name)
+        if metadata["contentHash"] != lib["sha512"] or not re.fullmatch(
+            r"[A-Za-z0-9+/]{86}==", lib["sha512"]
+        ):
             raise ValueError("Wrong NuGet SHA512: " + name)
         wanted.append(dict(ecosystem="NuGet", name=name, version=SDK, sha256=digest))
     if sorted(proof["packages"], key=lambda p: p["name"]) != sorted(

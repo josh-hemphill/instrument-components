@@ -58,10 +58,24 @@ class Public(unittest.TestCase):
             else:
                 path = f"{n.lower()}/{v}"
                 digest = write(self.cache / path / f"{n.lower()}.{v}.nupkg", data)
+                content = base64.b64encode(
+                    hashlib.sha512(data + b"content").digest()
+                ).decode()
+                (self.cache / path / f"{n.lower()}.{v}.nupkg.sha512").write_bytes(
+                    base64.b64encode(hashlib.sha512(data).digest())
+                )
+                (self.cache / path / ".nupkg.metadata").write_text(
+                    json.dumps(
+                        dict(
+                            source="https://api.nuget.org/v3/index.json",
+                            contentHash=content,
+                        )
+                    )
+                )
                 self.assets["libraries"][n + "/" + v] = dict(
                     type="package",
                     path=path,
-                    sha512=base64.b64encode(hashlib.sha512(data).digest()).decode(),
+                    sha512=content,
                 )
                 row.update(ecosystem="NuGet", sha256=digest)
             self.expected[n]["sha256"] = digest
@@ -89,6 +103,11 @@ class Public(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Archive differs"):
                 self.verify()
             archive.write_bytes(data)
+
+    def test_sidecar(self):
+        next(self.cache.rglob("*.sha512")).write_text("bad")
+        with self.assertRaisesRegex(ValueError, "Wrong archive SHA512"):
+            self.verify()
 
     def test_metadata(self):
         self.lock = self.lock.replace("registry+", "git+", 1)
