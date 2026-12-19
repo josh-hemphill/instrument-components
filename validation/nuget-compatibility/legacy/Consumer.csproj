@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="InstrumentComponents" Version="[0.1.1]" />
+    <PackageReference Include="InstrumentComponents.OpenTap" Version="[0.1.1]" />
+    <PackageReference Include="InstrumentComponents.OpenTap.Visa" Version="[0.1.1]" />
+    <PackageReference Include="InstrumentComponents.Visa" Version="[0.1.1]" />
+  </ItemGroup>
+</Project>

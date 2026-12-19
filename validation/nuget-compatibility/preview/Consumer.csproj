@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="InstrumentComponents" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Abstractions" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Analysis" Version="[0.1.0-alpha.2]" />
+    <PackageReference Include="InstrumentComponents.Drivers.Keithley" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Drivers.Keysight" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Drivers.Rigol" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Drivers.Siglent" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Drivers.Tektronix" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.IO" Version="[0.1.0-alpha.2]" />
+    <PackageReference Include="InstrumentComponents.OpenTap" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.OpenTap.Visa" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Runtime" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Scpi" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.TestKit" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Visa" Version="[0.4.0-alpha.4]" />
+    <PackageReference Include="InstrumentComponents.Workflows" Version="[0.1.0-alpha.2]" />
+  </ItemGroup>
+</Project>
