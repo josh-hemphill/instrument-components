@@ -42,7 +42,7 @@ class CandidateTests(unittest.TestCase):
         result = subprocess.run([sys.executable, ROOT / f'tools/validate-{kind}-release.py',
                                  '--repository', self.root, *args], text=True, capture_output=True)
         if error:
-            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(result.returncode, 2 if error == 'unrecognized arguments' else 1)
             self.assertEqual(result.stdout, '')
             self.assertNotIn('Traceback', result.stderr)
             self.assertIn(error, result.stderr)
@@ -57,12 +57,21 @@ class CandidateTests(unittest.TestCase):
             self.cli(kind, FLAG, '--tag', prefix + version + '-alpha.4', error='Tag does not match')
             for short in ('--stable', '--stable-cand'):
                 self.cli(kind, short, error='unrecognized arguments')
+        self.fixture('0.4.0-alpha.4', '0.1.0-alpha.2', '0.4.0a4')
+        for kind, prefix, version in [('sdk', 'driver-sdk-v', '0.4.0-alpha.4'),
+                                      ('helpers', 'helpers-v', '0.1.0-alpha.2')]:
+            self.cli(kind, ok=version)
+            self.cli(kind, '--tag', prefix + version, ok=version)
+            self.cli(kind, FLAG, '--tag', prefix + version, error='Expected stable')
         self.fixture('0.9.0-beta.2', '0.2.0-rc.3', '0.9.0b2')
         for kind, version in [('sdk', '0.9.0-beta.2'), ('helpers', '0.2.0-rc.3')]:
             self.cli(kind, ok=version)
             self.cli(kind, FLAG, error='Expected stable')
         self.fixture('0.4.0-alpha.4', '0.1.0', '0.4.0a4')
         self.cli('helpers', FLAG, error='Expected stable')
+
+        self.fixture(helpers='0.1.0-alpha.2')
+        self.cli('helpers', error='Expected preview')
 
     def test_normalization(self):
         for suffix, pep in [('', ''), ('-alpha.0', 'a0'), ('-beta.7', 'b7'), ('-rc.12', 'rc12')]:
@@ -73,6 +82,23 @@ class CandidateTests(unittest.TestCase):
             self.fixture(invalid)
             self.cli('sdk', FLAG, error='Expected stable')
             self.cli('sdk', error='Expected preview')
+
+    def test_msbuild_names_ignore_case(self):
+        for args, versions in [([FLAG], ()), ([], ('0.4.0-alpha.4', '0.1.0-alpha.2', '0.4.0a4'))]:
+            for kind, suffix, field, value, diagnostic in [
+                ('sdk', 'Runtime', 'PackageID', 'Another', 'NuGet package identity drift'),
+                ('helpers', 'IO', 'packageVersion', '0.0.9', 'NuGet version drift'),
+                ('sdk', 'Scpi', 'assemblyName', 'Wrong', 'NuGet package identity drift'),
+                ('helpers', 'Analysis', 'VERSION', '0.0.9', 'NuGet version drift'),
+            ]:
+                with self.subTest(mode=args, field=field):
+                    self.fixture(*versions)
+                    name = 'InstrumentComponents.' + suffix
+                    target = self.root / 'dotnet/src' / name / (name + '.csproj')
+                    text = target.read_text(encoding='utf-8')
+                    extra = f'<{field}>{value}</{field}>'
+                    target.write_text(text.replace('</Version>', '</Version>' + extra), encoding='utf-8')
+                    self.cli(kind, *args, error=diagnostic)
 
     def test_drift(self):
         runtime = 'crates/instrument-runtime/Cargo.toml'
@@ -88,6 +114,8 @@ class CandidateTests(unittest.TestCase):
             ('helpers', workflows, 'version = "0.1.0"', 'version = "0.0.9"', 'version/MSRV'),
             ('sdk', project, '<Version>0.4.0', '<Version>0.3.0', 'NuGet version'),
             ('helpers', helper, '<Version>', '<PackageId>Other</PackageId><Version>', 'NuGet package identity'),
+            ('sdk', 'tools/driver-tools/pyproject.toml', 'name = "instrument-driver-tools"', 'name = "other"', 'wheel name'),
+            ('sdk', runtime, '[dependencies]', '[build-dependencies]\ninstrument-api = { path = "../instrument-api", version = "=0.4.0" }\n[dependencies]', 'Internal build-dependencies'),
             ('sdk', TOOL, 'VERSION = "0.4.0"', 'VERSION = "0.3.0"', 'runtime/wheel'),
             ('sdk', 'tools/driver-tools/pyproject.toml', 'version = "0.4.0"', 'version = "0.3.0"', 'wheel version'),
             ('helpers', HELPERS, '"sdkVersion": "0.4.0"', '"sdkVersion": "0.3.0"', 'checked SDK cohort'),

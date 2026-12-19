@@ -5,7 +5,6 @@ import json
 from pathlib import Path
 import runpy
 import tomllib
-import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,13 +29,14 @@ def validate(root=ROOT, tag=None, *, stable_candidate=False):
         crate = tomllib.loads((root/'crates'/rust/'Cargo.toml').read_text(encoding='utf-8'))
         if crate['package']['version'] != version or crate['package']['rust-version'] != '1.85':
             raise ValueError('Helper version/MSRV drift: ' + rust)
-        project = ET.parse(root/'dotnet/src'/dotnet/(dotnet+'.csproj')).getroot()
-        if project.findtext('.//Version') != version or project.findtext('.//TargetFramework') != 'net8.0' or project.findtext('.//IsAotCompatible') != 'true':
+        project = checks['read_project'](root, dotnet)
+        if ([v.text for v in project.iter('targetframework')] != ['net8.0']
+                or [v.text for v in project.iter('isaotcompatible')] != ['true']):
             raise ValueError('Neutral helper project metadata drift: ' + dotnet)
     # Optional helpers must not become base runtime/core implementation dependencies.
     for name in ['InstrumentComponents.Abstractions', 'InstrumentComponents.Runtime', 'InstrumentComponents.Scpi', 'InstrumentComponents']:
-        project = ET.parse(root/'dotnet/src'/name/(name+'.csproj')).getroot()
-        if any(Path(r.get('Include').replace('\\','/')).stem in release['nugetPackages'] for r in project.findall('.//ProjectReference')):
+        project = checks['read_project'](root, name)
+        if any(Path(r.get('Include').replace('\\','/')).stem in release['nugetPackages'] for r in project.findall('.//projectreference')):
             raise ValueError('Optional helper leaked into base dependency graph: ' + name)
     if set(release['frameworks']) != {'net8.0','net10.0'} or set(release['runtimeIdentifiers']) != {'linux-x64','win-x64'} or release['publicationRequiresNativePlatformJobs'] is not True or release['hardwareValidated'] is not False:
         raise ValueError('Required native consumer qualification matrix drift')

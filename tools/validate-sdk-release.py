@@ -26,6 +26,14 @@ def check_identity(manifest, prefix, tag, stable):
     return version.split('-')[0] + {'alpha': 'a', 'beta': 'b', 'rc': 'rc'}[match[1]] + match[2]
 
 
+def read_project(root, name):
+    project = ET.parse(root/'dotnet/src'/name/(name+'.csproj')).getroot()
+    # MSBuild property and item names ignore case. Keep values and paths exact.
+    for node in project.iter():
+        node.tag = node.tag.casefold()
+    return project
+
+
 def check_graph(root, manifest, sdk_version, rust, dotnet):
     """Check the literal internal dependency declarations used by this cohort."""
     for key, expected in [('rustPackages', rust), ('nugetPackages', dotnet)]:
@@ -49,17 +57,17 @@ def check_graph(root, manifest, sdk_version, rust, dotnet):
             if internal != required:
                 raise ValueError(f'Internal {table} drift: {name}')
     for name, edges in dotnet.items():
-        project = ET.parse(root/'dotnet/src'/name/(name+'.csproj')).getroot()
+        project = read_project(root, name)
         expected = sorted(f'../{dep}/{dep}.csproj' for dep in edges)
-        actual = sorted(r.attrib['Include'].replace('\\', '/') for r in project.iter('ProjectReference'))
-        if actual != expected or project.findall('.//PackageReference'):
+        actual = sorted(r.attrib['Include'].replace('\\', '/') for r in project.iter('projectreference'))
+        if actual != expected or project.findall('.//packagereference'):
             raise ValueError('Project dependency drift: ' + name)
-        if edges and not any(i.get('Project') == '../../DriverSdk.Package.targets' for i in project.findall('Import')):
+        if edges and not any(i.get('Project') == '../../DriverSdk.Package.targets' for i in project.findall('import')):
             raise ValueError('NuGet exact SDK dependency policy missing: ' + name)
-        if any(node.text != name for key in ('PackageId', 'AssemblyName') for node in project.iter(key)):
+        if any(node.text != name for key in ('packageid', 'assemblyname') for node in project.iter(key)):
             raise ValueError('NuGet package identity drift: ' + name)
-        if ([v.text for v in project.iter('Version')] != [manifest['version']]
-                or any(v.text != manifest['version'] for v in project.iter('PackageVersion'))):
+        if ([v.text for v in project.iter('version')] != [manifest['version']]
+                or any(v.text != manifest['version'] for v in project.iter('packageversion'))):
             raise ValueError('NuGet version drift: ' + name)
 
 
