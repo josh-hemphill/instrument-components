@@ -132,6 +132,27 @@ cargo +stable test --manifest-path "$consumer/Cargo.toml" --no-default-features
 cargo +stable test --manifest-path "$consumer/Cargo.toml" --locked --all-features
 ```
 
+## Check strict TestKit replay
+
+Run the [public connector scenarios](../crates/instrument-testkit/tests/replay.rs)
+from the workspace root. The second command repeats the five synchronous
+cases and adds five native async cases.
+
+```sh
+cargo +stable test --locked -p instrument-testkit --test replay --no-default-features
+cargo +stable test --locked -p instrument-testkit --test replay --all-features
+```
+
+For a single-session replay, check each operation result, the event sequence,
+one open and one close attempt, and `Script::assert_complete()`. A scripted
+failure consumes a step. Even a failed close counts as an attempt, so completion
+alone cannot establish successful cleanup. A wrong command or raw byte bound
+leaves a violation even after the queue empties. An invalid text bound or zero
+status deadline fails before consuming a step. Text limits count UTF-8 bytes.
+
+These tests exercise in-memory Rust scripts only. They provide no evidence
+about transport framing, hardware cleanup or cross-language equivalence.
+
 ## Before stable publication
 
 Proposed policy for the first stable minor line: keep internal versions aligned
