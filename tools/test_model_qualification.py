@@ -38,9 +38,9 @@ class Fixture(unittest.TestCase):
         return digest
 
     def add(self, kind="mock", *, expected=None, actual=None, passed=True,
-            reviewed=True, at=START, expires=END, **scope):
+            reviewed=True, at=START, expires=END, url="https://example.org/runs/1", **scope):
         identity = dict(scope=self.scope | scope, kind=kind, at=at, expires=expires,
-                        url="https://example.org/runs/1")
+                        url=url)
         run = dict(identity, passed=passed)
         for role, data in [("expected", expected), ("actual", actual)]:
             if data is None:
@@ -220,6 +220,29 @@ class CliTests(Fixture):
         reviews.write_text(json.dumps(self.reviews))
         return subprocess.run([sys.executable, q.__file__, self.path, "--reviews", reviews,
                                "--as-of", NOW], text=True, capture_output=True)
+
+    def test_run_links(self):
+        for url in ["https://example.org:65535/run", "https://example.org:443/run?id=42",
+                    "https://127.0.0.1/a%20b"]:
+            with self.subTest(url=url):
+                self.runs.clear()
+                self.reviews.clear()
+                self.add(url=url)
+                self.report()
+                result = self.invoke()
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("mock-verified", result.stdout)
+        for authority in ["example.org:65536", "example.org:99999", "example.org:0",
+                          "example..org", "x.-bad", "bad-.org", "a"*64, "256.0.0.1",
+                          "user@example.org", "example.org:", "example.org?query=x"]:
+            with self.subTest(authority=authority):
+                self.runs.clear()
+                self.reviews.clear()
+                self.add(url=f"https://{authority}/run")
+                (self.path / "ledger.json").write_text(json.dumps(dict(runs=self.runs)))
+                result = self.invoke()
+                self.assertEqual(result.returncode, 2)
+                self.assertEqual(result.stdout, "")
 
     def test_empty(self):
         expected = self.report()

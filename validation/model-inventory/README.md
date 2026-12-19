@@ -90,7 +90,7 @@ A run contains exactly the following fields.
 | `scope` | Exact object described below |
 | `kind` | `mock` or `hardware` |
 | `at`, `expires` | UTC seconds in the format shown above. Reviewers approve the validity interval with the run. |
-| `url` | HTTPS run link including a path. The evaluator never follows it. |
+| `url` | ASCII HTTPS link with a nonempty path, DNS hostname or canonical IPv4 address, no credentials and optional port 1–65535 (up to five digits). The evaluator never follows it. |
 | `expected`, `actual` | SHA-256 digests of the two artifacts |
 | `passed` | Boolean outcome reported by the runner |
 

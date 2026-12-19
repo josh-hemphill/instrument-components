@@ -7,7 +7,9 @@ import sys
 import tomllib
 from datetime import datetime
 from fractions import Fraction
+from ipaddress import IPv4Address
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from qualification_logs import sha
 
@@ -63,6 +65,21 @@ def instant(value):
     require(re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z", text(value)),
             "expected UTC timestamp")
     return datetime.fromisoformat(value)
+
+
+def validate_link(value):
+    # Restrict evidence links to ASCII DNS names or canonical IPv4, no credentials.
+    parts = urlsplit(text(value))
+    host = parts.hostname or ""
+    labels = host.split(".")
+    require(parts.scheme == "https" and re.fullmatch(r"[A-Za-z0-9.-]+(?::[0-9]{1,5})?", parts.netloc)
+            and len(host) <= 253 and all(re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
+                                         for label in labels), "invalid HTTPS host")
+    if labels[-1].isdigit():
+        IPv4Address(host)
+    require(parts.port != 0 and parts.path.strip("/") and value.isascii() and value.count("#") <= 1
+            and re.fullmatch(r"[A-Za-z0-9._~:/?#@!$&'()+,;=%*-]+", value)
+            and not re.search(r"%(?![0-9A-Fa-f]{2})", value), "invalid run URL")
 
 
 def inventory():
@@ -146,7 +163,7 @@ def evaluate(directory, reviews, as_of):
         key = check_scope(scope, catalog)
         kind = run["kind"]
         require(kind in KINDS and type(run["passed"]) is bool, "invalid run")
-        require(re.fullmatch(r"https://[A-Za-z0-9][A-Za-z0-9.-]*(?::[0-9]+)?/[^\s]+", text(run["url"])), "invalid run URL")
+        validate_link(run["url"])
         at, expiry = instant(run["at"]), instant(run["expires"])
         require(at <= now and at < expiry, "future or invalid run time")
         event = (key, kind, at)
