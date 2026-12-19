@@ -1,6 +1,6 @@
 # OpenTAP integration
 
-The OpenTAP pack supplies 13 resource types and 174 typed steps covering all 164 current SDK operation IDs. Resources derive from `DeviceInstrument` and use protocol-neutral handles. The host either calls `AttachDevice(handle, ownsHandle: false)` before Open or sets the session-local `OpenTapDevices.Provider` to an explicitly composed provider. The provider owns handles it opens. Resource Close disposes only owned handles.
+The OpenTAP pack supplies 13 resource types and 196 typed steps covering all 186 current SDK operation IDs. Resources derive from `DeviceInstrument` and use protocol-neutral handles. The host either calls `AttachDevice(handle, ownsHandle: false)` before Open or sets the session-local `OpenTapDevices.Provider` to an explicitly composed provider. The provider owns handles it opens. Resource Close disposes only owned handles.
 
 All class views use one attached handle. Resource Open validates class capabilities without sending an IDN query. Identity, Reset and Shutdown are explicit steps. SafeShutdown requests Shutdown before a separate Reset; a Shutdown failure aborts the Reset. Unknown complete output inventory must fail explicitly. There is no editable mutable output-channel count on the resource.
 
@@ -13,3 +13,26 @@ The OpenTAP host is validated separately from the Native AOT SDK consumer and is
 For the new stateful operations, follow [the extended SDK integration plan](extended-capability-migration.md). The optional OpenTapGpibDeviceProvider now supplies coordinated GPIB adaptation over truthful host-owned sessions; the existing text-oriented provider remains separate. The [extended plugin support guide](opentap-guidance-support.md) documents new controls, schemas, lifecycle behavior and remaining application work. Future SDK operations still require a deliberate manifest mapping, implementation and execution proof.
 
 For interval stop holdoff and unit-aware spectra, see [the migration guide](https://github.com/josh-hemphill/instrument-components/blob/latest/docs-site/docs/csharp/counter-spectrum-migration.md). These new APIs require a matching future package cohort.
+
+## Moving saved plans from 0.1.1 to 0.4.0-alpha.4
+
+Keep a copy of the original plan, resource settings and package lock. The
+managed migration check reloaded all 74 legacy step types with eight named
+resources. It executed three synthetic DMM cases. Test your own settings,
+bindings and result consumers before using a migrated plan on a bench.
+
+- Set analyzer center, span, RBW and VBW explicitly. When the Hertz element
+  was absent, the old pack loaded zero for each. The preview loaded 1 GHz,
+  1 MHz, 1 kHz and 1 kHz respectively. Explicit settings survived both loads.
+- Review temperature results even when the verdict is Pass. The same
+  synthetic value of 1.25 was labeled `C` by the old pack and `Unknown`
+  by the preview. If a limit requires Celsius, reject unknown units and
+  verify the instrument configuration and driver metadata before evaluating
+  that limit. Never infer a unit from the old plan.
+- Replace borrowed session attachment with a borrowed device handle and
+  dispose it after resource Close. Verify that identity and safe shutdown
+  still reference the intended resource. Check fetch and read units against
+  actual returned quantities.
+
+See the [saved-plan validation procedure](https://github.com/josh-hemphill/instrument-components/tree/latest/validation/opentap-migration)
+for the exact scope and local checks.
