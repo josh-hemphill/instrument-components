@@ -190,6 +190,7 @@
     "SpectrumAnalyzerCaptureTimeTrace": "FreshTimeCapture",
     "SpectrumAnalyzerFetchCompletedTimeTrace": "SweepFetch",
     "OscilloscopePollSingle": "ScopePoll",
-    "OscilloscopeAbortAcquisition": "ScopeAbort"
+    "OscilloscopeAbortAcquisition": "ScopeAbort",
+    "OscilloscopeConfigurePulseWidthTrigger": "Configuration"
   }
 }

@@ -96,6 +96,22 @@
       "Main": "Main",
       "Window": "Window",
       "Zone": "Zone"
+    },
+    "pulse_trigger_source": {
+      "Channel1": "Channel1",
+      "Channel2": "Channel2",
+      "External": "External",
+      "External5": "External5"
+    },
+    "pulse_polarity": {
+      "Positive": "Positive",
+      "Negative": "Negative"
+    },
+    "pulse_width_condition": {
+      "LongerThan": "LongerThan",
+      "ShorterThan": "ShorterThan",
+      "Equal": "Equal",
+      "NotEqual": "NotEqual"
     }
   },
   "operations": [
@@ -3541,6 +3557,50 @@
         "path": "spec/extended-capabilities.md",
         "symbol": "OscilloscopeAbortAcquisition",
         "line": 130
+      }
+    },
+    {
+      "id": "OscilloscopeConfigurePulseWidthTrigger",
+      "kind": "Oscilloscope",
+      "method": "configure_pulse_width_trigger",
+      "parameters": [
+        {
+          "name": "source",
+          "type": "pulse_trigger_source",
+          "constraint": "enum"
+        },
+        {
+          "name": "polarity",
+          "type": "pulse_polarity",
+          "constraint": "enum"
+        },
+        {
+          "name": "condition",
+          "type": "pulse_width_condition",
+          "constraint": "enum"
+        },
+        {
+          "name": "width_seconds",
+          "type": "number",
+          "constraint": "positive"
+        },
+        {
+          "name": "level_volts",
+          "type": "number",
+          "constraint": "finite"
+        },
+        {
+          "name": "maximum_error_seconds",
+          "type": "number",
+          "constraint": "nonnegative"
+        }
+      ],
+      "result": "quantity",
+      "unit": "Second",
+      "source": {
+        "path": "spec/extended-capabilities.md",
+        "symbol": "OscilloscopeConfigurePulseWidthTrigger",
+        "line": 207
       }
     }
   ],

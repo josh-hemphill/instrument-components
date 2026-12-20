@@ -193,6 +193,7 @@ impl Profile {
                     CatalogOperation::OscilloscopeWaitSingle
                         | CatalogOperation::OscilloscopePollSingle
                         | CatalogOperation::OscilloscopeAbortAcquisition
+                        | CatalogOperation::OscilloscopeConfigurePulseWidthTrigger
                         | CatalogOperation::DmmArmImmediate
                 )
             {

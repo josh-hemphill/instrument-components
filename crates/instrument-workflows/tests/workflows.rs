@@ -85,6 +85,13 @@ impl Backend {
             CatalogRequest::SpectrumAnalyzerSetInputImpedance { ohms } => s.input = ohms,
             CatalogRequest::SpectrumAnalyzerSetCenterFrequency { hz } => s.carrier = hz,
             CatalogRequest::SpectrumAnalyzerSetSweepTime { seconds } => s.sweep = seconds,
+            CatalogRequest::OscilloscopeConfigurePulseWidthTrigger { .. } => {
+                return Ok(CatalogReply::Quantity(Quantity {
+                    value: 0.0120001,
+                    unit: Unit::Second,
+                    status: MeasurementStatus::Valid,
+                }))
+            }
             CatalogRequest::OscilloscopeCaptureWaveform { channel } => {
                 return Ok(CatalogReply::CalibratedWaveform(CalibratedWaveform {
                     time_s: vec![0.0, 1.0],
@@ -760,6 +767,43 @@ mod asynchronous {
                     case.check(&trace, client.snapshot());
                     client.close(false).await.unwrap();
                 }
+            }
+        });
+    }
+    #[test]
+    fn pulse_width_configuration_async_and_worker_preserve_epoch_guards() {
+        runtime(true).block_on(async {
+            for mode in [ExecutionMode::WorkerAsync, ExecutionMode::NativeAsync] {
+                let t = Arc::new(Trace::default());
+                let client = open_async(&t, mode == ExecutionMode::WorkerAsync).await;
+                let opened = pulse_requirements(mode)
+                    .evaluate_opened_async(&client, None)
+                    .unwrap();
+                assert!(!opened.has_known_failure() && !opened.has_unknown());
+                {
+                    let owner = client.reserve(PULSE_SEQUENCE, options(), stop()).unwrap();
+                    let scope = owner.as_oscilloscope();
+                    let configure = || {
+                        scope.configure_pulse_width_trigger(
+                            PulseTriggerSource::Channel2,
+                            PulsePolarity::Negative,
+                            PulseWidthCondition::ShorterThan,
+                            0.012,
+                            -0.75,
+                            0.000001,
+                        )
+                    };
+                    assert_eq!(configure().await.unwrap().value, 0.0120001);
+                    assert!(scope.capture_waveform(2).await.is_err());
+                    scope.single().await.unwrap();
+                    assert!(configure().await.is_err());
+                    scope.wait_single().await.unwrap();
+                    assert!(configure().await.is_err());
+                    scope.capture_waveform(2).await.unwrap();
+                    owner.complete().unwrap();
+                    assert_eq!(calls(&t), PULSE_SEQUENCE);
+                }
+                client.close(false).await.unwrap();
             }
         });
     }
@@ -2422,6 +2466,159 @@ fn shared_forward_origin_expires_before_native_and_worker_admission() {
             client.close(false).await.unwrap();
         }
     });
+}
+
+const PULSE_SEQUENCE: [CatalogOperation; 4] = [
+    CatalogOperation::OscilloscopeConfigurePulseWidthTrigger,
+    CatalogOperation::OscilloscopeSingle,
+    CatalogOperation::OscilloscopeWaitSingle,
+    CatalogOperation::OscilloscopeCaptureWaveform,
+];
+
+fn pulse_requirements(mode: ExecutionMode) -> WorkflowRequirements {
+    WorkflowRequirements::new(
+        mode,
+        RequirementSet {
+            operations: PULSE_SEQUENCE.into(),
+            ..Default::default()
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn pulse_width_sequence_requires_all_effective_operations_before_configuration() {
+    let requirements = pulse_requirements(ExecutionMode::Sync);
+    for missing in PULSE_SEQUENCE {
+        let t = Arc::new(Trace::default());
+        *t.omitted_operation.lock().unwrap() = Some(missing.runtime_operation());
+        let passive = requirements
+            .inspect(&registry(&t), &candidate(), &Selection::default(), None)
+            .unwrap();
+        assert!(passive.has_unknown());
+        assert_eq!(t.opens.load(Ordering::Acquire), 0);
+        let client = open(&t);
+        let declared = EndpointFacts {
+            operations: Some([(missing, true)].into()),
+            ..Default::default()
+        };
+        let effective = requirements
+            .evaluate_opened(&client, Some(&declared))
+            .unwrap();
+        assert!(effective
+            .findings
+            .iter()
+            .any(|f| f.requirement == format!("Operation:{missing:?}")
+                && f.availability == RequirementAvailability::Unavailable));
+        let failure = client
+            .reserve(PULSE_SEQUENCE, options(), stop())
+            .err()
+            .unwrap();
+        assert_eq!(
+            failure.driver.unwrap().kind,
+            ErrorKind::UnsupportedOperation
+        );
+        assert!(calls(&t).is_empty());
+        if missing == CatalogOperation::OscilloscopeConfigurePulseWidthTrigger {
+            client
+                .as_oscilloscope()
+                .set_trigger_slope("Positive".into())
+                .unwrap();
+            client
+                .capture_channels(&scope(), stop())
+                .unwrap()
+                .require_complete()
+                .unwrap();
+            assert_eq!(
+                &calls(&t)[..3],
+                &[
+                    CatalogOperation::OscilloscopeSetTriggerSlope,
+                    CatalogOperation::OscilloscopeSingle,
+                    CatalogOperation::OscilloscopeWaitSingle
+                ]
+            );
+        }
+    }
+}
+
+#[test]
+fn pulse_width_configuration_is_owned_and_requires_a_fresh_single() {
+    let t = Arc::new(Trace::default());
+    let client = open(&t);
+    let owner = client.reserve(PULSE_SEQUENCE, options(), stop()).unwrap();
+    let scope = owner.as_oscilloscope();
+    let configure = || {
+        scope.configure_pulse_width_trigger(
+            PulseTriggerSource::Channel2,
+            PulsePolarity::Negative,
+            PulseWidthCondition::ShorterThan,
+            0.012,
+            -0.75,
+            0.000001,
+        )
+    };
+    assert!(client
+        .as_oscilloscope()
+        .configure_pulse_width_trigger(
+            PulseTriggerSource::Channel1,
+            PulsePolarity::Positive,
+            PulseWidthCondition::LongerThan,
+            0.010,
+            0.5,
+            0.
+        )
+        .is_err());
+    assert_eq!(configure().unwrap().value, 0.0120001);
+    assert_eq!(client.snapshot().backend, BackendOwnership::None);
+    assert!(scope.capture_waveform(2).is_err());
+    scope.single().unwrap();
+    assert!(configure().is_err());
+    scope.wait_single().unwrap();
+    assert!(configure().is_err());
+    scope.capture_waveform(2).unwrap();
+    owner.complete().unwrap();
+    assert_eq!(calls(&t), PULSE_SEQUENCE);
+}
+
+#[test]
+fn pulse_width_reconfiguration_after_verified_stop_requires_rearming() {
+    use CatalogOperation::{
+        OscilloscopeAbortAcquisition as Abort, OscilloscopeCaptureWaveform as Capture,
+        OscilloscopeConfigurePulseWidthTrigger as Configure, OscilloscopePollSingle as Poll,
+        OscilloscopeSingle as Single,
+    };
+    let t = Arc::new(Trace::default());
+    t.not_ready.store(1, Ordering::Release);
+    let client = open(&t);
+    let owner = client
+        .reserve([Configure, Single, Poll, Abort, Capture], options(), stop())
+        .unwrap();
+    let scope = owner.as_oscilloscope();
+    let program = || {
+        scope.configure_pulse_width_trigger(
+            PulseTriggerSource::Channel2,
+            PulsePolarity::Negative,
+            PulseWidthCondition::ShorterThan,
+            0.012,
+            -0.75,
+            0.000001,
+        )
+    };
+    program().unwrap();
+    scope.single().unwrap();
+    assert!(!scope.poll_single().unwrap());
+    assert!(program().is_err());
+    scope.abort_acquisition().unwrap();
+    program().unwrap();
+    assert!(scope.capture_waveform(2).is_err());
+    scope.single().unwrap();
+    assert!(scope.poll_single().unwrap());
+    scope.capture_waveform(2).unwrap();
+    owner.complete().unwrap();
+    assert_eq!(
+        calls(&t),
+        [Configure, Single, Poll, Abort, Configure, Single, Poll, Capture]
+    );
 }
 
 #[derive(Clone, Copy, Debug)]

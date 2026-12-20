@@ -79,6 +79,13 @@ internal static class HelperProof
                 var group = sync is not null ? sync.CaptureChannels(scope) : await asyncClient!.CaptureChannelsAsync(scope);
                 Check(group.RequireComplete().Channels.Count == 2 && group.Dispatches.Count == 4);
                 Check(group.RequireComplete().BackendEpoch == AcquisitionEpochEvidence.Unknown);
+                var observed = sync is not null
+                    ? sync.AsOscilloscope().ConfigurePulseWidthTrigger(PulseTriggerSource.Channel2, PulsePolarity.Negative,
+                        PulseWidthCondition.ShorterThan, 0.012, -0.75, 0.000001)
+                    : await asyncClient!.AsOscilloscope().ConfigurePulseWidthTriggerAsync(PulseTriggerSource.Channel2,
+                        PulsePolarity.Negative, PulseWidthCondition.ShorterThan, 0.012, -0.75, 0.000001);
+                Check(observed == new Quantity(0.0120001, Unit.Second, MeasurementStatus.Valid));
+                Console.WriteLine($"PASS pulse width {mode} verified threshold");
                 var bounded = new BoundedScopeCapturePlan(
                     new([1], [1], new WorkflowOptions(TimeSpan.FromSeconds(1), clock: new ScopeClock())),
                     TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10));
@@ -155,6 +162,7 @@ internal static class HelperProof
     {
         internal int Calls, Polls, Ends, Fetches, Closes, Aborts;
         public DriverDescriptor Descriptor => new("synthetic.helpers", DriverContract.Major, [new ExactIdentityRule("opaque", "Example", "Helpers")], new[] { CatalogOperation.DmmMeasureVoltageDc, CatalogOperation.DmmBeginVoltageDcPolling, CatalogOperation.DmmPollVoltageDc, CatalogOperation.DmmEndVoltageDcPolling,
+            CatalogOperation.OscilloscopeConfigurePulseWidthTrigger,
             CatalogOperation.OscilloscopePollSingle, CatalogOperation.OscilloscopeAbortAcquisition,
             CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopeWaitSingle, CatalogOperation.OscilloscopeCaptureWaveform,
             CatalogOperation.SpectrumAnalyzerSetReferenceLevel, CatalogOperation.SpectrumAnalyzerSetInputImpedance, CatalogOperation.SpectrumAnalyzerSetCenterFrequency,
@@ -177,6 +185,10 @@ internal static class HelperProof
                     case DmmPollVoltageDcRequest: owner.Polls++; return new CatalogReply.Numeric(new(1, Unit.Volt));
                     case DmmEndVoltageDcPollingRequest: owner.Ends++; return new CatalogReply.Empty();
                     case DmmMeasureVoltageDcRequest: return new CatalogReply.Numeric(new(2, Unit.Volt));
+                    case OscilloscopeConfigurePulseWidthTriggerRequest(
+                        PulseTriggerSource.Channel2, PulsePolarity.Negative, PulseWidthCondition.ShorterThan,
+                        0.012, -0.75, 0.000001):
+                        return new CatalogReply.Numeric(new(0.0120001, Unit.Second));
                     case OscilloscopePollSingleRequest: return new CatalogReply.State(owner.Aborts > 0);
                     case OscilloscopeAbortAcquisitionRequest: owner.Aborts++; return new CatalogReply.Empty();
                     case OscilloscopeCaptureWaveformRequest r: return new CatalogReply.Waveform(new([0, 1], [r.Channel, r.Channel + 1], WaveformRepresentation.Samples));

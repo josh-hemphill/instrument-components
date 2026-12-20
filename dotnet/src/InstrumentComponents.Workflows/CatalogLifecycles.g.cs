@@ -195,6 +195,7 @@ public static class CatalogLifecycles
         CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace,
         CatalogOperation.OscilloscopePollSingle,
         CatalogOperation.OscilloscopeAbortAcquisition,
+        CatalogOperation.OscilloscopeConfigurePulseWidthTrigger,
     }.ToFrozenSet();
     public static CatalogLifecycleRole Role(CatalogOperation operation) => operation switch
     {
@@ -386,6 +387,7 @@ public static class CatalogLifecycles
         CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace => CatalogLifecycleRole.SweepFetch,
         CatalogOperation.OscilloscopePollSingle => CatalogLifecycleRole.ScopePoll,
         CatalogOperation.OscilloscopeAbortAcquisition => CatalogLifecycleRole.ScopeAbort,
+        CatalogOperation.OscilloscopeConfigurePulseWidthTrigger => CatalogLifecycleRole.Configuration,
         _ => throw new DriverException(DriverErrorKind.UnsupportedOperation, "Operation has no owned lifecycle contract."),
     };
 }

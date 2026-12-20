@@ -36,7 +36,7 @@ class ToolingTests(unittest.TestCase):
         allowed=set(plans['items']['properties']['operation']['enum'])
         self.assertLessEqual(allowed,{o['id'] for o in catalogue()['operations']})
         self.assertLessEqual({'SwitchCloseChannels','SwitchOpenChannels','SwitchChannelsAreClosed','OscilloscopeSetTriggerHoldoff','OscilloscopeReadTriggerHoldoff'},allowed)
-        self.assertFalse(allowed & {'DeviceClear','AbortAndReset','CounterReadTotalizeChannel','DigitalIoReadByte','OscilloscopeWaitSingle','OscilloscopePollSingle','OscilloscopeAbortAcquisition','DmmArmImmediate'})
+        self.assertFalse(allowed & {'DeviceClear','AbortAndReset','CounterReadTotalizeChannel','DigitalIoReadByte','OscilloscopeWaitSingle','OscilloscopePollSingle','OscilloscopeAbortAcquisition','OscilloscopeConfigurePulseWidthTrigger','DmmArmImmediate'})
         self.assertGreaterEqual(plans['maxItems'],len(catalogue()['operations']))
         for units in [plans['items']['properties']['unit'],plans['items']['properties']['choices']['items']['properties']['unit']]:
             self.assertEqual(set(units['enum']),{None,*catalogue()['units']})
@@ -53,6 +53,32 @@ class ToolingTests(unittest.TestCase):
                 if choices:plan.update(choices=[{'presence':{},'steps':plan['steps']}],steps=[])
                 data['profiles'][0].update(outputs=None,plans=[plan])
                 with self.assertRaises(Exception):validate(data)
+    def test_pulse_width_accepts_only_typed_procedural_cases(self):
+        import jsonschema
+        from instrument_driver_tools.cases import emit_cases
+        name = 'OscilloscopeConfigurePulseWidthTrigger'
+        args = dict(source='Channel1', polarity='Positive', condition='LongerThan',
+                    width_seconds=0.01, level_volts=-0.5, maximum_error_seconds=0)
+        case = dict(id='header', calls=[dict(operation=name, arguments=args)], script=[],
+                    expected=dict(kind='quantity', value=0.01, unit='Second', status='Valid'))
+        data = dict(schemaVersion=1, contractMajor=1, cases=[case])
+        generated = emit_cases(data)
+        self.assertIn('PulseWidthCondition::LongerThan', generated['cases.rs'])
+        self.assertIn('PulseTriggerSource.Channel1', generated['GeneratedCases.cs'])
+        for key, bad in [('source', 'External10'), ('polarity', 'Edge'), ('condition', 'MORETHAN')]:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'Invalid enum choice'):
+                invalid = copy.deepcopy(data)
+                invalid['cases'][0]['calls'][0]['arguments'][key] = bad
+                emit_cases(invalid)
+        flat = dict(unit='Second', tokens={k: {args[k]: args[k]} for k in ['source', 'polarity', 'condition']},
+                    steps=[dict(command='setting? ' + ','.join('{' + k + '}' for k in args), response='Value')])
+        for plan in [dict(operation=name, **flat), dict(operation=name, steps=[], choices=[dict(presence={}, **flat)])]:
+            with self.subTest(plan=plan), self.assertRaises(jsonschema.ValidationError) as error:
+                profiles = copy.deepcopy(self.profiles)
+                profiles['profiles'][0].update(outputs=None, plans=[plan])
+                validate(profiles)
+            self.assertEqual(error.exception.instance, name)
+
     def test_bundle_has_semantic_contract_without_private_source_paths(self):
         source=json.loads((ROOT/'spec/driver-operations.json').read_text(encoding='utf-8'))
         source['operations']=[{k:v for k,v in op.items() if k!='source'} for op in source['operations']]

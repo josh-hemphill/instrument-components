@@ -22,6 +22,7 @@ fn quantity(value: f64) -> Quantity {
 fn operations() -> BTreeSet<Operation> {
     [CatalogOperation::DmmMeasureVoltageDc, CatalogOperation::DmmBeginVoltageDcPolling,
      CatalogOperation::DmmPollVoltageDc, CatalogOperation::DmmEndVoltageDcPolling,
+     CatalogOperation::OscilloscopeConfigurePulseWidthTrigger,
      CatalogOperation::OscilloscopePollSingle, CatalogOperation::OscilloscopeAbortAcquisition,
      CatalogOperation::OscilloscopeSingle, CatalogOperation::OscilloscopeWaitSingle, CatalogOperation::OscilloscopeCaptureWaveform,
      CatalogOperation::SpectrumAnalyzerSetReferenceLevel, CatalogOperation::SpectrumAnalyzerSetInputImpedance,
@@ -191,6 +192,12 @@ fn main() {
             .len(),
         2
     );
+    let observed = client.as_oscilloscope().configure_pulse_width_trigger(
+        PulseTriggerSource::Channel2, PulsePolarity::Negative, PulseWidthCondition::ShorterThan,
+        0.012, -0.75, 0.000001,
+    ).unwrap();
+    assert_eq!(observed, Quantity { value: 0.0120001, unit: Unit::Second, status: MeasurementStatus::Valid });
+    println!("PASS pulse width sync verified threshold");
     let bounded = bounded_scope();
     let pending = client.capture_channels_bounded(&bounded, stop()).unwrap();
     assert!(matches!(pending.require_complete(), Ok(ScopeAcquisition::PendingAborted)));
@@ -257,6 +264,15 @@ impl Backend {
         Ok(match request {
             CatalogRequest::DmmMeasureVoltageDc { .. } | CatalogRequest::DmmPollVoltageDc => {
                 CatalogReply::Quantity(quantity(2.0))
+            }
+            CatalogRequest::OscilloscopeConfigurePulseWidthTrigger {
+                source: PulseTriggerSource::Channel2,
+                polarity: PulsePolarity::Negative,
+                condition: PulseWidthCondition::ShorterThan,
+                width_seconds, level_volts, maximum_error_seconds,
+            } => {
+                assert_eq!((width_seconds, level_volts, maximum_error_seconds), (0.012, -0.75, 0.000001));
+                CatalogReply::Quantity(Quantity { value: 0.0120001, unit: Unit::Second, status: MeasurementStatus::Valid })
             }
             CatalogRequest::OscilloscopePollSingle => CatalogReply::Boolean(self.aborted),
             CatalogRequest::OscilloscopeAbortAcquisition => {
@@ -502,6 +518,12 @@ fn asynchronous() {
                         .len(),
                     2
                 );
+                let observed = client.as_oscilloscope().configure_pulse_width_trigger(
+                    PulseTriggerSource::Channel2, PulsePolarity::Negative, PulseWidthCondition::ShorterThan,
+                    0.012, -0.75, 0.000001,
+                ).await.unwrap();
+                assert_eq!(observed, Quantity { value: 0.0120001, unit: Unit::Second, status: MeasurementStatus::Valid });
+                println!("PASS pulse width async worker={worker} verified threshold");
                 let bounded = bounded_scope();
                 let pending = client.capture_channels_bounded(&bounded, stop()).await.unwrap();
                 assert!(matches!(pending.require_complete(), Ok(ScopeAcquisition::PendingAborted)));

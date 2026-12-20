@@ -170,7 +170,8 @@
     "SpectrumAnalyzerCaptureTimeTrace",
     "SpectrumAnalyzerFetchCompletedTimeTrace",
     "OscilloscopePollSingle",
-    "OscilloscopeAbortAcquisition"
+    "OscilloscopeAbortAcquisition",
+    "OscilloscopeConfigurePulseWidthTrigger"
   ],
   "extendedSdkDisposition": "Neutral contracts implemented by explicitly selected external factories. The current OpenTAP guidance ledger joins the evidence for the unreleased procedure feedback additions.",
   "pluginStepAdditions": "spec/opentap-guidance-coverage.json",

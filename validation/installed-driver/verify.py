@@ -69,9 +69,10 @@ def check_step_inventory(count, coverage):
     steps = coverage["openTapSteps"]
     by_type = {row["stepTypeName"]: row["targetOperation"] for row in steps}
     require(len(steps) == len(by_type) and
-            count == coverage["currentStepCount"] == coverage["baselineLegacyStepCount"] + len(steps) == 198,
+            count == coverage["currentStepCount"] == coverage["baselineLegacyStepCount"] + len(steps) == 199,
             "installed step count")
-    for operation in ("OscilloscopePollSingle", "OscilloscopeAbortAcquisition"):
+    for operation in ("OscilloscopePollSingle", "OscilloscopeAbortAcquisition",
+                      "OscilloscopeConfigurePulseWidthTrigger"):
         require(by_type.get(operation + "Step") == operation, "installed scope step mapping")
 
 

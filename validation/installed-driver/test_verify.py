@@ -49,15 +49,18 @@ class Controls(unittest.TestCase):
 
     def test_installed_step_inventory(self):
         coverage = json.loads((v.ROOT / "spec/opentap-guidance-coverage.json").read_text())
-        v.check_step_inventory(198, coverage)
+        v.check_step_inventory(199, coverage)
+        with self.assertRaisesRegex(ValueError, "installed step count"):
+            v.check_step_inventory(198, coverage)
         with self.assertRaisesRegex(ValueError, "installed step count"):
             v.check_step_inventory(196, coverage)
-        for name in ("OscilloscopePollSingleStep", "OscilloscopeAbortAcquisitionStep"):
+        for name in ("OscilloscopePollSingleStep", "OscilloscopeAbortAcquisitionStep",
+                     "OscilloscopeConfigurePulseWidthTriggerStep"):
             step = next(row for row in coverage["openTapSteps"] if row["stepTypeName"] == name)
             original = step["targetOperation"]
             step["targetOperation"] = "OscilloscopeWaitSingle"
             with self.assertRaisesRegex(ValueError, "installed scope step mapping"):
-                v.check_step_inventory(198, coverage)
+                v.check_step_inventory(199, coverage)
             step["targetOperation"] = original
 
     def test_execution(self):
