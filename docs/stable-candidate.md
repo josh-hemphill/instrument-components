@@ -2,7 +2,9 @@
 
 Run both checks from the repository root with Python 3.12 or later.
 Use only trusted local sources. The SDK check runs the candidate's Python
-tool initializer to verify its version conversion.
+tool initializer to verify its version conversion. The helper check executes
+the candidate’s initializer and feeds.py from temporary source copies in an
+isolated Python process. Only use candidates you trust.
 
 ## Current preview
 
@@ -34,6 +36,13 @@ versions. The example intentionally fails against the current preview.
 The SDK command checks four Rust and four .NET SDK projects. The helper
 command checks the three optional projects per language against the SDK
 manifest. Run them together even if only helper metadata changed.
+
+Update `HELPERS_VERSION` in `tools/driver-tools/src/instrument_driver_tools/feeds.py`
+along with the helper manifest and projects. The helper validator checks the
+feed inventory and the versions selected by `package_version` for eight
+crates and eight NuGets, including both facades. If either check fails,
+correct the candidate declarations and rerun both commands. A passing
+source check does not establish the identity of a built wheel or producer.
 
 ## Exercise temporary candidates
 
