@@ -1,14 +1,101 @@
 name: OpenTAP guidance
 
 on:
+  push:
+    branches: [latest]
+    paths:
+      - 'dotnet/src/InstrumentComponents.OpenTap/**'
+      - 'dotnet/src/InstrumentComponents.OpenTap.Visa/**'
+      - 'dotnet/tests/InstrumentComponents.OpenTap.Tests/**'
+      - 'dotnet/tests/InstrumentComponents.OpenTap.Visa.Tests/**'
+      - 'spec/opentap-operations.json'
+      - 'spec/opentap-operations.schema.json'
+      - 'spec/opentap-guidance*.json'
+      - 'tools/validate-opentap-schema.py'
+      - 'tools/validate-opentap-operations.ts'
+      - 'tools/test-opentap-guidance-manifest.py'
+      - 'tools/gen-opentap-steps.ts'
+      - 'tools/record-opentap-guidance-proof.py'
+      - '.github/workflows/opentap-guidance.yml'
   pull_request:
+    branches: [latest]
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'dotnet/src/InstrumentComponents.OpenTap/**'
+      - 'dotnet/src/InstrumentComponents.OpenTap.Visa/**'
+      - 'dotnet/tests/InstrumentComponents.OpenTap.Tests/**'
+      - 'dotnet/tests/InstrumentComponents.OpenTap.Visa.Tests/**'
+      - 'spec/opentap-operations.json'
+      - 'spec/opentap-operations.schema.json'
+      - 'spec/opentap-guidance*.json'
+      - 'tools/validate-opentap-schema.py'
+      - 'tools/validate-opentap-operations.ts'
+      - 'tools/test-opentap-guidance-manifest.py'
+      - 'tools/gen-opentap-steps.ts'
+      - 'tools/record-opentap-guidance-proof.py'
+      - '.github/workflows/opentap-guidance.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  plugin-smoke:
+    if: >-
+      github.event_name == 'pull_request' &&
+      !contains(github.event.pull_request.labels.*.name, 'ci-full') &&
+      github.event.action != 'labeled'
+    name: Plugin ubuntu-latest / net8 / TAP 9.35.0 (PR smoke)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install jsonschema==4.26.0
+      - name: Validate and reproduce step source
+        shell: bash
+        run: |
+          python tools/validate-opentap-schema.py
+          node tools/validate-opentap-operations.ts
+          python tools/test-opentap-guidance-manifest.py
+          node tools/gen-opentap-steps.ts
+          git diff --exit-code -- dotnet/src/InstrumentComponents.OpenTap/Steps/Generated
+      - name: Actual plugin and companion runtime execution
+        shell: pwsh
+        env:
+          INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR: '8'
+        run: |
+          Get-ChildItem dotnet -Recurse -Filter '*.csproj' | ForEach-Object { New-Item -ItemType Directory -Force (Join-Path $_.DirectoryName 'obj') | Out-Null }
+          $proof = "${{ runner.temp }}/opentap-guidance"
+          New-Item -ItemType Directory -Force $proof | Out-Null
+          $env:INSTRUMENT_COMPONENTS_RUNTIME_RECEIPT = "$proof/runtime.json"
+          foreach ($part in @('OpenTap', 'OpenTap.Visa')) {
+            dotnet test "dotnet/tests/InstrumentComponents.$part.Tests/InstrumentComponents.$part.Tests.csproj" -c Release --artifacts-path "$PWD/target/opentap-guidance-build" -p:OpenTapTestFramework=net8.0 -p:OpenTapSdkVersion=9.35.0 --logger "trx;LogFileName=$part.trx" --results-directory "$proof/results" 2>&1 | Tee-Object -FilePath "$proof/$part.log"
+            if ($LASTEXITCODE -ne 0) { throw "$part tests failed" }
+          }
+          python tools/record-opentap-guidance-proof.py --output "$proof" --framework net8.0 --opentap-sdk 9.35.0 --candidate "${{ github.event.pull_request.head.sha || github.sha }}"
+          if ($LASTEXITCODE -ne 0) { throw "Proof receipt failed" }
+
   plugin:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Plugin ${{ matrix.os }} / net${{ matrix.runtime }} / TAP ${{ matrix.tap }}
     strategy:
       fail-fast: false

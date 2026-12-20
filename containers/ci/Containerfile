@@ -1,0 +1,111 @@
+# syntax=docker/dockerfile:1
+# Reproducible Linux CI toolchain container for instrument-components.
+# Works with both Podman and Docker:
+#   python3 tools/local-ci.py build-image
+#   python3 tools/local-ci.py pr
+FROM ubuntu:24.04
+
+ARG DEBIAN_FRONTEND=noninteractive
+ARG NODE_VERSION=26.7.0
+ARG TARGETARCH
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    bubblewrap \
+    build-essential \
+    ca-certificates \
+    clang \
+    curl \
+    git \
+    libicu74 \
+    libssl-dev \
+    lld \
+    pkg-config \
+    python3.12 \
+    python3.12-venv \
+    python3-pip \
+    unzip \
+    xz-utils \
+    zlib1g-dev \
+  && rm -rf /var/lib/apt/lists/* \
+  && ln -sf /usr/bin/python3.12 /usr/local/bin/python \
+  && git config --system safe.directory '*'
+
+# Node.js 26.x (matches .node-version and GitHub Actions setup-node@v4 node-version: 26)
+RUN set -eu; \
+    arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    case "$arch" in \
+      amd64|x86_64) node_arch="x64" ;; \
+      arm64|aarch64) node_arch="arm64" ;; \
+      *) echo "Unsupported arch: $arch" >&2; exit 1 ;; \
+    esac; \
+    curl -fsSL "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-${node_arch}.tar.xz" \
+      | tar -xJ --strip-components=1 -C /usr/local; \
+    node --version
+
+# .NET SDKs 8.0, 9.0, and 10.0 (matches dotnet.yml, driver-sdk.yml, opentap-guidance.yml)
+ENV DOTNET_ROOT=/usr/share/dotnet \
+    DOTNET_NOLOGO=1 \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DOTNET_SKIP_FIRST_TIME_EXPERIENCE=1
+
+RUN set -eu; \
+    curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh; \
+    chmod +x /tmp/dotnet-install.sh; \
+    /tmp/dotnet-install.sh --channel 8.0 --install-dir /usr/share/dotnet; \
+    /tmp/dotnet-install.sh --channel 9.0 --install-dir /usr/share/dotnet; \
+    /tmp/dotnet-install.sh --channel 10.0 --install-dir /usr/share/dotnet; \
+    rm -f /tmp/dotnet-install.sh; \
+    ln -sf /usr/share/dotnet/dotnet /usr/local/bin/dotnet; \
+    dotnet --list-sdks
+
+# PowerShell (pwsh) for dotnet.yml / opentap-guidance.yml script parity
+ARG PWSH_VERSION=7.4.6
+RUN set -eu; \
+    arch="${TARGETARCH:-$(dpkg --print-architecture)}"; \
+    case "$arch" in \
+      amd64|x86_64) pwsh_arch="x64" ;; \
+      arm64|aarch64) pwsh_arch="arm64" ;; \
+      *) echo "Unsupported arch: $arch" >&2; exit 1 ;; \
+    esac; \
+    mkdir -p /opt/pwsh; \
+    curl -fsSL "https://github.com/PowerShell/PowerShell/releases/download/v${PWSH_VERSION}/powershell-${PWSH_VERSION}-linux-${pwsh_arch}.tar.gz" \
+      | tar -xz -C /opt/pwsh; \
+    chmod +x /opt/pwsh/pwsh; \
+    ln -sf /opt/pwsh/pwsh /usr/local/bin/pwsh; \
+    chmod -R a+rX /opt/pwsh; \
+    pwsh --version
+
+# Rust toolchains: stable (+ rustfmt, clippy, x86_64-pc-windows-gnu), MSRV 1.85.0, VISA MSRV 1.93.0
+ENV RUSTUP_HOME=/opt/rust/rustup \
+    CARGO_HOME=/opt/rust/cargo
+
+RUN set -eu; \
+    curl -fsSL https://sh.rustup.rs | sh -s -- -y \
+      --no-modify-path \
+      --default-toolchain stable \
+      --profile default \
+      --component rustfmt,clippy; \
+    /opt/rust/cargo/bin/rustup target add x86_64-pc-windows-gnu; \
+    /opt/rust/cargo/bin/rustup toolchain install 1.85.0 --profile minimal; \
+    /opt/rust/cargo/bin/rustup toolchain install 1.93.0 --profile minimal; \
+    chmod -R a+rX /opt/rust
+
+# Pre-baked Python 3.12 virtual environment with CI Python tools
+RUN set -eu; \
+    python3.12 -m venv /opt/ci-venv; \
+    /opt/ci-venv/bin/pip install --no-cache-dir \
+      "jsonschema==4.26.0" \
+      "mkdocs-material>=9.5,<10"; \
+    chmod -R a+rX /opt/ci-venv
+
+# Default runtime caches point to /cache (mounted as a persistent volume by tools/local-ci.py)
+ENV PATH="/opt/ci-venv/bin:/opt/rust/cargo/bin:/usr/share/dotnet:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+    CARGO_HOME=/cache/cargo \
+    NUGET_PACKAGES=/cache/nuget \
+    DOTNET_CLI_HOME=/cache/dotnet \
+    PIP_CACHE_DIR=/cache/pip \
+    XDG_CACHE_HOME=/cache/xdg \
+    CARGO_TERM_COLOR=always
+
+WORKDIR /workspace
+CMD ["/bin/bash"]

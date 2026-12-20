@@ -47,6 +47,33 @@ cargo test --workspace --no-default-features
 
 CI does **not** link against VISA (no NI-VISA on GitHub-hosted runners). Hardware verification is local or the `Hardware smoke` workflow (`workflow_dispatch`, runner labels `self-hosted` + `visa`). The release workflow requires **both** the Rust `CI` and `.NET` workflows. Do not treat a green GitHub-hosted PR as hardware evidence.
 
+## Local containerized CI
+
+You can run the Linux CI suites locally inside a reproducible OCI container (Ubuntu 24.04 with Rust `stable`/`1.85.0`/`1.93.0`, .NET `8`/`9`/`10`, Node `26`, Python `3.12`, `pwsh`, `clang`, and `bubblewrap`) using either Podman or Docker:
+
+```bash
+python3 tools/local-ci.py --list
+python3 tools/local-ci.py pr          # fast Rust + tools + drift + .NET 8 gate
+python3 tools/local-ci.py rust        # full Linux ci.yml Rust + MSRV suite
+python3 tools/local-ci.py dotnet      # full Linux dotnet.yml (.NET 8/9/10 + TapPackage)
+python3 tools/local-ci.py driver-sdk  # Linux driver-sdk.yml Native AOT & canonical proofs
+python3 tools/local-ci.py opentap     # Linux opentap-guidance.yml (add --full for all 4 cells)
+python3 tools/local-ci.py mock        # Linux instrument-mock.yml
+python3 tools/local-ci.py docs        # full docs.yml checks + mkdocs build --strict
+python3 tools/local-ci.py vendor --vendor-repo ../instrument-components-keysight
+python3 tools/local-ci.py shell       # interactive shell in the CI container
+```
+
+Cargo, NuGet, and pip caches are stored in a persistent container volume (`instrument-components-ci-cache`) so repeat runs stay fast and leave host toolchains untouched.
+
+## PR CI tiers and opt-in labels
+
+To avoid spending dozens of cross-OS runner jobs on every pull request commit:
+
+- Ordinary pull requests run fast, path-filtered Ubuntu checks and automatically cancel superseded in-progress PR runs.
+- Heavy matrices (`driver-sdk`, Windows/macOS `test` cells, MSRV, `procedure-mutation-controls`, `.NET 10` / `TapPackage` / Windows VISA, full OpenTAP guidance matrix, Windows `instrument-mock`, and full `rehearsal` / `public-preview` / `stable-sdk` matrices) are skipped on ordinary PRs and run automatically on `push` to `latest`, release tags (`workflow_call`), and manual `workflow_dispatch`.
+- Add the `ci-full` label to a PR to run the full cross-OS and package-proof matrices before merge, or `ci-rehearsal` to trigger `stable-sdk` / `rehearsal` matrices specifically.
+
 ## Code style
 
 ```bash

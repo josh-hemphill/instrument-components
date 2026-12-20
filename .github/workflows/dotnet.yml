@@ -4,6 +4,22 @@ on:
   push:
     branches: [latest, main, master]
   pull_request:
+    branches: [latest, main, master]
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'dotnet/**'
+      - 'crates/instrument-core/data/**'
+      - 'crates/instrument-core/src/classifier/probes.rs'
+      - 'spec/**'
+      - 'tools/gen-shared-tables.ts'
+      - 'tools/validate-opentap-operations.ts'
+      - 'tools/gen-opentap-steps.ts'
+      - 'tools/verify-opentap-package.ts'
+      - 'tools/validate-opentap-release.py'
+      - 'validation/opentap-release/**'
+      - 'validation/neutral/**'
+      - 'validation/standards/**'
+      - '.github/workflows/dotnet.yml'
   workflow_call:
     inputs:
       source_ref:
@@ -15,8 +31,16 @@ on:
 env:
   DOTNET_NOLOGO: true
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   registry-drift:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'ci-full'
     name: Shared data drift check
     runs-on: ubuntu-latest
     steps:
@@ -56,6 +80,10 @@ jobs:
       - run: dotnet run --project dotnet/examples/OpenTapMockPlan/OpenTapMockPlan.csproj -c Release
 
   net10-compatibility:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: .NET 10 compatibility (${{ matrix.os }})
     needs: registry-drift
     runs-on: ${{ matrix.os }}
@@ -90,6 +118,10 @@ jobs:
       - run: dotnet run --project dotnet/examples/PackageConsumerSmoke/PackageConsumerSmoke.csproj -c Release --no-restore
 
   tappackage:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: OpenTAP package (net${{ matrix.sdk }})
     needs: registry-drift
     runs-on: ubuntu-latest
@@ -162,6 +194,10 @@ jobs:
           ./tap package list -i | grep InstrumentComponents.OpenTap
 
   build-visa-windows:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Build VISA package (Windows)
     needs: registry-drift
     runs-on: windows-latest

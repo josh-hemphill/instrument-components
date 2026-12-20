@@ -2,6 +2,7 @@ name: Stable SDK rehearsal
 on:
   workflow_dispatch:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - '.github/workflows/stable-sdk.yml'
       - 'validation/stable-sdk/**'
@@ -31,8 +32,20 @@ on:
       - 'tools/validate-sibling-source.py'
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   producer:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((contains(github.event.pull_request.labels.*.name, 'ci-full') ||
+        contains(github.event.pull_request.labels.*.name, 'ci-rehearsal')) &&
+       (github.event.action != 'labeled' ||
+        github.event.label.name == 'ci-full' ||
+        github.event.label.name == 'ci-rehearsal'))
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.pack.outputs.digest }}
@@ -535,6 +548,13 @@ jobs:
           path: ${{ runner.temp }}/mock/artifact/
 
   pinned-source:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((contains(github.event.pull_request.labels.*.name, 'ci-full') ||
+        contains(github.event.pull_request.labels.*.name, 'ci-rehearsal')) &&
+       (github.event.action != 'labeled' ||
+        github.event.label.name == 'ci-full' ||
+        github.event.label.name == 'ci-rehearsal'))
     strategy:
       fail-fast: false
       matrix:
