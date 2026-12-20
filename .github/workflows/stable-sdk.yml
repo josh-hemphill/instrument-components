@@ -27,6 +27,7 @@ on:
       - 'tools/validate-driver-sdk.py'
       - 'tools/validate-canonical-sdk.py'
       - 'tools/driver-tools/**'
+      - 'tools/instrument-mock/**'
 permissions:
   contents: read
 jobs:
@@ -471,3 +472,63 @@ jobs:
             ${{ runner.temp }}/va/*/validation/dotnet/obj/project.assets.json
             ${{ runner.temp }}/va/*/validation/dotnet/bin/Release/*/*/InstrumentComponents*.dll
             ${{ runner.temp }}/va/*/native/DriverProof*
+
+  mock-candidate:
+    needs: [producer, five]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.85.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable-five
+          path: ${{ runner.temp }}
+      - run: python -B validation/rehearsal/test_mock_candidate.py -v
+      - name: Check the offline CLI and TestKit parity against stable packages
+        shell: python
+        env:
+          BUNDLE_SHA: ${{ needs.five.outputs.digest }}
+          SDK_SHA: ${{ needs.producer.outputs.digest }}
+          ROOT_SHA: ${{ needs.five.outputs.root }}
+        run: |
+          import os, pathlib, subprocess, sys
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          subprocess.run([sys.executable, "-B", "validation/rehearsal/mock_candidate.py",
+                          temp / "candidate.tar.gz", os.environ["BUNDLE_SHA"],
+                          os.environ["SDK_SHA"], os.environ["ROOT_SHA"], os.environ["GITHUB_SHA"],
+                          temp / "mock"], check=True)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mock-evidence-${{ matrix.os }}
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
+          path: |
+            ${{ runner.temp }}/mock/*.log
+            ${{ runner.temp }}/mock/*.json
+            ${{ runner.temp }}/mock/mock.tar
+            ${{ runner.temp }}/mock/preview.lock
+            ${{ runner.temp }}/mock/NuGet.Config
+            ${{ runner.temp }}/mock/cargo/config.toml
+            ${{ runner.temp }}/mock/tools/instrument-mock/Cargo.*
+            ${{ runner.temp }}/mock/tools/instrument-mock/parity/Parity.csproj
+            ${{ runner.temp }}/mock/tools/instrument-mock/parity/packages.lock.json
+            ${{ runner.temp }}/mock/tools/instrument-mock/parity/obj/project.assets.json
+            ${{ runner.temp }}/mock/tools/instrument-mock/parity/bin/Release/net10.0/*.dll
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-mock-${{ matrix.os }}
+          if-no-files-found: error
+          path: ${{ runner.temp }}/mock/artifact/
