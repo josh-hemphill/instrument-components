@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/stable-sdk.yml'
       - 'validation/stable-sdk/**'
+      - 'validation/installed-driver/**'
+      - 'validation/rehearsal/produce.py'
       - 'tools/validate-root-packages.py'
       - 'tools/validate-visa-driver-sdk.py'
       - 'tools/validate-opentap-release.py'
@@ -43,6 +45,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev bubblewrap
       - run: python validation/stable-sdk/test_rehearse.py -v
       - run: python validation/stable-sdk/test_root_packages.py -v
+      - run: python validation/installed-driver/test_verify.py -v
+      - run: python validation/installed-driver/test_stable.py -v
       - id: pack
         run: |
           python validation/stable-sdk/rehearse.py produce "$RUNNER_TEMP/sdk" --isolation-sudo
@@ -139,4 +143,34 @@ jobs:
             ${{ runner.temp }}/sdk/root/installed-*/*.json
             ${{ runner.temp }}/sdk/root/installed-*/dependencies/**
             ${{ runner.temp }}/sdk/root/installed-*/*.log
+          if-no-files-found: error
+      - uses: actions/checkout@v4
+        if: runner.os == 'Linux' && matrix.framework == 'net8.0'
+        with:
+          repository: josh-hemphill/instrument-components-keithley
+          ref: a9575ac0521ccc72304767ed2ee4378a4de1ed63
+          path: keithley-source
+          persist-credentials: false
+      - name: Execute the reinstalled plugin with an external stable driver
+        if: runner.os == 'Linux' && matrix.framework == 'net8.0'
+        env:
+          DIGEST: ${{ needs.producer.outputs.digest }}
+        run: |
+          python validation/installed-driver/stable.py --vendor keithley-source \
+            --root "$RUNNER_TEMP/sdk/root" --feed "$RUNNER_TEMP/feed" \
+            --digest "$DIGEST" --work "$RUNNER_TEMP/external-host"
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Linux' && matrix.framework == 'net8.0'
+        with:
+          name: stable-external-host
+          path: |
+            ${{ runner.temp }}/external-host/*.json
+            ${{ runner.temp }}/external-host/*.log
+            ${{ runner.temp }}/external-host/*.nupkg
+            ${{ runner.temp }}/external-host/*.dll
+            ${{ runner.temp }}/external-host/external/inputs.json
+            ${{ runner.temp }}/external-host/external/External.csproj
+            ${{ runner.temp }}/external-host/external/Program.cs
+            ${{ runner.temp }}/external-host/external/meter.TapPlan
+            ${{ runner.temp }}/external-host/external/obj/project.assets.json
           if-no-files-found: error

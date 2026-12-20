@@ -45,3 +45,36 @@ All commands must exit zero.
 This checks a trusted local build and managed composition only. It makes
 no claim about the public OpenTAP feed, other hosts, Native AOT, VISA
 or physical instrument behavior.
+
+## Stable rehearsal with a separately packed driver
+
+After the [Linux stable SDK rehearsal](../../docs/stable-candidate.md)
+keep the original .NET 8 output, including its reinstalled runtime and
+NuGet cache. From the same clean commit, with the same Bash variable
+`work` and a sibling Keithley checkout containing the pinned commit, run
+
+```bash
+set -eu
+python3 validation/installed-driver/test_verify.py -v
+python3 validation/installed-driver/test_stable.py -v
+python3 validation/installed-driver/stable.py \
+  --root "$work/net8.0/root" --feed "$work/sdk/feed" \
+  --digest "$(cat "$work/sdk/digest")" --vendor ../instrument-components-keithley \
+  --work "$work/external-host"
+```
+
+The Linux x64 .NET 8 workflow uses OpenTAP 9.32.2. It rechecks the first
+host and builds Keithley from the pinned Git archive in
+`validation/rehearsal/produce.py`. Keep the workflow checkout pin aligned.
+Only the staged driver version and SDK references change for the synthetic
+build. Scpi and Abstractions must restore from the shared SDK feed.
+The second host uses the installed five DLLs, stable Scpi and TestKit
+and the newly packed driver. It verifies all eight loaded assemblies,
+199 steps, the saved binding and the same 3.3 V behavior and three
+rejections described above. External tool and OpenTAP restores need network
+access. The preview check above remains separate.
+
+Require exit zero and retain `external-host/proof.json`, logs, package,
+assets and saved plan with the matching SDK and root evidence. Retry in a
+fresh directory after fixing any mismatch. This trusted local rehearsal
+does not approve a vendor release or qualify hardware or Native AOT.
