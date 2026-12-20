@@ -20,7 +20,11 @@ late-second-pending	2	0	Deadline	-	Unknown	Single,PollSingle,PollSingle
 expired-first	0	0	Deadline	-	ScopePending	Single
 expired-precheck	1	0	Complete	PendingAborted	None	Single,PollSingle,AbortAcquisition
 expired-admission	1	0	Complete	PendingAborted	None	Single,PollSingle,AbortAcquisition
-expired-outer	1	985	Deadline	-	ScopePending	Single,PollSingle
+outer-sliver	1	985	Deadline	-	ScopePending	Single,PollSingle
+outer-equal	1	980	Complete	Captured	None	Single,PollSingle,PollSingle,CaptureWaveform
+outer-late	1	980	Deadline	-	Unknown	Single,PollSingle,PollSingle
+expired-outer	1	980	Deadline	-	ScopePending	Single,PollSingle
+expired-outer-tick	1	980	Deadline	-	ScopePending	Single,PollSingle
 frozen-delay	1	0	Failed	InvalidPlan	ScopePending	Single,PollSingle
 regressed-delay	1	9	Failed	InvalidPlan	ScopePending	Single,PollSingle
 cancel-delay	1	0	Cancelled	-	ScopePending	Single,PollSingle

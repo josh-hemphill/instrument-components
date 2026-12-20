@@ -27,8 +27,10 @@ Single returns. Reserve a longer overall timeout for arming and verified stop or
 The first poll must start before the window closes. A validated reply exactly
 at the window edge is accepted while the outer budget remains. After a pending
 reply, wait one interval and start another exchange only if at least one full
-interval remains at provider admission. Wait out any shorter tail without a
-bus lease, then request verified stop under the outer budget. A refused poll
+interval remains in both budgets at provider admission. Wait out any shorter
+tail without a bus lease. If the workflow budget expires first, report the
+deadline with the pending acquisition unresolved. Otherwise request verified
+stop under the remaining workflow budget. A refused poll
 can appear in the dispatch journal as never dispatched. A late reply from an
 admitted exchange is a fault. Fractional delays may round up on the system
 clock. A custom clock must advance monotonically through the requested delay.

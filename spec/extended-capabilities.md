@@ -151,9 +151,12 @@ The poll window starts when the workflow accepts Single. The first poll must
 start before both the window and the workflow deadline. A validated reply at
 the window edge is timely only while the outer budget remains. After a pending
 reply the host waits one interval, capped by the remaining window. Another
-exchange requires at least one full interval left at admission, including
-time spent queued or obtaining the catalog capability. A short tail is spent
-waiting off the bus. For a 20 ms window and 10 ms interval, a pending status
+exchange requires at least one full interval left in both the poll window
+and the workflow budget at admission, including time spent queued or
+obtaining the catalog capability. A short tail is spent
+waiting off the bus. If the workflow deadline comes first, the workflow
+reports Deadline with the pending acquisition unresolved and no stop or
+fetch. For a 20 ms window and 10 ms interval, a pending status
 at 9 ms leads to a wait until 19 ms and then a final 1 ms wait before stop.
 
 Only an accepted pending reply and proof that no later poll reached the

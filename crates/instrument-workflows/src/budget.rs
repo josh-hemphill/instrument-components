@@ -72,10 +72,9 @@ impl Budget {
     }
     /// The bounded recipe owns this budget exclusively and opens one poll window.
     pub fn begin_scope_window(&self, window: Duration) -> WorkflowResult<Duration> {
-        let deadline = self
-            .elapsed()?
-            .checked_add(window)
-            .ok_or_else(|| err(WorkflowErrorCode::InvalidPlan, "scope window overflow"))?;
+        // Single can consume most of the outer budget. Apply the interval
+        // margin to the earlier deadline, including at final admission.
+        let deadline = self.elapsed()?.saturating_add(window).min(self.limit);
         self.scope_deadline.set(deadline).map_err(|_| {
             err(
                 WorkflowErrorCode::InvalidPlan,

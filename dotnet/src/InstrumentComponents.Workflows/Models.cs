@@ -128,7 +128,10 @@ internal sealed class Budget
     {
         if (_scopeDeadline is not null)
             throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Scope window already started.");
-        var deadline = Elapsed + window;
+        // Apply the interval margin to the earlier deadline even if Single
+        // consumed most of the workflow budget.
+        var elapsed = Elapsed;
+        var deadline = _limit - elapsed < window ? _limit : elapsed + window;
         _scopeDeadline = _scopeAdmission = deadline;
         return deadline;
     }

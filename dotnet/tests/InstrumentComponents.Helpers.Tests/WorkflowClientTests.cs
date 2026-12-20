@@ -158,6 +158,8 @@ public sealed class WorkflowClientTests
         var plan = BoundedScope(clock);
         if (scenario == "fractional")
             plan = new(plan.Capture, TimeSpan.FromMicroseconds(20250), TimeSpan.FromMicroseconds(10125));
+        if (scenario.Contains("outer", StringComparison.Ordinal) && scenario != "outer-sliver")
+            plan = new(plan.Capture, TimeSpan.FromMilliseconds(25), plan.PollInterval);
         backend.OnCatalog = () =>
         {
             switch (scenario, backend.Calls.Count)
@@ -168,6 +170,9 @@ public sealed class WorkflowClientTests
                     break;
                 case ("expired-sliver", 2) when clock.Current < TimeSpan.FromMicroseconds(19500):
                     clock.Current = TimeSpan.FromMicroseconds(19500);
+                    break;
+                case ("expired-outer-tick", 2):
+                    clock.Current = TimeSpan.FromMilliseconds(990) + TimeSpan.FromTicks(1);
                     break;
                 case ("expired-outer", 2):
                     clock.Current = TimeSpan.FromSeconds(1);
@@ -201,6 +206,8 @@ public sealed class WorkflowClientTests
                 switch (scenario)
                 {
                     case "last-sliver": clock.Current += TimeSpan.FromMilliseconds(2); break;
+                    case "outer-sliver": clock.Current += TimeSpan.FromMilliseconds(6); break;
+                    case "outer-late": clock.Current = TimeSpan.FromSeconds(1); break;
                     case "edge-second": clock.Current = TimeSpan.FromMilliseconds(20); break;
                     case "late-second":
                     case "late-second-pending": clock.Current = TimeSpan.FromMilliseconds(21); break;
@@ -208,8 +215,8 @@ public sealed class WorkflowClientTests
             }
             switch (scenario, request)
             {
-                case ("expired-outer", OscilloscopeSingleRequest):
-                    clock.Current = TimeSpan.FromMilliseconds(985);
+                case (_, OscilloscopeSingleRequest) when scenario.Contains("outer", StringComparison.Ordinal):
+                    clock.Current = TimeSpan.FromMilliseconds(int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture));
                     break;
                 case ("expired-sliver", OscilloscopeAbortAcquisitionRequest):
                 case ("last-sliver", OscilloscopeAbortAcquisitionRequest):

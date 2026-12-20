@@ -2530,6 +2530,16 @@ fn setup_scope_case(
             Duration::from_micros(10_125),
         )
         .unwrap()
+    } else if case.contains("outer") && case != "outer-sliver" {
+        // After Single at 980 ms, the 1 s workflow budget closes 5 ms
+        // earlier than the scope window.
+        let plan = bounded_scope_plan(clock.clone());
+        BoundedScopeCapturePlan::new(
+            plan.capture().clone(),
+            Duration::from_millis(25),
+            plan.poll_interval(),
+        )
+        .unwrap()
     } else {
         bounded_scope_plan(clock.clone())
     };
@@ -2551,6 +2561,7 @@ fn setup_scope_case(
                 time.nanos.store(19_500_000, Ordering::Release)
             }
             ("expired-outer", 2) => time.nanos.store(1_000_000_000, Ordering::Release),
+            ("expired-outer-tick", 2) => time.nanos.store(990_000_001, Ordering::Release),
             _ => {}
         }
     }));
@@ -2597,6 +2608,10 @@ fn setup_scope_case(
                 "last-sliver" => {
                     clock.nanos.fetch_add(2_000_000, Ordering::AcqRel);
                 }
+                "outer-sliver" => {
+                    clock.nanos.fetch_add(6_000_000, Ordering::AcqRel);
+                }
+                "outer-late" => clock.nanos.store(1_000_000_000, Ordering::Release),
                 "edge-second" => clock.nanos.store(20_000_000, Ordering::Release),
                 "late-second" | "late-second-pending" => {
                     clock.nanos.store(21_000_000, Ordering::Release)
@@ -2605,8 +2620,11 @@ fn setup_scope_case(
             }
         }
         match (case, request) {
-            ("expired-outer", CatalogRequest::OscilloscopeSingle) => {
-                clock.nanos.store(985_000_000, Ordering::Release)
+            (name, CatalogRequest::OscilloscopeSingle) if name.contains("outer") => {
+                clock.nanos.store(
+                    millis.parse::<u64>().unwrap() * 1_000_000,
+                    Ordering::Release,
+                )
             }
             ("last-sliver" | "expired-sliver", CatalogRequest::OscilloscopeAbortAcquisition) => {
                 assert_eq!(clock.nanos.load(Ordering::Acquire), 20_000_000)
