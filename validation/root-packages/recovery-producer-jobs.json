@@ -1,18 +1,8 @@
 {
-  "origin": "Reduced actual root producer 43540406188; names/outcomes are a recovery contract fixture",
+  "origin": "Reduced actual root producer 48663871705 (v0.4.0-alpha.4) with deferred jobs marked interrupted; names/outcomes are a recovery contract fixture",
   "jobs": [
     {
       "name": "Validate release versions",
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": ".NET gate / Shared data drift check",
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "CI gate / Tokio feature check",
       "status": "completed",
       "conclusion": "success"
     },
@@ -27,12 +17,27 @@
       "conclusion": "success"
     },
     {
-      "name": "CI gate / Rust 1.85 minimum",
+      "name": "CI gate / Procedure behavioral negative controls",
       "status": "completed",
       "conclusion": "success"
     },
     {
-      "name": "CI gate / Test (windows-latest)",
+      "name": "CI gate / Rust 1.85 neutral SDK minimum",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Rust 1.93 minimum for standard VISA",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Sibling source SDK ${{ matrix.os }} / ${{ matrix.framework }}",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "CI gate / Test (macos-latest)",
       "status": "completed",
       "conclusion": "success"
     },
@@ -42,12 +47,22 @@
       "conclusion": "success"
     },
     {
-      "name": "CI gate / Test (macos-latest)",
+      "name": "CI gate / Test (windows-latest)",
       "status": "completed",
       "conclusion": "success"
     },
     {
-      "name": "CI gate / Driver SDK and native package proofs / SDK windows-latest / net10.0",
+      "name": "CI gate / Tokio feature check",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Driver SDK and native package proofs / Helper Rust MSRV 1.85",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Driver SDK and native package proofs / SDK ubuntu-latest / net8.0",
       "status": "completed",
       "conclusion": "success"
     },
@@ -62,7 +77,42 @@
       "conclusion": "success"
     },
     {
-      "name": "CI gate / Driver SDK and native package proofs / SDK ubuntu-latest / net8.0",
+      "name": "CI gate / Driver SDK and native package proofs / SDK windows-latest / net10.0",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Driver SDK and native package proofs / Canonical SDK ubuntu-latest / net8.0",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Driver SDK and native package proofs / Canonical SDK ubuntu-latest / net10.0",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Driver SDK and native package proofs / Canonical SDK windows-latest / net8.0",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "CI gate / Driver SDK and native package proofs / Canonical SDK windows-latest / net10.0",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": ".NET gate / Shared data drift check",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": ".NET gate / Build and test (mock)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": ".NET gate / .NET 10 compatibility (ubuntu-latest)",
       "status": "completed",
       "conclusion": "success"
     },
@@ -72,7 +122,7 @@
       "conclusion": "success"
     },
     {
-      "name": ".NET gate / Build and test (mock)",
+      "name": ".NET gate / Build VISA package (Linux)",
       "status": "completed",
       "conclusion": "success"
     },
@@ -87,17 +137,12 @@
       "conclusion": "success"
     },
     {
-      "name": ".NET gate / Build VISA package (Linux)",
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": ".NET gate / .NET 10 compatibility (ubuntu-latest)",
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
       "name": ".NET gate / OpenTAP package (net10.0)",
+      "status": "completed",
+      "conclusion": "success"
+    },
+    {
+      "name": "Publish to crates.io",
       "status": "completed",
       "conclusion": "success"
     },
@@ -112,22 +157,12 @@
       "conclusion": "success"
     },
     {
-      "name": "Publish to crates.io",
-      "status": "completed",
-      "conclusion": "success"
-    },
-    {
-      "name": "Public root packages (ubuntu-latest, net10.0)",
-      "status": "completed",
-      "conclusion": "failure"
-    },
-    {
       "name": "Public root packages (ubuntu-latest, net8.0)",
       "status": "completed",
       "conclusion": "failure"
     },
     {
-      "name": "Public root packages (windows-latest, net10.0)",
+      "name": "Public root packages (ubuntu-latest, net10.0)",
       "status": "completed",
       "conclusion": "failure"
     },
@@ -137,7 +172,32 @@
       "conclusion": "failure"
     },
     {
+      "name": "Public root packages (windows-latest, net10.0)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
       "name": "GitHub Release",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "recovery-inputs",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Recover immutable SDK release assets",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Recover public root (${{ matrix.os }}, ${{ matrix.framework }})",
+      "status": "completed",
+      "conclusion": "skipped"
+    },
+    {
+      "name": "Recover original OpenTAP release asset",
       "status": "completed",
       "conclusion": "skipped"
     }

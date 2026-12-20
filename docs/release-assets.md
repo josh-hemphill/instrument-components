@@ -4,10 +4,13 @@ Run the offline tests from the repository root with Python 3.12+ and Git.
 
 ```sh
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 python3 tools/test-release-assets.py -v
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 python3 tools/test-recover-sdk-assets.py -v
+GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 python3 tools/test-recover-root-release.py -v
 ```
 
-The suite creates temporary Git repositories, simulates GitHub CLI responses
-and checks the upload calls and receipts. It needs no GitHub credentials.
+The suites create temporary Git repositories, simulate GitHub CLI responses
+and check upload, producer trust-boundary and interrupted-recovery receipts.
+They need no GitHub credentials.
 
 ## Operator contract
 
@@ -70,3 +73,46 @@ existing asset. If bytes must change, qualify a new version.
 This receipt records successful commands. Verify newly uploaded bytes
 independently before downstream delivery. This check does not inspect package
 internals, verify manifest authorship or establish hardware qualification.
+
+## Recover after an interrupted producer run
+
+The recovery helpers reuse the original qualified workflow artifacts without
+rebuilding or republishing packages. Existing `release.yml` dispatch inputs
+remain preview-only and never pass stable flags.
+
+For an interrupted stable SDK asset upload, set `GITHUB_REPOSITORY` and supply
+the exact producer run ID, full source commit, a fresh output path outside the
+repository and the independently approved manifest:
+
+```sh
+GITHUB_REPOSITORY=josh-hemphill/instrument-components \
+python3 tools/recover-sdk-assets.py --tag driver-sdk-v0.4.0 \
+  --producer-run-id <run-id> --source <40-hex-commit> \
+  --output "$(mktemp -d)/recover-sdk" \
+  --stable-manifest /path/to/approved-sdk.json
+```
+
+For an interrupted stable root release, requalify all four public-registry
+cells with `--stable-candidate` first (in an isolated Python virtual
+environment, since qualification installs `tools/driver-tools`), then publish
+the original TapPackage with `--stable-manifest`:
+
+```sh
+GITHUB_REPOSITORY=josh-hemphill/instrument-components \
+python3 tools/recover-root-release.py --mode qualify --tag v0.4.0 \
+  --producer-run-id <run-id> --source <40-hex-commit> \
+  --framework net8.0 --output "$(mktemp -d)/recover-root-net8" \
+  --stable-candidate
+
+GITHUB_REPOSITORY=josh-hemphill/instrument-components \
+python3 tools/recover-root-release.py --mode assets --tag v0.4.0 \
+  --producer-run-id <run-id> --source <40-hex-commit> \
+  --output "$(mktemp -d)/recover-root-assets" \
+  --stable-manifest /path/to/approved-root.json
+```
+
+Keep the manifest outside the recovery output directory. Both tools require all
+upstream qualification, registry and archive jobs from the original tag push
+run to have succeeded, check paginated GitHub API counts and remove the
+temporary detached worktree when done. Omit `--stable-manifest` and
+`--stable-candidate` for preview recovery.

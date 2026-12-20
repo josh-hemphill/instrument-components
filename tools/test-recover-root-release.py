@@ -1,54 +1,499 @@
 #!/usr/bin/env python3
-"""Root recovery source/job/artifact trust boundaries; no remote writes."""
-import copy,json,runpy,tempfile,unittest,zipfile
+"""Root recovery source/job/artifact trust boundaries and offline tests; no remote writes."""
+from contextlib import redirect_stderr
+import copy
+import hashlib
+import io
+import json
+import os
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]
-MODULE=runpy.run_path(str(ROOT/'tools/recover-root-release.py'))
+import runpy
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+HELPER = ROOT / 'tools/recover-root-release.py'
+RELEASE_ASSETS = ROOT / 'tools/release-assets.py'
+MODULE = runpy.run_path(str(HELPER))
+
+
+def sha_bytes(data):
+    return hashlib.sha256(data).hexdigest()
+
 
 class RootRecoveryTests(unittest.TestCase):
     def setUp(self):
-        self.repo='example/instrument-components';self.source='a'*40;self.tag='v0.3.0-alpha.1'
-        self.run=dict(id=123,repository=dict(full_name=self.repo),event='push',path='.github/workflows/release.yml',head_sha=self.source,head_branch=self.tag,status='completed')
-        self.jobs=json.loads((ROOT/'validation/root-packages/recovery-producer-jobs.json').read_text())['jobs']
-        names=['opentap-package','opentap-release-proof','driver-sdk-ubuntu-latest-net8.0','driver-sdk-ubuntu-latest-net10.0','driver-sdk-windows-latest-net8.0','driver-sdk-windows-latest-net10.0']
-        self.artifacts=[dict(id=i,name=n,expired=False,digest='sha256:'+'b'*64,workflow_run=dict(id=123,head_sha=self.source)) for i,n in enumerate(names)]
-    def validate(self):return MODULE['validate_producer'](self.run,self.jobs,self.artifacts,repository=self.repo,source=self.source,tag=self.tag)
-    def test_actual_partial_failure_shape_is_recoverable(self):
-        self.assertEqual(len(self.validate()),6)
-    def test_each_required_job_must_pass(self):
-        for job in self.jobs:
-            if job['conclusion']!='success':continue
-            with self.subTest(job=job['name']):
-                job['conclusion']='failure'
-                with self.assertRaises(ValueError):self.validate()
-                job['conclusion']='success'
-        self.jobs[0]=copy.deepcopy(self.jobs[1])
-        with self.assertRaises(ValueError):self.validate()
-    def test_wrong_source_event_and_repository_rejected(self):
-        for key,value in [('head_sha','c'*40),('head_branch','different-tag'),('path','.github/workflows/driver-sdk-preview.yml'),('event','pull_request'),('status','in_progress')]:
-            original=self.run[key];self.run[key]=value
-            with self.subTest(key=key):
-                with self.assertRaises(ValueError):self.validate()
-            self.run[key]=original
-        self.run['repository']['full_name']='different/repository'
-        with self.assertRaises(ValueError):self.validate()
-    def test_missing_ambiguous_or_wrong_artifact_rejected(self):
-        original=copy.deepcopy(self.artifacts)
-        for change in ['missing','duplicate','source','run','digest','expired']:
-            self.artifacts=copy.deepcopy(original)
-            if change=='missing':self.artifacts.pop()
-            elif change=='duplicate':self.artifacts.append(copy.deepcopy(self.artifacts[0]))
-            elif change=='source':self.artifacts[0]['workflow_run']['head_sha']='c'*40
-            elif change=='run':self.artifacts[0]['workflow_run']['id']=999
-            elif change=='digest':self.artifacts[0]['digest']='invalid'
-            else:self.artifacts[0]['expired']=True
-            with self.subTest(change=change):
-                with self.assertRaises(ValueError):self.validate()
-    def test_archive_path_escape_rejected_before_writes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            base=Path(directory);archive=base/'bad.zip'
-            with zipfile.ZipFile(archive,'w') as z:z.writestr('../escape','not a release artifact')
-            with self.assertRaises(ValueError):MODULE['extract_checked'](archive,base/'output')
-            self.assertFalse((base/'escape').exists())
+        self.repo = 'example/instrument-components'
+        self.source = 'a' * 40
+        self.tag = 'v0.4.0-alpha.4'
+        self.run = dict(
+            id=123,
+            repository=dict(full_name=self.repo),
+            event='push',
+            path='.github/workflows/release.yml',
+            head_sha=self.source,
+            head_branch=self.tag,
+            status='completed',
+            conclusion='failure',
+        )
+        self.jobs = json.loads((ROOT / 'validation/root-packages/recovery-producer-jobs.json').read_text(encoding='utf-8'))['jobs']
+        names = [
+            'opentap-package',
+            'opentap-release-proof',
+            'driver-sdk-ubuntu-latest-net8.0',
+            'driver-sdk-ubuntu-latest-net10.0',
+            'driver-sdk-windows-latest-net8.0',
+            'driver-sdk-windows-latest-net10.0',
+        ]
+        self.artifacts = [
+            dict(id=i + 1, name=n, expired=False, digest='sha256:' + 'b' * 64, workflow_run=dict(id=123, head_sha=self.source))
+            for i, n in enumerate(names)
+        ]
 
-if __name__=='__main__':unittest.main()
+    def validate(self, run_id=123):
+        return MODULE['validate_producer'](self.run, self.jobs, self.artifacts, repository=self.repo, source=self.source, tag=self.tag, run_id=run_id)
+
+    def test_actual_partial_failure_shape_is_recoverable(self):
+        self.assertEqual(len(self.jobs), 40)
+        self.assertEqual(len(self.validate()), 6)
+        for job in self.jobs:
+            if job['name'].startswith('Public root packages'):
+                job['conclusion'] = 'timed_out'
+        self.assertEqual(len(self.validate()), 6)
+
+    def test_each_required_and_skipped_job_is_enforced(self):
+        for job in self.jobs:
+            if job['conclusion'] == 'success':
+                with self.subTest(required=job['name']):
+                    job['conclusion'] = 'failure'
+                    with self.assertRaises(ValueError):
+                        self.validate()
+                    job['conclusion'] = 'success'
+            elif job['name'] in {
+                'CI gate / Sibling source SDK ${{ matrix.os }} / ${{ matrix.framework }}',
+                'recovery-inputs',
+                'Recover immutable SDK release assets',
+                'Recover public root (${{ matrix.os }}, ${{ matrix.framework }})',
+                'Recover original OpenTAP release asset',
+            }:
+                with self.subTest(skipped=job['name']):
+                    job['conclusion'] = 'success'
+                    with self.assertRaises(ValueError):
+                        self.validate()
+                    job['conclusion'] = 'skipped'
+        self.jobs[0] = copy.deepcopy(self.jobs[1])
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_wrong_source_event_and_repository_rejected(self):
+        for key, value in [
+            ('head_sha', 'c' * 40),
+            ('head_branch', 'different-tag'),
+            ('path', '.github/workflows/driver-sdk-preview.yml'),
+            ('event', 'pull_request'),
+            ('status', 'in_progress'),
+            ('id', 999),
+            ('id', True),
+        ]:
+            original = self.run[key]
+            self.run[key] = value
+            with self.subTest(key=key, value=value):
+                with self.assertRaises(ValueError):
+                    self.validate()
+            self.run[key] = original
+        self.run['repository']['full_name'] = 'different/repository'
+        with self.assertRaises(ValueError):
+            self.validate()
+        self.run['repository'] = None
+        with self.assertRaises(ValueError):
+            self.validate()
+
+    def test_missing_ambiguous_or_wrong_artifact_rejected(self):
+        original = copy.deepcopy(self.artifacts)
+        for change in ['missing', 'duplicate', 'source', 'run', 'digest', 'expired', 'expired-null']:
+            self.artifacts = copy.deepcopy(original)
+            if change == 'missing':
+                self.artifacts.pop()
+            elif change == 'duplicate':
+                self.artifacts.append(copy.deepcopy(self.artifacts[0]))
+            elif change == 'source':
+                self.artifacts[0]['workflow_run']['head_sha'] = 'c' * 40
+            elif change == 'run':
+                self.artifacts[0]['workflow_run']['id'] = 999
+            elif change == 'digest':
+                self.artifacts[0]['digest'] = 'invalid'
+            elif change == 'expired-null':
+                self.artifacts[0]['expired'] = None
+            else:
+                self.artifacts[0]['expired'] = True
+            with self.subTest(change=change):
+                with self.assertRaises(ValueError):
+                    self.validate()
+
+    def test_archive_path_escape_and_symlink_rejected_before_writes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            archive = base / 'bad.zip'
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr('../escape', 'not a release artifact')
+            with self.assertRaises(ValueError):
+                MODULE['extract_checked'](archive, base / 'output')
+            self.assertFalse((base / 'escape').exists())
+
+            sym_archive = base / 'symlink.zip'
+            with zipfile.ZipFile(sym_archive, 'w') as z:
+                info = zipfile.ZipInfo('link')
+                info.external_attr = (stat.S_IFLNK | 0o777) << 16
+                z.writestr(info, b'/etc/passwd')
+            with self.assertRaisesRegex(ValueError, 'Unsupported recovery archive member mode'):
+                MODULE['extract_checked'](sym_archive, base / 'out-sym')
+
+
+class EndToEndRootRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        scratch = tempfile.TemporaryDirectory()
+        self.addCleanup(scratch.cleanup)
+        self.base = Path(scratch.name)
+        self.real_run = subprocess.run
+        self.repo_name = 'example/instrument-components'
+        self.git_env = dict(os.environ, GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+        self.jobs = json.loads((ROOT / 'validation/root-packages/recovery-producer-jobs.json').read_text(encoding='utf-8'))['jobs']
+
+    def git(self, cwd, *args):
+        return subprocess.check_output(
+            ['git', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', *map(str, args)],
+            cwd=cwd,
+            env=self.git_env,
+            text=True,
+            stderr=subprocess.PIPE,
+        ).strip()
+
+    def setup_repo(self, *, tag, version):
+        remote = self.base / f'remote-{tag}.git'
+        seed = self.base / f'seed-{tag}'
+        checkout = self.base / f'checkout-{tag}'
+        self.git(self.base, 'init', '--bare', remote)
+        self.git(self.base, 'init', seed)
+        self.git(seed, 'config', 'user.name', 'Recovery Test')
+        self.git(seed, 'config', 'user.email', 'recovery@example.invalid')
+        (seed / 'tools/driver-tools').mkdir(parents=True)
+        shutil.copy2(HELPER, seed / 'tools/recover-root-release.py')
+        shutil.copy2(RELEASE_ASSETS, seed / 'tools/release-assets.py')
+        (seed / 'tools/validate-root-packages.py').write_text('# stub\n', encoding='utf-8')
+        (seed / 'Cargo.toml').write_text(f'[workspace.package]\nversion = "{version}"\n', encoding='utf-8')
+        self.git(seed, 'add', '.')
+        self.git(seed, 'commit', '-m', 'seed')
+        commit = self.git(seed, 'rev-parse', 'HEAD')
+        self.git(seed, 'tag', '-a', tag, '-m', 'root tag')
+        self.git(seed, 'push', remote, 'HEAD:refs/heads/latest', f'refs/tags/{tag}')
+        self.git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/latest')
+        self.git(self.base, 'clone', '--no-tags', remote, checkout)
+        return checkout, commit
+
+    def build_artifacts(self, *, version, extra_tap_member=None, empty_phases=False, phases_override=None, nested_tap=False, missing_dll=False):
+        tap_name = f'InstrumentComponents.OpenTap.{version}.TapPackage'
+        dll_bytes = b'managed-dll-bytes'
+        tap_buf = io.BytesIO()
+        with zipfile.ZipFile(tap_buf, 'w') as tz:
+            if not missing_dll:
+                tz.writestr('Packages/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.dll', dll_bytes)
+            else:
+                tz.writestr('Packages/InstrumentComponents.OpenTap/other.txt', b'x')
+            if extra_tap_member is not None:
+                tz.writestr(*extra_tap_member)
+        tap_bytes = tap_buf.getvalue()
+        tap_zip_buf = io.BytesIO()
+        with zipfile.ZipFile(tap_zip_buf, 'w') as pz:
+            pz.writestr(('sub/' + tap_name) if nested_tap else tap_name, tap_bytes)
+        log_bytes = b'PASS tap install\n'
+        proof_json = json.dumps(dict(
+            packageSha256=sha_bytes(tap_bytes),
+            hardwareValidated=False,
+            nativeAotClaim=False,
+            installedDllSha256={'Packages/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.dll': sha_bytes(dll_bytes)},
+        )).encode('utf-8')
+        if phases_override is not None:
+            phases = phases_override
+        elif empty_phases:
+            phases = []
+        else:
+            phases = [dict(name='install', exitCode=0, log='install.log', sha256=sha_bytes(log_bytes))]
+        exec_json = json.dumps(phases).encode('utf-8')
+        proof_zip_buf = io.BytesIO()
+        with zipfile.ZipFile(proof_zip_buf, 'w') as iz:
+            iz.writestr('proof.json', proof_json)
+            iz.writestr('execution.json', exec_json)
+            iz.writestr('install.log', log_bytes)
+        sdk_zip_buf = io.BytesIO()
+        with zipfile.ZipFile(sdk_zip_buf, 'w') as sz:
+            sz.writestr('packages.json', b'[]')
+        zips = {
+            'opentap-package': tap_zip_buf.getvalue(),
+            'opentap-release-proof': proof_zip_buf.getvalue(),
+        }
+        for os_name in ['ubuntu-latest', 'windows-latest']:
+            for tfm in ['net8.0', 'net10.0']:
+                zips[f'driver-sdk-{os_name}-{tfm}'] = sdk_zip_buf.getvalue()
+        return zips, tap_name, tap_bytes
+
+    def run_recovery(
+        self,
+        *,
+        checkout,
+        commit,
+        tag,
+        mode,
+        zips,
+        out,
+        framework=None,
+        stable_candidate=False,
+        manifest=None,
+        remote_page_override=None,
+        total_artifacts_override=None,
+    ):
+        run_obj = dict(
+            id=601,
+            repository=dict(full_name=self.repo_name),
+            event='push',
+            path='.github/workflows/release.yml',
+            head_sha=commit,
+            head_branch=tag,
+            status='completed',
+            conclusion='failure',
+        )
+        artifacts = [
+            dict(id=800 + i, name=name, expired=False, digest='sha256:' + sha_bytes(data), workflow_run=dict(id=601, head_sha=commit))
+            for i, (name, data) in enumerate(zips.items())
+        ]
+        by_id = {800 + i: data for i, data in enumerate(zips.values())}
+        remote_releases = {}
+
+        def fake_run(args, **kwargs):
+            cmd = [str(x) for x in args]
+            if cmd[0] == 'git':
+                merged_env = dict(kwargs.get('env') or os.environ)
+                merged_env.update(self.git_env)
+                return self.real_run(cmd, **{**kwargs, 'env': merged_env})
+            if cmd[0] == sys.executable and len(cmd) >= 3 and cmd[1:3] == ['-m', 'pip']:
+                return subprocess.CompletedProcess(cmd, 0, '', '')
+            if cmd[0] == sys.executable and len(cmd) >= 2 and Path(cmd[1]).name == 'validate-root-packages.py':
+                pub_out = Path(cmd[cmd.index('--output') + 1])
+                pub_out.mkdir(parents=True, exist_ok=True)
+                pub_proof = dict(
+                    sourceCommit=commit,
+                    helperSourceCommit=commit,
+                    sourceDirty=False,
+                    helperSourceDirty=False,
+                    mode='fresh-public-registry',
+                    framework=cmd[cmd.index('--framework') + 1],
+                    hardwareValidated=False,
+                )
+                (pub_out / 'proof.json').write_text(json.dumps(pub_proof), encoding='utf-8')
+                if kwargs.get('stdout') is not None and hasattr(kwargs['stdout'], 'write'):
+                    kwargs['stdout'].write('PASS simulated public root\n')
+                return subprocess.CompletedProcess(cmd, 0, '', '')
+            if cmd[0] == sys.executable and len(cmd) >= 2 and Path(cmd[1]).name == 'release-assets.py':
+                old_cwd = Path.cwd()
+                old_argv = sys.argv
+                buf = io.StringIO()
+                code = 0
+                try:
+                    os.chdir(kwargs['cwd'])
+                    sys.argv = cmd[1:]
+                    runpy.run_path(cmd[1], run_name='__main__')
+                except SystemExit as exc:
+                    code = exc.code if isinstance(exc.code, int) else 1
+                except Exception as exc:
+                    buf.write(f'{type(exc).__name__}: {exc}\n')
+                    code = 1
+                finally:
+                    os.chdir(old_cwd)
+                    sys.argv = old_argv
+                if kwargs.get('stdout') is not None and hasattr(kwargs['stdout'], 'write'):
+                    kwargs['stdout'].write(buf.getvalue())
+                return subprocess.CompletedProcess(cmd, code, buf.getvalue(), '')
+            self.assertEqual(cmd[0], 'gh')
+            if cmd[1] == 'api':
+                path = cmd[2]
+                if path == f'repos/{self.repo_name}':
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps(dict(default_branch='latest')), '')
+                if path == f'repos/{self.repo_name}/actions/runs/601':
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps(run_obj), '')
+                if path.startswith(f'repos/{self.repo_name}/actions/runs/601/jobs'):
+                    page_num = int(parse_qs(urlsplit(path).query)['page'][0])
+                    mid = len(self.jobs) // 2
+                    batch = self.jobs[:mid] if page_num == 1 else (self.jobs[mid:] if page_num == 2 else [])
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps(dict(total_count=len(self.jobs), jobs=batch)), '')
+                if path.startswith(f'repos/{self.repo_name}/actions/runs/601/artifacts'):
+                    total = total_artifacts_override if total_artifacts_override is not None else len(artifacts)
+                    page_num = int(parse_qs(urlsplit(path).query)['page'][0])
+                    mid = len(artifacts) // 2
+                    batch = artifacts[:mid] if page_num == 1 else (artifacts[mid:] if page_num == 2 else [])
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps(dict(total_count=total, artifacts=batch)), '')
+                if path.startswith(f'repos/{self.repo_name}/actions/artifacts/') and path.endswith('/zip'):
+                    aid = int(path.split('/')[-2])
+                    kwargs['stdout'].write(by_id[aid])
+                    return subprocess.CompletedProcess(cmd, 0, b'', b'')
+                if path == f'repos/{self.repo_name}/releases/tags/{tag}':
+                    if tag not in remote_releases:
+                        return subprocess.CompletedProcess(cmd, 1, '', 'gh: Not Found (HTTP 404)')
+                    page = copy.deepcopy(remote_releases[tag])
+                    page.pop('_bytes', None)
+                    if remote_page_override is not None:
+                        page.update(remote_page_override)
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps(page), '')
+                raise AssertionError('Unexpected gh api path: ' + path)
+            if cmd[1:3] == ['repo', 'view']:
+                return subprocess.CompletedProcess(cmd, 0, self.repo_name + '\n', '')
+            if cmd[1:3] == ['release', 'view']:
+                if tag not in remote_releases:
+                    return subprocess.CompletedProcess(cmd, 1, '', 'not found')
+                rel = remote_releases[tag]
+                return subprocess.CompletedProcess(
+                    cmd,
+                    0,
+                    json.dumps(dict(tagName=rel['tag_name'], isPrerelease=rel['prerelease'], isDraft=rel['draft'], assets=[dict(name=a['name']) for a in rel['assets']])),
+                    '',
+                )
+            if cmd[1:3] == ['release', 'create']:
+                remote_releases[tag] = dict(
+                    tag_name=tag,
+                    prerelease='--prerelease' in cmd,
+                    draft=False,
+                    html_url=f'https://github.com/{self.repo_name}/releases/tag/{tag}',
+                    assets=[],
+                    _bytes={},
+                )
+                return subprocess.CompletedProcess(cmd, 0, '', '')
+            if cmd[1:3] == ['release', 'upload']:
+                upload_path = Path(cmd[4])
+                rel = remote_releases[tag]
+                rel['assets'].append(dict(name=upload_path.name))
+                rel['_bytes'][upload_path.name] = upload_path.read_bytes()
+                return subprocess.CompletedProcess(cmd, 0, '', '')
+            if cmd[1:3] == ['release', 'download']:
+                pattern = cmd[cmd.index('--pattern') + 1]
+                target_dir = Path(cmd[cmd.index('--dir') + 1])
+                (target_dir / pattern).write_bytes(remote_releases[tag]['_bytes'][pattern])
+                return subprocess.CompletedProcess(cmd, 0, '', '')
+            raise AssertionError('Unexpected gh command: ' + str(cmd))
+
+        argv = [
+            str(checkout / 'tools/recover-root-release.py'),
+            '--mode', mode,
+            '--tag', tag,
+            '--source', commit,
+            '--producer-run-id', '601',
+            '--output', str(out),
+        ]
+        if framework is not None:
+            argv.extend(['--framework', framework])
+        if stable_candidate:
+            argv.append('--stable-candidate')
+        if manifest is not None:
+            argv.extend(['--stable-manifest', str(manifest)])
+        with patch.dict(os.environ, {'GITHUB_REPOSITORY': self.repo_name, 'GITHUB_RUN_ID': '902', 'GITHUB_ACTOR': 'tester'}), \
+             patch.object(subprocess, 'run', fake_run), \
+             patch.object(sys, 'argv', argv):
+            runpy.run_path(str(checkout / 'tools/recover-root-release.py'), run_name='__main__')
+
+    def test_preview_and_stable_qualify_and_assets(self):
+        for tag, version, stable in [
+            ('v0.4.0-alpha.4', '0.4.0-alpha.4', False),
+            ('v0.4.0', '0.4.0', True),
+        ]:
+            with self.subTest(tag=tag, stable=stable):
+                checkout, commit = self.setup_repo(tag=tag, version=version)
+                zips, tap_name, tap_bytes = self.build_artifacts(version=version)
+                out_q = self.base / f'qualify-{tag}'
+                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='qualify', zips=zips, out=out_q, framework='net8.0', stable_candidate=stable)
+                q_proof = json.loads((out_q / 'root-recovery.json').read_text(encoding='utf-8'))
+                self.assertEqual(q_proof['stage'], 'published-root-consumers-qualified')
+                self.assertEqual(q_proof['channel'], 'stable' if stable else 'preview')
+                self.assertFalse((out_q / 'payload').exists())
+
+                manifest = None
+                if stable:
+                    manifest = self.base / f'root-approved-{tag}.json'
+                    manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={tap_name: sha_bytes(tap_bytes)})), encoding='utf-8')
+                out_a = self.base / f'assets-{tag}'
+                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=out_a, manifest=manifest)
+                a_proof = json.loads((out_a / 'root-recovery.json').read_text(encoding='utf-8'))
+                self.assertEqual(a_proof['stage'], 'original-tap-published-and-identity-verified')
+                self.assertEqual(a_proof['channel'], 'stable' if stable else 'preview')
+                self.assertEqual(a_proof['assetSha256'], sha_bytes(tap_bytes))
+                self.assertFalse((out_a / 'payload').exists())
+                self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+
+    def test_mode_and_channel_negative_controls(self):
+        tag, version = 'v0.4.0', '0.4.0'
+        checkout, commit = self.setup_repo(tag=tag, version=version)
+        zips, tap_name, tap_bytes = self.build_artifacts(version=version)
+        manifest = self.base / 'approved-root.json'
+        manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={tap_name: sha_bytes(tap_bytes)})), encoding='utf-8')
+
+        # Stable assets without manifest fails.
+        with self.assertRaisesRegex(ValueError, 'Expected root preview tag'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-1')
+        # Stable assets with --stable-candidate instead of --stable-manifest fails.
+        with self.assertRaisesRegex(ValueError, 'requires --stable-manifest'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-2', stable_candidate=True)
+        # Qualify with --stable-manifest fails.
+        with self.assertRaisesRegex(ValueError, 'uses --stable-candidate'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='qualify', zips=zips, out=self.base / 'neg-3', framework='net8.0', manifest=manifest)
+        # Assets with --framework fails.
+        with self.assertRaisesRegex(ValueError, 'does not accept --framework'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-4', framework='net8.0', manifest=manifest)
+        # Stable qualify without --stable-candidate fails.
+        with self.assertRaisesRegex(ValueError, 'Expected root preview tag'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='qualify', zips=zips, out=self.base / 'neg-5', framework='net8.0')
+        # Empty execution phases rejected.
+        empty_zips, _, _ = self.build_artifacts(version=version, empty_phases=True)
+        with self.assertRaisesRegex(ValueError, 'lifecycle proof missing'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=empty_zips, out=self.base / 'neg-empty', manifest=manifest)
+        # VISA member in TapPackage rejected.
+        visa_zips, _, _ = self.build_artifacts(version=version, extra_tap_member=('Packages/InstrumentComponents.Visa.dll', b'bad'))
+        with self.assertRaisesRegex(ValueError, 'Unexpected TapPackage closure'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=visa_zips, out=self.base / 'neg-visa', manifest=manifest)
+        # Wrong remote channel rejected.
+        with self.assertRaisesRegex(ValueError, 'public root release'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-chan', manifest=manifest, remote_page_override=dict(prerelease=True))
+        # Truncated artifacts pagination rejected.
+        with self.assertRaisesRegex(ValueError, 'Incomplete paginated API response'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-page', manifest=manifest, total_artifacts_override=20)
+        # Qualify without --framework fails.
+        with self.assertRaisesRegex(ValueError, 'requires --framework'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='qualify', zips=zips, out=self.base / 'neg-no-tfm', stable_candidate=True)
+        # Nested TapPackage directory rejected.
+        nested_zips, _, _ = self.build_artifacts(version=version, nested_tap=True)
+        with self.assertRaisesRegex(ValueError, 'TapPackage/install identity mismatch'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=nested_zips, out=self.base / 'neg-nested', manifest=manifest)
+        # Boolean exitCode=False rejected.
+        bool_zips, _, _ = self.build_artifacts(version=version, phases_override=[dict(name='install', exitCode=False, log='install.log', sha256=sha_bytes(b'PASS tap install\n'))])
+        with self.assertRaisesRegex(ValueError, 'lifecycle proof mismatch'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=bool_zips, out=self.base / 'neg-bool', manifest=manifest)
+        # Traversal log path rejected.
+        trav_zips, _, _ = self.build_artifacts(version=version, phases_override=[dict(name='install', exitCode=0, log='../outside.log', sha256='0' * 64)])
+        with self.assertRaisesRegex(ValueError, 'lifecycle proof mismatch'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=trav_zips, out=self.base / 'neg-trav', manifest=manifest)
+        # Missing DLL in TapPackage rejected with ValueError.
+        missing_dll_zips, _, _ = self.build_artifacts(version=version, missing_dll=True)
+        with self.assertRaisesRegex(ValueError, 'installed DLL differs'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=missing_dll_zips, out=self.base / 'neg-dll', manifest=manifest)
+        # Abbreviated flag rejected.
+        err = io.StringIO()
+        with patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-abbr'), '--stable', str(manifest)]), redirect_stderr(err):
+            with self.assertRaises(SystemExit) as cm:
+                runpy.run_path(str(HELPER), run_name='__main__')
+        self.assertEqual(cm.exception.code, 2)
+
+
+if __name__ == '__main__':
+    unittest.main()
