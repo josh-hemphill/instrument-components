@@ -96,3 +96,41 @@ On failure keep the diagnostics and retry with new output paths. These
 commands do not request Linux runtime isolation. They do not authorize
 publication, generate vendor approvals or replace the hosted platform
 and canonical package checks.
+
+## Rehearse one stable feed across platforms
+
+The **Stable SDK rehearsal** workflow runs manually or on selected PR paths.
+It stages the committed HEAD in a disposable Git worktree. The explicit list
+in `validation/stable-sdk/paths.txt` targets SDK 0.4.0-alpha.4, Python
+0.4.0a4 and helpers 0.1.0-alpha.2. Review that list and the substitutions
+in `rehearse.py` whenever advancing previews. Local uncommitted product
+changes are excluded. Use trusted, clean checkouts only.
+
+On Linux x64 with the prerequisites above and unprivileged bubblewrap, run
+from the repository root with a fresh external directory.
+
+```bash
+set -eu
+work=$(mktemp -d)
+python3 validation/stable-sdk/test_rehearse.py -v
+python3 validation/stable-sdk/rehearse.py produce "$work/sdk"
+for framework in net8.0 net10.0; do
+  python3 validation/stable-sdk/rehearse.py consume "$work/$framework" \
+    --feed "$work/sdk/feed" --digest "$(cat "$work/sdk/digest")" --framework "$framework"
+done
+```
+
+One Linux .NET 8 producer exports the inventory, its 20 archives and
+`candidate.json`. Each Linux and Windows x64 consumer checks the inventory
+against the separate producer digest and compares the base commit and
+staged file hashes before running the canonical consumer. The proof's
+source commit identifies the base. Retain the substitution receipt with it.
+Require all four cells green, nine NuGet and five Rust package bindings,
+native execution, Rust default and async execution, and Linux network
+isolation of the extra native run. Hosted Linux uses sudo for bubblewrap.
+Windows uses native PE checks and execution.
+
+Keep the feed and proof artifacts together. On failure inspect the phase logs,
+fix the source or staging list and rerun the entire workflow with fresh paths.
+The digest detects transfer errors within a trusted run. This synthetic
+rehearsal grants no publication approval, hardware status or vendor coverage.
