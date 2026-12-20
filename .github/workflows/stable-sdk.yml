@@ -412,3 +412,62 @@ jobs:
             ${{ runner.temp }}/bench-run/bench/Program.cs
             ${{ runner.temp }}/bench-run/bench/obj/project.assets.json
             ${{ runner.temp }}/bench-run/bench/bin/Release/*/*.dll
+
+  vendor-aot:
+    needs: [producer, five]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net8.0, net10.0]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable-five
+          path: ${{ runner.temp }}
+      - run: python -B validation/rehearsal/test_bench.py -v
+      - run: python -B validation/rehearsal/test_vendor_aot.py -v
+      - name: Publish and run each standalone driver twice
+        shell: python
+        env:
+          BUNDLE_SHA: ${{ needs.five.outputs.digest }}
+          SDK_SHA: ${{ needs.producer.outputs.digest }}
+          ROOT_SHA: ${{ needs.five.outputs.root }}
+          FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          import os, pathlib, subprocess, sys
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          subprocess.run([sys.executable, "-B", "validation/rehearsal/vendor_aot.py",
+                          temp / "candidate.tar.gz", os.environ["BUNDLE_SHA"],
+                          os.environ["SDK_SHA"], os.environ["ROOT_SHA"], os.environ["GITHUB_SHA"],
+                          os.environ["FRAMEWORK"], temp / "va"], check=True)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-vendor-aot-${{ matrix.os }}-${{ matrix.framework }}
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
+          path: |
+            ${{ runner.temp }}/va/*.log
+            ${{ runner.temp }}/va/*.json
+            ${{ runner.temp }}/va/NuGet.Config
+            ${{ runner.temp }}/va/*/source.tar
+            ${{ runner.temp }}/va/*/validation/dotnet/DriverProof.csproj
+            ${{ runner.temp }}/va/*/validation/dotnet/packages.lock.json
+            ${{ runner.temp }}/va/*/validation/dotnet/obj/project.assets.json
+            ${{ runner.temp }}/va/*/validation/dotnet/bin/Release/*/*/InstrumentComponents*.dll
+            ${{ runner.temp }}/va/*/native/DriverProof*

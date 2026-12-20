@@ -255,3 +255,42 @@ repeat in a fresh directory. These synthetic Linux checks exercise
 standalone package dependencies. Production SDK approval, vendor
 publication, cross-platform composition and physical qualification
 remain separate.
+
+### Verify standalone Native AOT drivers
+
+Each Linux and Windows x64 job runs all five consumers on one framework
+(.NET 8 or 10). Use Git, Python 3.12+, .NET SDK 10 and both runtimes,
+Native AOT build tools, NuGet access and the stable five-vendor bundle.
+Use the same gate checkout as the producer. Set `bundle` to the archive,
+`digest`, `sdk` and `root` to the producer outputs for the bundle,
+SDK inventory and root integrity respectively, and `out` to a short,
+fresh external path. Use Bash from the repository root.
+
+```bash
+set -eu
+python3 -B validation/rehearsal/test_bench.py -v
+python3 -B validation/rehearsal/test_vendor_aot.py -v
+python3 -B validation/rehearsal/vendor_aot.py "$bundle" "$digest" "$sdk" "$root" \
+  "$(git rev-parse HEAD)" net8.0 "$out"
+```
+
+Repeat for net10.0 in another directory. By default Git fetches pinned
+vendor commits from GitHub. Append `--siblings ..` to use adjacent
+repositories containing those objects. The runner uses committed inputs
+and updates only the staged project framework and three package pins.
+
+Require five successful phases per driver. Restore, restore in locked
+mode, publish without restoring, then execute the native binary twice.
+Each project must enable PublishAot and its publish log must show
+`Generating native code`. Both runs must report the standalone Rust case totals above across four
+frontends. Check the five first-party packages per vendor against the
+locks, restored files and build DLLs. These checks cover the inputs to
+native compilation. They do not establish hardware qualification or
+approval to publish.
+
+Keep the four `stable-vendor-aot` artifacts with the producer bundle.
+Review the logs, source archives, project files, restore configuration,
+locks, assets, DLLs, native binaries, execution records and final proofs.
+On failure inspect the job log and available diagnostics, correct the
+first mismatch and rerun in a fresh directory. A changed producer needs
+a fresh bundle and matching digests.

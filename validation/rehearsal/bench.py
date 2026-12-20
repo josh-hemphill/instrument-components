@@ -24,13 +24,16 @@ CONFIG = "PASS configuration and static driver selection; no IO"
 execute_logged = runpy.run_path(str(ROOT / "tools/qualification_logs.py"))["execute_logged"]
 
 
-def bindings(app, cache, feed, hashes, framework):
+def bindings(app, cache, feed, hashes, framework, *, expected=EXPECTED, rid=""):
     assets = read(app / "obj/project.assets.json")
     if [Path(p).resolve() for p in assets["packageFolders"]] != [cache.resolve()]:
         raise ValueError("Unexpected restore cache")
-    lock = read(app / "packages.lock.json")["dependencies"][framework]
-    if {n for n in lock if n.lower().startswith("instrumentcomponents")} != EXPECTED:
-        raise ValueError("Bench lock inventory")
+    groups = read(app / "packages.lock.json")["dependencies"]
+    if framework not in groups:
+        raise ValueError("Missing lock framework")
+    lock = groups[framework]
+    if {n for n in lock if n.lower().startswith("instrumentcomponents")} != expected:
+        raise ValueError("Consumer lock inventory")
     found = {}
     for key, lib in assets["libraries"].items():
         if lib["type"] != "package":
@@ -38,8 +41,8 @@ def bindings(app, cache, feed, hashes, framework):
         name, version = key.split("/")
         if not name.lower().startswith("instrumentcomponents"):
             continue
-        if name not in EXPECTED or version != "0.4.0":
-            raise ValueError("Bench package identity: " + key)
+        if name not in expected or version != "0.4.0":
+            raise ValueError("Consumer package identity: " + key)
         archive = feed / inventory()[name]
         data = archive.read_bytes()
         content = base64.b64encode(hashlib.sha512(data).digest()).decode()
@@ -48,15 +51,15 @@ def bindings(app, cache, feed, hashes, framework):
                 or lock[name]["resolved"] != version or lock[name]["contentHash"] != content
                 or (cache / path / archive.name.lower()).read_bytes() != data
                 or sha(archive) != hashes[name]):
-            raise ValueError("Bench package binding: " + key)
+            raise ValueError("Consumer package binding: " + key)
         dll = name + ".dll"
-        output = app / "bin/Release" / framework / dll
+        output = app / "bin/Release" / framework / rid / dll
         with zipfile.ZipFile(archive) as z:
             if output.read_bytes() != z.read("lib/net8.0/" + dll):
-                raise ValueError("Bench DLL mismatch: " + name)
+                raise ValueError("Consumer DLL mismatch: " + name)
         found[name] = dict(archive=hashes[name], dll=sha(output))
-    if set(found) != EXPECTED:
-        raise ValueError("Bench restore inventory")
+    if set(found) != expected:
+        raise ValueError("Consumer restore inventory")
     return found
 
 
