@@ -65,7 +65,10 @@ def run(candidate, out):
     env = dict(os.environ, DOTNET_CLI_HOME=str(out / "home"), DOTNET_NOLOGO="1",
                DOTNET_ROLL_FORWARD="Minor", NUGET_PACKAGES=str(out / "packages"),
                NUGET_HTTP_CACHE_PATH=str(out / "http"))
-    env.pop("INSTRUMENT_RESOURCE", None)
+    # Keep OpenTAP inputs and outputs inside the rehearsal and compare the committed goldens.
+    for key in ("INSTRUMENT_RESOURCE", "INSTRUMENT_COMPONENTS_REPO_ROOT", "UPDATE_OPENTAP_GOLDEN",
+                "INSTRUMENT_COMPONENTS_RUNTIME_RECEIPT", "INSTRUMENT_COMPONENTS_EXPECTED_RUNTIME_MAJOR"):
+        env.pop(key, None)
     records = []
 
     def phase(name, *args):

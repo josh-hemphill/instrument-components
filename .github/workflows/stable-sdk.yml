@@ -5,9 +5,9 @@ on:
     paths:
       - '.github/workflows/stable-sdk.yml'
       - 'validation/stable-sdk/**'
-      - 'validation/driver-sdk/dotnet-provider/**'
+      - 'validation/driver-sdk/**'
+      - 'validation/helpers/**'
       - 'validation/scpi/**'
-      - 'spec/driver-*-cases.json'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'crates/**'
@@ -19,13 +19,14 @@ on:
       - 'tools/validate-opentap-release.py'
       - 'validation/root-packages/**'
       - 'validation/opentap-release/**'
-      - 'validation/neutral/OpaqueDevice.cs'
-      - 'spec/opentap-guidance-coverage.json'
+      # Managed tests also read fixtures directly from the staged repository.
+      - 'validation/neutral/**'
+      - 'validation/standards/**'
+      - 'spec/*.json'
       - 'dotnet/**'
       - 'tools/validate-driver-sdk.py'
       - 'tools/validate-canonical-sdk.py'
-      - 'tools/driver-tools/src/instrument_driver_tools/feeds.py'
-      - 'spec/*-release.json'
+      - 'tools/driver-tools/**'
 permissions:
   contents: read
 jobs:

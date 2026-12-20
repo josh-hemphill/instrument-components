@@ -212,7 +212,9 @@ substitution with the SDK candidate receipt, then build the Release
 solution. The five solution test projects run on .NET 8. Helpers is
 outside the solution and runs separately on both .NET 8 and 10. Every
 test command excludes the Hardware category, and the runner removes
-`INSTRUMENT_RESOURCE`. The OpenTAP plan uses the neutral mock device.
+`INSTRUMENT_RESOURCE`. The runner clears local OpenTAP repository, golden update,
+runtime receipt and runtime expectation overrides. The plan uses the
+neutral mock device.
 
 Require seven nonempty passing TRX reports with no skipped results,
 the mock plan success marker and a final proof before five-vendor
