@@ -134,3 +134,34 @@ Keep the feed and proof artifacts together. On failure inspect the phase logs,
 fix the source or staging list and rerun the entire workflow with fresh paths.
 The digest detects transfer errors within a trusted run. This synthetic
 rehearsal grants no publication approval, hardware status or vendor coverage.
+
+### Verify core, VISA and OpenTAP package integrity
+
+The same `consume` commands also run the root checks. Run
+`python3 validation/stable-sdk/test_root_packages.py -v` for offline
+negative controls. Use an x64 native C toolchain and the prerequisites
+above. The three additional staged files are the VISA Rust fixture manifest
+and lock and the OpenTAP package XML. The worktree is intentionally modified,
+so the root proof uses development mode. Its commit is the original HEAD.
+
+Each cell packs its own two crates and three NuGets against the shared SDK.
+Require `root/integrity.json` and retain it with the matching root proof,
+archives, Cargo locks, logs and SDK feed. Check the core default and async
+runs, VISA default and Tokio compilation, packed Rust ABI shim and static
+IVI Native AOT execution, and the managed package-only saved plan.
+The Rust locks and eight consumed NuGets must match that cell's archives
+or the SDK feed. The four cells can produce different package bytes.
+
+The Linux .NET 8 cell also creates a single TapPackage from five verified
+NuGet libraries. It uses the OpenTap plugin from that cell and the facade,
+Abstractions, Runtime and Workflows from the SDK. Require the exact six
+archive members and all five installed hashes. The mock must load matching
+assemblies for the four implementations and also the facade if used.
+The copied OpenTAP installer is 9.32.2. The managed consumer must pass
+with 9.32.2 on .NET 8 and 10 and 9.35.0 on .NET 10. This is a Linux
+installation check. The managed plugin has no Native AOT claim.
+
+On failure inspect the cell's root execution and provider logs and the
+relevant installed host logs. Keep each cell separate and rerun from fresh
+paths. Never replace a differing DLL with an independent rebuild or reuse
+a prior receipt. These synthetic checks use no real VISA provider or device.

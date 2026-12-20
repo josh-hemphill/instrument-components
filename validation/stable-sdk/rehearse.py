@@ -108,6 +108,8 @@ def main():
             flags.append('--isolation-sudo')
         proof = output / 'proof'
         if consume:
+            from root_packages import qualify
+
             feed = args.feed.resolve()
             packages = verify(feed, args.digest, candidate, sdk)
             subprocess.run([sys.executable, tools / 'validate-canonical-sdk.py',
@@ -115,6 +117,8 @@ def main():
                             '--framework', args.framework, *flags], cwd=source, check=True)
             check_consumer(proof, args.framework, commit, args.digest, packages,
                            sdk['package_versions']())
+            qualify(source, output / 'root', args.framework, feed, args.digest,
+                    candidate, packages, sdk['package_versions']())
         else:
             subprocess.run([sys.executable, tools / 'validate-driver-sdk.py',
                             '--stable-candidate', '--artifacts', proof,
