@@ -1,6 +1,7 @@
 """Replay candidate declarations in an isolated directory. No feeds or package writes."""
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -26,7 +27,9 @@ class CandidateTests(unittest.TestCase):
     def fixture(self, sdk='0.4.0', helpers='0.1.0', pep='0.4.0'):
         current = json.loads((ROOT / SDK).read_text(encoding='utf-8'))
         optional = json.loads((ROOT / HELPERS).read_text(encoding='utf-8'))
-        paths = [SDK, HELPERS, TOOL, FEED, 'tools/driver-tools/pyproject.toml',
+        paths = [SDK, HELPERS, TOOL, FEED,
+                 'tools/validate-driver-sdk.py', 'tools/validate-sdk-release.py',
+                 'tools/validate-helpers-release.py', 'tools/driver-tools/pyproject.toml',
                  'crates/instrument-api/src/lib.rs', 'dotnet/src/InstrumentComponents.Abstractions/Drivers.cs',
                  'dotnet/src/InstrumentComponents/InstrumentComponents.csproj']
         for manifest in (current, optional):
@@ -96,6 +99,57 @@ class CandidateTests(unittest.TestCase):
                     self.cli('helpers', *flags, error='Candidate feed package inventory or version drift')
             feed.write_text('invalid syntax!', encoding='utf-8')
             self.cli('helpers', *flags, error='Cannot load candidate feed selectors')
+
+    def test_packaging_preflight(self):
+        producer = self.root / 'tools/validate-driver-sdk.py'
+        output = self.root.parent / (self.root.name + '-output')
+        with tempfile.TemporaryDirectory() as occupied:
+            sentinel = Path(occupied) / 'keep'
+            sentinel.write_bytes(b'unchanged')
+
+            def reject(args, message, path=output):
+                result = subprocess.run([sys.executable, str(producer), '--artifacts', str(path), *args],
+                                        text=True, capture_output=True)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(message, result.stderr)
+                self.assertNotIn('Traceback', result.stderr)
+                self.assertEqual(result.stdout, '')
+                self.assertFalse(output.exists())
+                self.assertEqual(sentinel.read_bytes(), b'unchanged')
+
+            reject([], 'Expected preview')
+            reject(['--stable'], 'unrecognized arguments')
+            reject([FLAG], 'Artifact directory must be empty', occupied)
+            self.fixture(helpers='0.1.0-alpha.2')
+            reject([FLAG], 'helpers declarations: Expected stable')
+            self.fixture('0.4.0-alpha.4', '0.1.0-alpha.2', '0.4.0a4')
+            reject([FLAG], 'Expected stable')
+            reject([], 'Artifact directory must be empty', occupied)
+            self.fixture('0.4.0-alpha.4', '0.1.0', '0.4.0a4')
+            reject([], 'helpers declarations: Expected preview')
+
+    def test_packaging_inventory(self):
+        for versions in [('0.4.0', '0.1.0', '0.4.0'), ('0.4.0-alpha.4', '0.1.0-alpha.2', '0.4.0a4')]:
+            self.fixture(*versions)
+            check = runpy.run_path(str(self.root / 'tools/validate-driver-sdk.py'))['check_inventory']
+            rows = []
+            for path, version in zip((SDK, HELPERS), versions[:2]):
+                spec = json.loads((self.root / path).read_text())
+                for name in spec['rustPackages'] + (['instrument-components', 'instrument-synthetic-driver'] if path == SDK else []):
+                    rows.append(dict(package=name, archive=f'{name}-{version}.crate'))
+                for name in spec['nugetPackages'] + (['InstrumentComponents', 'InstrumentComponents.SyntheticDriver'] if path == SDK else []):
+                    rows.append(dict(package=name, archive=f'{name}.{version}.nupkg'))
+            rows.extend([dict(package='cargo-dependencies', archive='cargo-dependencies.tar.gz'),
+                         dict(package='instrument-driver-tools', archive=f'instrument_driver_tools-{versions[2]}-py3-none-any.whl')])
+            self.assertEqual(len(rows), 20)
+            check(rows)
+            with self.assertRaisesRegex(ValueError, 'Missing SDK archives'):
+                check(rows[:-1])
+            with self.assertRaisesRegex(ValueError, 'Unexpected SDK archive'):
+                check(rows + rows[:1])
+            for row in rows:
+                with self.subTest(package=row['package']), self.assertRaisesRegex(ValueError, 'Unexpected SDK archive'):
+                    check([dict(item, archive='wrong') if item is row else item for item in rows])
 
     def test_normalization(self):
         for suffix, pep in [('', ''), ('-alpha.0', 'a0'), ('-beta.7', 'b7'), ('-rc.12', 'rc12')]:
