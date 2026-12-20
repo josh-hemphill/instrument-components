@@ -26,6 +26,7 @@ internal sealed class ClientState(BindingContext binding, IReadOnlySet<Operation
         internal CatalogOperation Operation { get; } = operation;
         internal bool Retirement { get; } = retirement;
         internal object? SubOwner { get; } = subOwner;
+        internal BackendOwnership? ScopeTransition;
         public void Dispose() => State.Release(this);
     }
     private readonly object _gate = new();
@@ -117,7 +118,7 @@ internal sealed class ClientState(BindingContext binding, IReadOnlySet<Operation
             CatalogLifecycleRole.Atomic or CatalogLifecycleRole.Configuration or CatalogLifecycleRole.ExplicitRetirement => _backend is BackendOwnership.None or BackendOwnership.SweepConsumed,
             CatalogLifecycleRole.PollBegin or CatalogLifecycleRole.ScopeSingle or CatalogLifecycleRole.SweepSingle or CatalogLifecycleRole.FreshTimeCapture => owner is not null && _backend is BackendOwnership.None or BackendOwnership.SweepConsumed,
             CatalogLifecycleRole.PollRead or CatalogLifecycleRole.PollEnd => owner is not null && _backend == BackendOwnership.PollingActive,
-            CatalogLifecycleRole.ScopeWait => owner is not null && _backend == BackendOwnership.ScopePending,
+            CatalogLifecycleRole.ScopeWait or CatalogLifecycleRole.ScopePoll or CatalogLifecycleRole.ScopeAbort => owner is not null && _backend == BackendOwnership.ScopePending,
             CatalogLifecycleRole.ScopeFetch => owner is not null && _backend == BackendOwnership.ScopeComplete,
             CatalogLifecycleRole.SweepReady => owner is not null && _backend is BackendOwnership.SweepPending or BackendOwnership.SweepComplete,
             CatalogLifecycleRole.SweepFetch => owner is not null && _backend == BackendOwnership.SweepComplete,
@@ -135,6 +136,18 @@ internal sealed class ClientState(BindingContext binding, IReadOnlySet<Operation
             if (_closed) return; // a later facade continuation cannot undo proven close
             if (result.Failure is null && result.Receipt.ValueValidated)
             {
+                if (permit.Role == CatalogLifecycleRole.ScopeSingle && permit.Owner is { } owner)
+                    owner.Captured = false;
+                // The validated runtime reply still needs the caller's budget and owner checks.
+                // Keep ownership pending until Accept. Release fences any unaccepted reply.
+                if (permit.Role is CatalogLifecycleRole.ScopePoll or CatalogLifecycleRole.ScopeAbort)
+                    permit.ScopeTransition = (permit.Role, result.Value) switch
+                    {
+                        (CatalogLifecycleRole.ScopePoll, CatalogReply.State { Value: true }) => BackendOwnership.ScopeComplete,
+                        (CatalogLifecycleRole.ScopePoll, CatalogReply.State { Value: false }) => BackendOwnership.ScopePending,
+                        (CatalogLifecycleRole.ScopeAbort, CatalogReply.Empty) => BackendOwnership.None,
+                        _ => BackendOwnership.Unknown,
+                    };
                 _backend = retirement ? BackendOwnership.None : permit.Role switch
                 {
                     CatalogLifecycleRole.PollBegin => BackendOwnership.PollingActive,
@@ -186,6 +199,11 @@ internal sealed class ClientState(BindingContext binding, IReadOnlySet<Operation
         lock (_gate)
         {
             if (!ReferenceEquals(_permit, permit)) return;
+            if (!_closed && permit.ScopeTransition is not null)
+            {
+                _backend = BackendOwnership.Unknown;
+                _quarantined = true;
+            }
             _permit = null; _active = false; _providerPossible = false;
             ReleaseCleanDisposedOwner(permit.Owner);
         }
@@ -237,6 +255,13 @@ internal sealed class ClientState(BindingContext binding, IReadOnlySet<Operation
                 throw new WorkflowException(WorkflowErrorCode.Busy, "Cleanup owns this reservation.");
             if (_closing || _quarantined || !ReferenceEquals(_owner, owner) || owner.Disposed)
                 throw new WorkflowException(_closing ? WorkflowErrorCode.Closing : WorkflowErrorCode.InvalidOwner, "Reservation can no longer accept this result.");
+            if (_permit is { ScopeTransition: { } next } permit)
+            {
+                if (permit.Operation != operation || !ReferenceEquals(permit.Owner, owner) || next == BackendOwnership.Unknown)
+                    throw new WorkflowException(WorkflowErrorCode.Quarantined, "Unverified scope transition.");
+                _backend = next;
+                permit.ScopeTransition = null;
+            }
             if (CatalogLifecycles.Role(operation) == CatalogLifecycleRole.ScopeFetch) owner.Captured = true;
         }
     }

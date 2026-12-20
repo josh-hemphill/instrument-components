@@ -3,3 +3,29 @@
 Optional owning clients and bounded recipes over the neutral driver SDK. Device
 commands, parsing, protocol guards and hardware qualification remain in drivers.
 This package is under implementation and has not passed final release review.
+
+## Optional bounded scope capture
+
+Keep `CaptureChannels` for the blocking single/wait/fetch sequence. To opt into a
+bounded wait, use a qualified procedural driver on a privately owned client.
+The following example assumes a verified channel inventory and preconfiguration.
+
+```csharp
+var capture = new ScopeCapturePlan([1], [1], new WorkflowOptions(TimeSpan.FromSeconds(5)));
+var plan = new BoundedScopeCapturePlan(capture, TimeSpan.FromMilliseconds(500), TimeSpan.FromMilliseconds(10));
+var report = await client.CaptureChannelsBoundedAsync(plan, cancellationToken);
+var result = report.RequireComplete();
+```
+
+Use `plan.Requirements(mode)` to inspect the intended endpoint before programming.
+Treat unknown support as unavailable. Both the synchronous `CaptureChannelsBounded`
+and async methods check effective support for Single, PollSingle, AbortAcquisition
+and CaptureWaveform before arming. The interval must be at least 1 ms and no longer
+than the polling window, with at most a million polls. The window begins after
+Single returns. Reserve a longer overall timeout for arming and verified stop or fetch.
+
+`ScopeAcquisition.Captured` carries the validated group. `ScopeAcquisition.PendingAborted`
+means the last accepted poll was pending and the explicit stop was verified.
+It supplies no waveform or DUT verdict. Failure, cancellation and late replies
+produce no accepted acquisition. Respect the reported client health and recovery
+requirements. A host deadline cannot preempt a provider call already in progress.

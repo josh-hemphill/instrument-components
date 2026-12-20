@@ -202,6 +202,8 @@ public static class GeneratedOperationCatalog
         [typeof(SpectrumAnalyzerReadSweepCompleteStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.SpectrumAnalyzerReadSweepComplete }),
         [typeof(SpectrumAnalyzerCaptureTimeTraceStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.SpectrumAnalyzerCaptureTimeTrace }),
         [typeof(SpectrumAnalyzerFetchCompletedTimeTraceStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace }),
+        [typeof(OscilloscopePollSingleStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.OscilloscopePollSingle }),
+        [typeof(OscilloscopeAbortAcquisitionStep)] = Array.AsReadOnly(new InstrumentComponents.Drivers.Catalog.CatalogOperation[] { InstrumentComponents.Drivers.Catalog.CatalogOperation.OscilloscopeAbortAcquisition }),
     };
     public static System.Collections.Generic.IReadOnlyList<InstrumentComponents.Drivers.Catalog.CatalogOperation> RequiredFor(Type stepType) => Requirements.TryGetValue(stepType, out var required) ? required : Array.Empty<InstrumentComponents.Drivers.Catalog.CatalogOperation>();
     public static readonly Type[] StepTypes =
@@ -295,8 +297,10 @@ public static class GeneratedOperationCatalog
         typeof(FunctionGeneratorSetRampSymmetryStep),
         typeof(FunctionGeneratorSetSyncOutputStep),
         typeof(FunctionGeneratorSetWaveformStep),
+        typeof(OscilloscopeAbortAcquisitionStep),
         typeof(OscilloscopeAutosetStep),
         typeof(OscilloscopeCaptureWaveformStep),
+        typeof(OscilloscopePollSingleStep),
         typeof(OscilloscopeReadChannelPositionStep),
         typeof(OscilloscopeReadDelayedTimebaseScaleStep),
         typeof(OscilloscopeReadHorizontalPositionStep),

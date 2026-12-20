@@ -1,0 +1,14 @@
+case	pendingReplies	firstPollMs	termination	result	backend	operations
+ready	1	0	Complete	Captured	None	Single,PollSingle,PollSingle,CaptureWaveform
+edge	0	20	Complete	Captured	None	Single,PollSingle,CaptureWaveform
+pending	2	0	Complete	PendingAborted	None	Single,PollSingle,PollSingle,AbortAcquisition
+pending-edge	1	20	Complete	PendingAborted	None	Single,PollSingle,AbortAcquisition
+late-ready	0	21	Deadline	-	Unknown	Single,PollSingle
+late-pending	1	21	Deadline	-	Unknown	Single,PollSingle
+malformed-poll	0	0	Failed	DriverContractViolation	Unknown	Single,PollSingle
+timeout-poll	0	0	Failed	Timeout	Unknown	Single,PollSingle
+cancel-poll	0	0	Cancelled	-	Unknown	Single,PollSingle
+malformed-abort	2	0	Failed	DriverContractViolation	Unknown	Single,PollSingle,PollSingle,AbortAcquisition
+timeout-abort	2	0	Failed	Timeout	Unknown	Single,PollSingle,PollSingle,AbortAcquisition
+late-abort	2	0	Deadline	-	Unknown	Single,PollSingle,PollSingle,AbortAcquisition
+cancel-abort	2	0	Cancelled	-	Unknown	Single,PollSingle,PollSingle,AbortAcquisition

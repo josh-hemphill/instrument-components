@@ -25,6 +25,7 @@ public sealed partial class DeviceReservation : ICatalogExecutor, IDisposable
         using var result = _core.Invoke(request, _owner, linked.Token, budget: Budget);
         var value = result.RequireValue();
         Budget.Check(linked.Token);
+        if (request.Operation == CatalogOperation.OscilloscopePollSingle) Budget.CheckScopeReply();
         _core.State.Accept(_owner, request.Operation);
         return value;
     }
@@ -78,6 +79,7 @@ public sealed partial class AsyncDeviceReservation : IAsyncCatalogExecutor, IDis
         using var result = await _core.InvokeAsync(request, _owner, linked.Token, budget: Budget).ConfigureAwait(false);
         var value = result.RequireValue();
         Budget.Check(linked.Token);
+        if (request.Operation == CatalogOperation.OscilloscopePollSingle) Budget.CheckScopeReply();
         _core.State.Accept(_owner, request.Operation);
         return value;
     }

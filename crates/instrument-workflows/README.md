@@ -38,8 +38,8 @@ fn collect(registry: &DriverRegistry, candidate: &Candidate)
 }
 ```
 
-The finite helpers are `sample_series`, `poll_voltage_dc`, `capture_channels` and
-`capture_zero_span`. Async clients expose equivalent async methods with `async`.
+The finite helpers are `sample_series`, `poll_voltage_dc`, `capture_channels`,
+`capture_channels_bounded` and `capture_zero_span`. Async clients expose equivalent async methods with `async`.
 Manual `reserve` supports the same lifecycle policy and explicit bounded host
 `delay`; dropping a reservation performs no hardware action. Unsupported split
 acquisition families are refused before provider access. Use base runtime APIs
@@ -102,3 +102,37 @@ backend admission, never proof of wire traffic or successful physical execution.
 The package is a source draft under Council review. Tests use synthetic providers;
 platform package consumers, downstream adoption and hardware commissioning are
 separate evidence. No bench qualification or current release is claimed here.
+
+## Optional bounded scope capture
+
+Keep `capture_channels` for single/wait/fetch. With a qualified procedural driver,
+use a private client and verified channel inventory for the bounded alternative.
+
+```rust,no_run
+use instrument_api::cancellation::CancellationFlag;
+use instrument_workflows::{BoundedScopeCapturePlan, ScopeAcquisition, ScopeCapturePlan,
+    SyncDeviceClient, WorkflowOptions, WorkflowResult};
+use std::time::Duration;
+
+fn capture(client: &SyncDeviceClient, stop: CancellationFlag) -> WorkflowResult<ScopeAcquisition> {
+    let options = WorkflowOptions::new(Duration::from_secs(5))?;
+    let channels = ScopeCapturePlan::new([1], [1], options, 100_000, None, None)?;
+    let plan = BoundedScopeCapturePlan::new(channels,
+        Duration::from_millis(500), Duration::from_millis(10))?;
+    let report = client.capture_channels_bounded(&plan, stop)?;
+    report.require_complete().cloned()
+}
+```
+
+Use `plan.requirements(mode)` to inspect before programming and reject unknown
+support. Both sync and async clients verify Single, PollSingle, AbortAcquisition
+and CaptureWaveform on the opened client before arming. The interval must be
+at least 1 ms and no longer than the window, with at most a million polls.
+The window starts after Single returns. Reserve a longer workflow timeout to
+allow for arming and verified abort or fetch. Provider work can overrun a host
+deadline. Respect the reported client health and recovery requirements.
+
+A completed report contains either `ScopeAcquisition::Captured` or
+`ScopeAcquisition::PendingAborted`. The latter requires both a pending reply
+and verified stop. It supplies no waveform or DUT verdict. Late replies,
+transport failures and cancellation produce no accepted acquisition.

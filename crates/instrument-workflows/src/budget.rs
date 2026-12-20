@@ -4,7 +4,7 @@ use instrument_api::{
     cancellation::CancellationFlag, catalog::CatalogRequest, DriverError, ErrorKind,
 };
 use std::{
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, OnceLock},
     time::Duration,
 };
 pub(crate) fn host_call<T>(f: impl FnOnce() -> T) -> WorkflowResult<T> {
@@ -24,6 +24,7 @@ pub(crate) struct Budget {
     pub origin: Duration,
     pub limit: Duration,
     last: Mutex<Duration>,
+    scope_deadline: OnceLock<Duration>,
 }
 impl Budget {
     pub fn new(options: WorkflowOptions, cleanup: bool) -> WorkflowResult<Arc<Self>> {
@@ -49,6 +50,7 @@ impl Budget {
             origin,
             limit,
             last: Mutex::new(sampled),
+            scope_deadline: OnceLock::new(),
         }))
     }
     pub fn observe(&self) -> WorkflowResult<Duration> {
@@ -65,6 +67,36 @@ impl Budget {
     }
     pub fn elapsed(&self) -> WorkflowResult<Duration> {
         Ok(self.observe()? - self.origin)
+    }
+    /// The bounded recipe owns this budget exclusively and opens one poll window.
+    pub fn begin_scope_window(&self, window: Duration) -> WorkflowResult<Duration> {
+        let deadline = self
+            .elapsed()?
+            .checked_add(window)
+            .ok_or_else(|| err(WorkflowErrorCode::InvalidPlan, "scope window overflow"))?;
+        self.scope_deadline.set(deadline).map_err(|_| {
+            err(
+                WorkflowErrorCode::InvalidPlan,
+                "scope window already started",
+            )
+        })?;
+        Ok(deadline)
+    }
+    pub fn sampled_elapsed(&self) -> Duration {
+        *self.last.lock().unwrap_or_else(|p| p.into_inner()) - self.origin
+    }
+    pub fn check_scope_reply(&self) -> WorkflowResult<()> {
+        if self
+            .scope_deadline
+            .get()
+            .is_some_and(|&deadline| self.sampled_elapsed() > deadline)
+        {
+            return Err(err(
+                WorkflowErrorCode::Deadline,
+                "scope status arrived after the poll window",
+            ));
+        }
+        Ok(())
     }
     pub fn remaining(&self) -> WorkflowResult<Duration> {
         self.limit

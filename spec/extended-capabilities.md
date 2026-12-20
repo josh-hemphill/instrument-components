@@ -123,3 +123,39 @@ The neutral catalog also includes `OscilloscopeSetTriggerHoldoff(seconds)` (posi
 The profile schema retains a curated static-operation allowlist and now includes bounded channel-selection operations and physical Percent, PowerLineCycle and Division declarations at flat and choice sites. Measured Count replies, owned WaitSingle/infinite Arm state and specialized calibrated/acquisition reply shapes require procedural backends; text profiles cannot fabricate these results. Shared procedural recovery also requires an unconditional first addressed-clear step, never a skipped predicate or a preceding text write. A static `SwitchChannelsAreClosed` plan requires an instrument-produced aggregate Boolean; a native per-channel CSV reply is not implicitly folded.
 
 Shared-board serialization and explicit Vpp/Vrms/dBm types were already present before this follow-up. New mixed-registry sync/native/worker tests demonstrate coordinator sharing and different-board progress. The coordinator is process-local and must be shared by host composition; it does not arbitrate another process or a front panel. New 33210/33220 select-then-program Vrms cases exercise persistent unit selection, observed amplitude/tolerance and preserved offset.
+
+## Owned single-acquisition control
+
+- `OscilloscopePollSingle` returns boolean. One bounded status exchange on the owned single acquisition. A false reply leaves the acquisition pending. Only a validated true permits a fetch.
+- `OscilloscopeAbortAcquisition` returns unit. Stop the owned pending single acquisition. Verify stop and invalidate the pending epoch before returning success. Do not authorize a fetch.
+
+Both operations are optional, procedural and parameterless. Their advertised support
+must describe a driver that retains ownership across calls. Static profiles cannot
+supply the required evidence. An unknown descriptor or a host declaration alone
+cannot authorize the bounded workflow. Inspect both operations, then require the
+effective opened set including Single and CaptureWaveform before programming or
+arming. Existing blocking recipes still require WaitSingle and do not opt into polling.
+
+A status exchange must be short, release the board on return, and leave the same
+acquisition reserved while pending. Only a fresh, matching single sequence with
+verified count, event state, configuration and capture geometry can return true.
+An idle or stopped state alone cannot prove this. The driver must verify a stop
+and invalidate the acquisition before acknowledging AbortAcquisition. Any ambiguity,
+malformed reply, wire timeout or lost acknowledgement is a fault. Neither operation
+is a generic device clear. A cancelled or late reply cannot retire the reservation
+or authorize a capture. Re-arm explicitly for each new acquisition.
+
+### Manual applicability and qualification boundary
+
+The reviewed example is the two-channel TDS1002 with the commissioned TDS2CMA.
+Identify the exact model and module using the [Tektronix user manual 071-1064-00](https://download.tek.com/manual/071106400.pdf)
+(PDF pages 20 and 145, SHA-256 `4367b631e30b285bf3810b65df3bbf4a484ec8ebf9b1cbade60a7f03441a66f3`).
+The [programmer manual 071-1075-04](https://download.tek.com/manual/071107504.pdf)
+(SHA-256 `659af48133a18ed9e0d5c3d16d5657a291edb15b3f71f69848473e9496d9d028`)
+distinguishes sequence completion from stop on printed pages 2-47 through 2-51
+(PDF 67–71). Pages 2-57 through 2-58, 2-170 and 3-13 (PDF 77–78, 190 and 299)
+describe status and demonstrate single-sequence polling. Reproduce these checks
+after verifying each digest, for example with `pdftotext -layout -f 299 -l 299 071107504.pdf -`.
+No device command, pulse trigger mode or physical capability is enabled here.
+Require separate driver qualification on the exact firmware, module, probe and
+controller, including the race between the last pending response and stop.

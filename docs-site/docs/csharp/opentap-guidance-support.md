@@ -66,6 +66,17 @@ Spectrum parameters preserve start/stop, RBW, optional VBW/filter state, referen
 
 The original `PhaseIResults.Sample`, `Scalar` and `Identity` contracts and old ASCII trace steps stay unchanged. Use `OscilloscopeCaptureWaveformStep` and `SpectrumAnalyzerFetchSpectrumStep` for the new records. `SpectrumAnalyzerFetchTraceStep` remains the old ASCII publisher. `DmmReadQuantityStep`/`DmmFetchQuantityStep` add status-aware tables alongside the old steps. `CounterMeasureFrequencyQuantityStep`/`CounterMeasurePeriodQuantityStep` use the staged, no-argument SDK operations available on the qualified 53132; the distinct channel-shortcut steps require their own advertised operations. Applications must extend their result listener, view models and exports for these new table names, parameter sets and row representations.
 
+## Optional single acquisition controls
+
+`OscilloscopePollSingleStep` publishes one typed Boolean. False retains the pending
+acquisition. True requires verified completion before guarded fetch.
+`OscilloscopeAbortAcquisitionStep` requests verified stop and invalidation and
+publishes no measurement. Both steps depend on a qualified procedural driver.
+Preflight both capabilities along with Single and CaptureWaveform before arming
+a bounded procedure. The individual steps do not schedule a poll loop or enforce
+cross-step ownership. Use the owning bounded workflow for that policy. Keep
+the existing WaitSingle step for blocking plans. A transport timeout is a fault.
+
 ## Cancellation and recovery
 
 Sync calls check OpenTAP abort before and after the real call. A synchronous call already waiting inside a device/board queue or provider cannot be forcibly preempted and may still dispatch after the caller aborts. Its verified result is withheld after abort, and close waits for actual return. Use a true native backend when a queued per-plan cancellation must prevent traffic.

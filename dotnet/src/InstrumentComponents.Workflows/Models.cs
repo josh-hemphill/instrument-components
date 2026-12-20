@@ -79,6 +79,7 @@ internal sealed class Budget
     private readonly TimeSpan _limit;
     private readonly TimeSpan _origin;
     private TimeSpan _last;
+    private TimeSpan? _scopeDeadline;
     internal Budget(WorkflowOptions options, bool cleanup = false)
     {
         _options = options; _limit = cleanup ? options.CleanupTimeout : options.Timeout;
@@ -99,6 +100,21 @@ internal sealed class Budget
             _last = now;
             return now - _origin;
         }
+    }
+    // Only the bounded recipe owns this reservation budget. One window per recipe.
+    internal TimeSpan BeginScopeWindow(TimeSpan window)
+    {
+        if (_scopeDeadline is not null)
+            throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Scope window already started.");
+        var deadline = Elapsed + window;
+        _scopeDeadline = deadline;
+        return deadline;
+    }
+    internal TimeSpan SampledElapsed => _last - _origin;
+    internal void CheckScopeReply()
+    {
+        if (_scopeDeadline is { } deadline && SampledElapsed > deadline)
+            throw new WorkflowException(WorkflowErrorCode.Deadline, "Scope status arrived after the poll window.");
     }
     internal TimeSpan Remaining
     {

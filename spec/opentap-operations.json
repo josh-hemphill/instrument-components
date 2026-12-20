@@ -8812,6 +8812,68 @@
       "requiredOperations": [
         "SpectrumAnalyzerFetchCompletedTimeTrace"
       ]
+    },
+    {
+      "id": "procedure_oscilloscope_poll_single",
+      "stepTypeName": "OscilloscopePollSingleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Poll Single",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Check once for completion of a previously armed single acquisition. False leaves it pending. True permits a subsequent guarded capture.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopePollSingle",
+        "method": "PollSingle",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "OscilloscopePollSingle"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_abort_acquisition",
+      "stepTypeName": "OscilloscopeAbortAcquisitionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Abort Acquisition",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Stop and verify the pending single acquisition. Discard any pending trace and arm a new single acquisition before polling again.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeAbortAcquisition",
+        "method": "AbortAcquisition",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeAbortAcquisition"
+      ]
     }
   ]
 }

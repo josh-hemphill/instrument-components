@@ -370,39 +370,47 @@ async fn polling<S: Session>(
         None,
     ))
 }
+async fn fetch_channels<S: Session>(
+    session: &S,
+    plan: &ScopeCapturePlan,
+    channels: &mut Vec<ChannelCapture>,
+) -> WorkflowResult<()> {
+    let mut count = 0usize;
+    for &channel in &plan.channels {
+        let waveform = session
+            .invoke(CatalogRequest::OscilloscopeCaptureWaveform { channel })
+            .await?
+            .0
+            .into_calibrated_waveform()?;
+        count = count.saturating_add(waveform.volts.len());
+        if count > plan.max_values
+            || plan
+                .required_representation
+                .or(plan.host_representation)
+                .is_some_and(|r| r != waveform.representation)
+        {
+            return Err(err(
+                WorkflowErrorCode::MetadataMismatch,
+                "capture exceeds voltage bound or required representation",
+            ));
+        }
+        channels.push(ChannelCapture { channel, waveform });
+    }
+    Ok(())
+}
+
 async fn scope<S: Session>(
     session: &S,
     plan: &ScopeCapturePlan,
 ) -> WorkflowResult<WorkflowReport<ScopeCaptureGroup>> {
     let id = identity()?;
     let mut channels = Vec::with_capacity(plan.channels.len());
-    let mut count = 0usize;
     let result = async {
         session.invoke(CatalogRequest::OscilloscopeSingle).await?;
         session
             .invoke(CatalogRequest::OscilloscopeWaitSingle)
             .await?;
-        for &channel in &plan.channels {
-            let waveform = session
-                .invoke(CatalogRequest::OscilloscopeCaptureWaveform { channel })
-                .await?
-                .0
-                .into_calibrated_waveform()?;
-            count = count.saturating_add(waveform.volts.len());
-            if count > plan.max_values
-                || plan
-                    .required_representation
-                    .or(plan.host_representation)
-                    .is_some_and(|r| r != waveform.representation)
-            {
-                return Err(err(
-                    WorkflowErrorCode::MetadataMismatch,
-                    "capture exceeds voltage bound or required representation",
-                ));
-            }
-            channels.push(ChannelCapture { channel, waveform });
-        }
-        Ok::<_, WorkflowError>(())
+        fetch_channels(session, plan, &mut channels).await
     }
     .await;
     Ok(finish(
@@ -419,6 +427,61 @@ async fn scope<S: Session>(
         None,
     ))
 }
+async fn bounded_scope<S: Session>(
+    session: &S,
+    plan: &BoundedScopeCapturePlan,
+) -> WorkflowResult<WorkflowReport<ScopeAcquisition>> {
+    let id = identity()?;
+    let result = async {
+        session.invoke(CatalogRequest::OscilloscopeSingle).await?;
+        let deadline = session.budget().begin_scope_window(plan.poll_window)?;
+        loop {
+            let ready = session
+                .invoke(CatalogRequest::OscilloscopePollSingle)
+                .await?
+                .0
+                .into_boolean()?;
+            let elapsed = session.budget().sampled_elapsed();
+            if ready {
+                let mut channels = Vec::with_capacity(plan.capture.channels.len());
+                fetch_channels(session, &plan.capture, &mut channels).await?;
+                return Ok(ScopeAcquisition::Captured(ScopeCaptureGroup {
+                    channels,
+                    relationship: CaptureRelationship::ExclusiveRecipeOnly,
+                    backend_epoch: AcquisitionEpochEvidence::Unknown,
+                }));
+            }
+
+            // Only an accepted pending status permits this branch. Delay has no bus lease.
+            let delay = (deadline - elapsed).min(plan.poll_interval);
+            if !delay.is_zero() {
+                session.delay(delay).await?;
+            }
+            let now = session.budget().elapsed()?;
+            if now >= deadline {
+                session
+                    .invoke(CatalogRequest::OscilloscopeAbortAcquisition)
+                    .await?
+                    .0
+                    .into_unit()?;
+                return Ok(ScopeAcquisition::PendingAborted);
+            }
+            if now < elapsed + delay {
+                return Err(err(
+                    WorkflowErrorCode::InvalidPlan,
+                    "scope delay ended before the next poll was allowed",
+                ));
+            }
+        }
+    }
+    .await;
+    let (value, failure) = match result {
+        Ok(value) => (Some(value), None),
+        Err(failure) => (None, Some(failure)),
+    };
+    Ok(finish(session, id, value, failure, vec![], false, None))
+}
+
 async fn zero_span<S: Session>(
     session: &S,
     plan: &ZeroSpanPlan,
@@ -533,6 +596,19 @@ impl SyncDeviceClient {
         )?;
         run_sync(scope(&session, plan))
     }
+    /// Preflight both polling and verified abort before arming. Never retries a failed operation.
+    pub fn capture_channels_bounded(
+        &self,
+        plan: &BoundedScopeCapturePlan,
+        stop: CancellationFlag,
+    ) -> WorkflowResult<WorkflowReport<ScopeAcquisition>> {
+        let session = self.reserve(
+            BoundedScopeCapturePlan::REQUIRED_OPERATIONS,
+            plan.capture.options.clone(),
+            stop,
+        )?;
+        run_sync(bounded_scope(&session, plan))
+    }
     pub fn capture_zero_span(
         &self,
         plan: &ZeroSpanPlan,
@@ -588,6 +664,19 @@ impl AsyncDeviceClient {
             stop,
         )?;
         scope(&session, plan).await
+    }
+    /// Preflight both polling and verified abort before arming. Never retries a failed operation.
+    pub async fn capture_channels_bounded(
+        &self,
+        plan: &BoundedScopeCapturePlan,
+        stop: CancellationFlag,
+    ) -> WorkflowResult<WorkflowReport<ScopeAcquisition>> {
+        let session = self.reserve(
+            BoundedScopeCapturePlan::REQUIRED_OPERATIONS,
+            plan.capture.options.clone(),
+            stop,
+        )?;
+        bounded_scope(&session, plan).await
     }
     pub async fn capture_zero_span(
         &self,

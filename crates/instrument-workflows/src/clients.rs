@@ -88,6 +88,9 @@ impl Outcome {
                 budget.check(stop)?;
             } else {
                 budget.check_after_dispatch(stop)?;
+                if self.permit.role == CatalogLifecycleRole::ScopePoll {
+                    budget.check_scope_reply()?;
+                }
             }
         } else if stop.is_cancelled() {
             return Err(DriverError::new(
@@ -665,6 +668,7 @@ mod asynchronous {
                 sub_owner: None,
                 dependencies: Vec::new(),
                 check_ambient: false,
+                scope_transition: None,
                 finished: false,
             };
             let outcome = worker_outcome(permit, Ok(terminal), &CancellationFlag::default());

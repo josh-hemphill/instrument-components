@@ -3,7 +3,7 @@
   "scope": "Current OpenTAP support including the procedure feedback additions. Source candidate, hardware unvalidated.",
   "baselineSdkOperationCount": 161,
   "baselineLegacyStepCount": 85,
-  "currentStepCount": 196,
+  "currentStepCount": 198,
   "operations": [
     {
       "operation": "DmmMeasureVoltageDc",
@@ -2748,6 +2748,34 @@
           "oracle": "validation/neutral/procedure-opentap-oracle.json"
         }
       ]
+    },
+    {
+      "operation": "OscilloscopePollSingle",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_poll_single",
+          "stepTypeName": "OscilloscopePollSingleStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "typedBoolean",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
+    },
+    {
+      "operation": "OscilloscopeAbortAcquisition",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_abort_acquisition",
+          "stepTypeName": "OscilloscopeAbortAcquisitionStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "none",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
     }
   ],
   "guidanceClauses": [
@@ -3547,6 +3575,16 @@
       "id": "procedure_spectrum_analyzer_fetch_completed_time_trace",
       "stepTypeName": "SpectrumAnalyzerFetchCompletedTimeTraceStep",
       "targetOperation": "SpectrumAnalyzerFetchCompletedTimeTrace"
+    },
+    {
+      "id": "procedure_oscilloscope_poll_single",
+      "stepTypeName": "OscilloscopePollSingleStep",
+      "targetOperation": "OscilloscopePollSingle"
+    },
+    {
+      "id": "procedure_oscilloscope_abort_acquisition",
+      "stepTypeName": "OscilloscopeAbortAcquisitionStep",
+      "targetOperation": "OscilloscopeAbortAcquisition"
     }
   ],
   "oracle": "validation/neutral/extended-opentap-oracle.json",
@@ -3556,7 +3594,7 @@
   ],
   "hardwareValidated": false,
   "applicationModified": false,
-  "currentSdkOperationCount": 186,
+  "currentSdkOperationCount": 188,
   "procedureOracle": "validation/neutral/procedure-opentap-oracle.json",
-  "procedureOracleSha256": "4aee43dee91766f7bb5b74b93a11ab57a639f46bae6afc46568f4febd85c3263"
+  "procedureOracleSha256": "cc7f797067a91f5aec7c4a4ef5b9ae0d85141da25929992275160f2dca5934fd"
 }

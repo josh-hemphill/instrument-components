@@ -20,6 +20,8 @@ struct Trace {
     error_kind: Mutex<Option<ErrorKind>>,
     on_open: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     not_ready: AtomicUsize,
+    invalid_status: AtomicBool,
+    omitted_operation: Mutex<Option<Operation>>,
     settings: Mutex<Settings>,
     #[cfg(feature = "async")]
     native_pending: AtomicBool,
@@ -84,7 +86,19 @@ impl Backend {
                     envelope_bin_duration_s: None,
                 }))
             }
-            CatalogRequest::SpectrumAnalyzerReadSweepComplete { .. } => {
+            CatalogRequest::OscilloscopeAbortAcquisition
+                if self.0.invalid_status.load(Ordering::Acquire) =>
+            {
+                return Ok(CatalogReply::Boolean(true))
+            }
+            CatalogRequest::OscilloscopePollSingle
+                if self.0.invalid_status.load(Ordering::Acquire)
+                    && self.0.not_ready.load(Ordering::Acquire) == 0 =>
+            {
+                return Ok(CatalogReply::Unit)
+            }
+            CatalogRequest::OscilloscopePollSingle
+            | CatalogRequest::SpectrumAnalyzerReadSweepComplete { .. } => {
                 let mut n = self.0.not_ready.load(Ordering::Acquire);
                 while n > 0 {
                     match self.0.not_ready.compare_exchange(
@@ -149,7 +163,11 @@ impl CatalogBackend for Backend {
 }
 impl DeviceBackend for Backend {
     fn operations(&self) -> BTreeSet<Operation> {
-        ops()
+        let mut available = ops();
+        if let Some(missing) = *self.0.omitted_operation.lock().unwrap() {
+            available.remove(&missing);
+        }
+        available
     }
     fn catalog(&mut self) -> Option<&mut dyn CatalogBackend> {
         Some(self)
@@ -688,6 +706,72 @@ mod asynchronous {
     fn poll_once<T>(future: Pin<&mut impl Future<Output = T>>) -> Poll<T> {
         let waker = Waker::noop();
         future.poll(&mut Context::from_waker(waker))
+    }
+    #[test]
+    fn bounded_scope_transcripts_async() {
+        runtime(true).block_on(async {
+            for worker in [false, true] {
+                for row in scope_cases() {
+                    let (t, plan, stop) = setup_scope_case(row);
+                    let client = open_async(&t, worker).await;
+                    let report = client.capture_channels_bounded(&plan, stop).await.unwrap();
+                    assert_scope_case(row, &t, report);
+                    client.close(false).await.unwrap();
+                }
+            }
+        });
+    }
+    #[test]
+    fn owned_scope_poll_in_async_and_worker_modes() {
+        for worker in [false, true] {
+            runtime(true).block_on(async {
+                for mode in ["abort", "ready", "malformed"] {
+                    let t = Arc::new(Trace::default());
+                    t.not_ready.store(1, Ordering::Release);
+                    let c = open_async(&t, worker).await;
+                    {
+                        let owner = c
+                            .reserve(
+                                [
+                                    CatalogOperation::OscilloscopeSingle,
+                                    CatalogOperation::OscilloscopePollSingle,
+                                    CatalogOperation::OscilloscopeAbortAcquisition,
+                                    CatalogOperation::OscilloscopeCaptureWaveform,
+                                ],
+                                options(),
+                                stop(),
+                            )
+                            .unwrap();
+                        let scope = owner.as_oscilloscope();
+                        scope.single().await.unwrap();
+                        assert!(!scope.poll_single().await.unwrap());
+                        assert!(scope.capture_waveform(1).await.is_err());
+                        assert_eq!(calls(&t).len(), 2);
+                        if mode == "malformed" {
+                            t.invalid_status.store(true, Ordering::Release);
+                            assert!(scope.poll_single().await.is_err());
+                            assert!(scope.capture_waveform(1).await.is_err());
+                            assert!(owner.complete().is_err());
+                            assert_eq!(calls(&t).len(), 3);
+                            assert_eq!(c.snapshot().health, ClientHealth::Quarantined);
+                        } else {
+                            if mode == "abort" {
+                                scope.abort_acquisition().await.unwrap();
+                                assert!(scope.capture_waveform(1).await.is_err());
+                                assert_eq!(calls(&t).len(), 3);
+                            } else {
+                                assert!(scope.poll_single().await.unwrap());
+                                scope.capture_waveform(1).await.unwrap();
+                                assert_eq!(calls(&t).len(), 4);
+                            }
+                            owner.complete().unwrap();
+                            assert_eq!(c.snapshot().backend, BackendOwnership::None);
+                        }
+                    }
+                    c.close(false).await.unwrap();
+                }
+            });
+        }
     }
     #[test]
     fn finite_recipes_execute_in_worker_and_native_and_close_resources() {
@@ -2291,4 +2375,232 @@ fn shared_forward_origin_expires_before_native_and_worker_admission() {
             client.close(false).await.unwrap();
         }
     });
+}
+
+#[test]
+fn owned_scope_poll_keeps_pending_until_ready_or_explicit_abort() {
+    for abort in [true, false] {
+        let t = Arc::new(Trace::default());
+        t.not_ready.store(2, Ordering::Release);
+        let c = open(&t);
+        let owner = c
+            .reserve(
+                [
+                    CatalogOperation::OscilloscopeSingle,
+                    CatalogOperation::OscilloscopePollSingle,
+                    CatalogOperation::OscilloscopeAbortAcquisition,
+                    CatalogOperation::OscilloscopeCaptureWaveform,
+                ],
+                options(),
+                stop(),
+            )
+            .unwrap();
+        let scope = owner.as_oscilloscope();
+        assert!(scope.poll_single().is_err());
+        assert!(scope.abort_acquisition().is_err());
+        assert_eq!(calls(&t).len(), 0);
+        scope.single().unwrap();
+        assert!(c.as_oscilloscope().poll_single().is_err());
+        assert!(c.as_oscilloscope().abort_acquisition().is_err());
+        assert!(owner.complete().is_err());
+        for _ in 0..2 {
+            assert!(!scope.poll_single().unwrap());
+            assert_eq!(c.snapshot().backend, BackendOwnership::ScopePending);
+            assert!(scope.capture_waveform(1).is_err());
+        }
+        assert_eq!(calls(&t).len(), 3);
+        if abort {
+            scope.abort_acquisition().unwrap();
+            assert_eq!(c.snapshot().backend, BackendOwnership::None);
+            assert!(scope.capture_waveform(1).is_err());
+            assert!(scope.poll_single().is_err());
+            assert_eq!(calls(&t).len(), 4);
+        } else {
+            assert!(scope.poll_single().unwrap());
+            assert_eq!(c.snapshot().backend, BackendOwnership::ScopeComplete);
+            assert!(scope.abort_acquisition().is_err());
+            assert!(owner.complete().is_err());
+            scope.capture_waveform(1).unwrap();
+            assert_eq!(calls(&t).len(), 5);
+        }
+        owner.complete().unwrap();
+        assert_eq!(c.snapshot().backend, BackendOwnership::None);
+    }
+}
+fn bounded_scope_plan(clock: Arc<TestClock>) -> BoundedScopeCapturePlan {
+    let options =
+        WorkflowOptions::with_clock(Duration::from_secs(1), Duration::from_secs(1), clock).unwrap();
+    let capture = ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap();
+    BoundedScopeCapturePlan::new(
+        capture,
+        Duration::from_millis(20),
+        Duration::from_millis(10),
+    )
+    .unwrap()
+}
+#[test]
+fn bounded_scope_requires_poll_and_verified_abort_before_arm_and_preserves_legacy_wait() {
+    for missing in [
+        CatalogOperation::OscilloscopePollSingle,
+        CatalogOperation::OscilloscopeAbortAcquisition,
+    ] {
+        let t = Arc::new(Trace::default());
+        *t.omitted_operation.lock().unwrap() = Some(missing.runtime_operation());
+        let plan = bounded_scope_plan(Arc::new(TestClock::default()));
+        let requirements = plan.requirements(ExecutionMode::Sync).unwrap();
+        let passive = requirements
+            .inspect(&registry(&t), &candidate(), &Selection::default(), None)
+            .unwrap();
+        assert!(passive.has_unknown());
+        assert_eq!(t.opens.load(Ordering::Acquire), 0);
+        let client = open(&t);
+        let facts = EndpointFacts {
+            operations: Some([(missing, true)].into()),
+            ..Default::default()
+        };
+        let opened = requirements.evaluate_opened(&client, Some(&facts)).unwrap();
+        assert!(opened.has_known_failure());
+        assert!(opened
+            .findings
+            .iter()
+            .any(|f| f.requirement == format!("Operation:{missing:?}")
+                && f.availability == RequirementAvailability::Unavailable));
+        let error = client
+            .capture_channels_bounded(&plan, stop())
+            .err()
+            .unwrap();
+        assert_eq!(error.driver.unwrap().kind, ErrorKind::UnsupportedOperation);
+        assert!(calls(&t).is_empty());
+        client
+            .capture_channels(&scope(), stop())
+            .unwrap()
+            .require_complete()
+            .unwrap();
+        assert_eq!(calls(&t)[1], CatalogOperation::OscilloscopeWaitSingle);
+    }
+    for (window, interval) in [(0, 0), (10, 0), (10, 11), (5000, 1)] {
+        assert!(BoundedScopeCapturePlan::new(
+            scope(),
+            Duration::from_millis(window),
+            Duration::from_millis(interval)
+        )
+        .is_err());
+    }
+}
+fn scope_cases() -> impl Iterator<Item = [&'static str; 7]> {
+    include_str!("data/scope-acquisition.tsv")
+        .lines()
+        .skip(1)
+        .map(|line| line.split('\t').collect::<Vec<_>>().try_into().unwrap())
+}
+fn setup_scope_case(
+    row: [&'static str; 7],
+) -> (Arc<Trace>, BoundedScopeCapturePlan, CancellationFlag) {
+    let [case, pending, millis, ..] = row;
+    let clock = Arc::new(TestClock::default());
+    let plan = bounded_scope_plan(clock.clone());
+    let t = Arc::new(Trace::default());
+    t.not_ready
+        .store(pending.parse().unwrap(), Ordering::Release);
+    t.invalid_status
+        .store(case.starts_with("malformed-"), Ordering::Release);
+    let cancellation = stop();
+    let token = cancellation.clone();
+    let weak = Arc::downgrade(&t);
+    *t.hook.lock().unwrap() = Some(Arc::new(move |request| {
+        let t = weak.upgrade().unwrap();
+        if matches!(request, CatalogRequest::OscilloscopePollSingle) && calls(&t).len() == 2 {
+            clock.nanos.store(
+                millis.parse::<u64>().unwrap() * 1_000_000,
+                Ordering::Release,
+            );
+        }
+        match (case, request) {
+            ("timeout-poll", CatalogRequest::OscilloscopePollSingle)
+            | ("timeout-abort", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                *t.error_kind.lock().unwrap() = Some(ErrorKind::Timeout)
+            }
+            ("cancel-poll", CatalogRequest::OscilloscopePollSingle)
+            | ("cancel-abort", CatalogRequest::OscilloscopeAbortAcquisition) => token.cancel(),
+            ("late-abort", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                clock.nanos.store(1_000_000_000, Ordering::Release)
+            }
+            _ => {}
+        }
+    }));
+    (t, plan, cancellation)
+}
+fn assert_scope_case(row: [&str; 7], t: &Trace, report: WorkflowReport<ScopeAcquisition>) {
+    let [case, _, _, termination, result, backend, operations] = row;
+    let expected = operations
+        .split(',')
+        .map(|op| format!("Oscilloscope{op}"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        calls(t)
+            .iter()
+            .map(|op| format!("{op:?}"))
+            .collect::<Vec<_>>(),
+        expected,
+        "{case}"
+    );
+    assert_eq!(
+        report
+            .dispatches
+            .iter()
+            .map(|d| d.operation)
+            .collect::<Vec<_>>(),
+        calls(t),
+        "{case}"
+    );
+    assert_eq!(format!("{:?}", report.termination), termination, "{case}");
+    assert_eq!(
+        format!("{:?}", report.final_state.backend),
+        backend,
+        "{case}"
+    );
+    assert!(report.partial_prefix.is_none());
+    if termination == "Complete" {
+        assert_eq!(report.final_state.health, ClientHealth::Idle);
+        assert!(report
+            .dispatches
+            .iter()
+            .all(|d| d.value_validated && d.provider_terminal));
+        match report.require_complete().unwrap() {
+            ScopeAcquisition::Captured(group) => {
+                assert_eq!(result, "Captured");
+                assert_eq!(group.channels[0].channel, 1);
+            }
+            ScopeAcquisition::PendingAborted => assert_eq!(result, "PendingAborted"),
+        }
+    } else {
+        assert!(report.completed_value.is_none());
+        assert_eq!(
+            report.final_state.health,
+            ClientHealth::Quarantined,
+            "{case}"
+        );
+        if termination == "Failed" {
+            let kind = report.primary_failure.unwrap().driver.unwrap().kind;
+            assert_eq!(format!("{kind:?}"), result, "{case}");
+        }
+    }
+}
+#[test]
+fn bounded_scope_transcripts_sync() {
+    for row in scope_cases() {
+        let (t, plan, stop) = setup_scope_case(row);
+        let client = open(&t);
+        let report = client.capture_channels_bounded(&plan, stop).unwrap();
+        assert_scope_case(row, &t, report);
+        if row[0] == "pending" {
+            let next = client
+                .capture_channels_bounded(&plan, CancellationFlag::default())
+                .unwrap();
+            assert!(matches!(
+                next.require_complete(),
+                Ok(ScopeAcquisition::Captured(_))
+            ));
+        }
+    }
 }

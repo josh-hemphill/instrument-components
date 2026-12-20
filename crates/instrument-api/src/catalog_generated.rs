@@ -188,6 +188,8 @@ pub enum CatalogOperation {
     SpectrumAnalyzerReadSweepComplete,
     SpectrumAnalyzerCaptureTimeTrace,
     SpectrumAnalyzerFetchCompletedTimeTrace,
+    OscilloscopePollSingle,
+    OscilloscopeAbortAcquisition,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -769,6 +771,8 @@ pub enum CatalogRequest {
         timeout_seconds: Option<f64>,
     },
     SpectrumAnalyzerFetchCompletedTimeTrace,
+    OscilloscopePollSingle,
+    OscilloscopeAbortAcquisition,
 }
 impl CatalogRequest {
     pub fn operation(&self) -> CatalogOperation {
@@ -1125,6 +1129,8 @@ impl CatalogRequest {
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => {
                 CatalogOperation::SpectrumAnalyzerFetchCompletedTimeTrace
             }
+            Self::OscilloscopePollSingle => CatalogOperation::OscilloscopePollSingle,
+            Self::OscilloscopeAbortAcquisition => CatalogOperation::OscilloscopeAbortAcquisition,
         }
     }
     pub fn arguments(&self) -> Vec<(&'static str, Argument)> {
@@ -1662,6 +1668,8 @@ impl CatalogRequest {
                 Argument::OptionalNumber(*timeout_seconds),
             )],
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => vec![],
+            Self::OscilloscopePollSingle => vec![],
+            Self::OscilloscopeAbortAcquisition => vec![],
         }
     }
     pub fn validate(&self) -> Result<()> {
@@ -2338,6 +2346,8 @@ impl CatalogRequest {
                 validate_number(*timeout_seconds, "positive")?;
             }
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => {}
+            Self::OscilloscopePollSingle => {}
+            Self::OscilloscopeAbortAcquisition => {}
         }
         Ok(())
     }
@@ -2535,6 +2545,8 @@ impl CatalogRequest {
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => {
                 (ReplyKind::SpectrumTimeTrace, Unit::Unknown)
             }
+            Self::OscilloscopePollSingle => (ReplyKind::Boolean, Unit::Unknown),
+            Self::OscilloscopeAbortAcquisition => (ReplyKind::Unit, Unit::Unknown),
         }
     }
     pub fn configured_unit(&self) -> Option<Unit> {
@@ -3783,6 +3795,16 @@ impl<E: CatalogExecutor + ?Sized> Oscilloscope<'_, E> {
             .invoke(CatalogRequest::OscilloscopeReadProbeFactor { channel })?
             .into_count()
     }
+    pub fn poll_single(&self) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopePollSingle)?
+            .into_boolean()
+    }
+    pub fn abort_acquisition(&self) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeAbortAcquisition)?
+            .into_unit()
+    }
 }
 #[cfg(feature = "async")]
 pub struct AsyncOscilloscope<'a, E: ?Sized>(pub &'a E);
@@ -4036,6 +4058,18 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncOscilloscope<'_, E> {
             .invoke_async(CatalogRequest::OscilloscopeReadProbeFactor { channel })
             .await?
             .into_count()
+    }
+    pub async fn poll_single(&self) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopePollSingle)
+            .await?
+            .into_boolean()
+    }
+    pub async fn abort_acquisition(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeAbortAcquisition)
+            .await?
+            .into_unit()
     }
 }
 pub struct Switch<'a, E: ?Sized>(pub &'a E);
@@ -7632,6 +7666,18 @@ impl CatalogOperation {
                 kind: "SpectrumAnalyzer",
                 parameters: vec![],
                 result: ReplyKind::SpectrumTimeTrace,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopePollSingle => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeAbortAcquisition => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Unit,
                 unit: Unit::Unknown,
             },
         }

@@ -336,6 +336,29 @@
         "calibrationImpedance": 75,
         "amplitudeUnit": "Dbm"
       }
+    },
+    {
+      "id": "procedure_oscilloscope_poll_single",
+      "stepTypeName": "OscilloscopePollSingleStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopePollSingle",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "id": "procedure_oscilloscope_abort_acquisition",
+      "stepTypeName": "OscilloscopeAbortAcquisitionStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeAbortAcquisition",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
     }
   ]
 }

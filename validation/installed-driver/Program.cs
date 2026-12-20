@@ -27,8 +27,10 @@ foreach (var (name, path) in expected)
     var digest = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(assembly.Location)));
     Console.WriteLine($"Verified {name} {digest} from {assembly.Location}");
 }
-Require(typeof(DmmInstrument).Assembly.GetExportedTypes().Count(t =>
-    !t.IsAbstract && typeof(TestStep).IsAssignableFrom(t)) == 196, "Step discovery");
+var steps = typeof(DmmInstrument).Assembly.GetExportedTypes()
+    .Where(t => !t.IsAbstract && typeof(TestStep).IsAssignableFrom(t)).ToArray();
+Require(steps.Length == 198 && steps.Contains(typeof(OscilloscopePollSingleStep))
+    && steps.Contains(typeof(OscilloscopeAbortAcquisitionStep)), "Step discovery");
 
 InstrumentSettings.Current.Clear();
 var meter = new DmmInstrument { Name = "ExternalDmm", VisaAddress = "scpi://fixture" };
