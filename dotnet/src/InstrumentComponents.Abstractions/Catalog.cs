@@ -56,7 +56,15 @@ public abstract record CatalogReply
         var valid = (this, kind) switch
         {
             (Empty, ReplyKind.Unit) or (State, ReplyKind.Boolean) or (Count, ReplyKind.Count) => true,
-            (Numeric q, ReplyKind.Quantity) => double.IsFinite(q.Value.Value) && Enum.IsDefined(q.Value.Status) && UnitOk(q.Value.Unit) && (request is not DigitalIoProgramClockFrequencyRequest clock||q.Value.Value>0&&Math.Abs(q.Value.Value-clock.Hz)<=clock.MaximumError),
+            (Numeric q, ReplyKind.Quantity) => double.IsFinite(q.Value.Value) && Enum.IsDefined(q.Value.Status) && UnitOk(q.Value.Unit)
+                && (request switch
+                {
+                    OscilloscopeConfigurePulseWidthTriggerRequest pulse => q.Value.Status == MeasurementStatus.Valid
+                        && q.Value.Value > 0 && Math.Abs(q.Value.Value - pulse.WidthSeconds) <= pulse.MaximumErrorSeconds,
+                    DigitalIoProgramClockFrequencyRequest clock => q.Value.Value > 0
+                        && Math.Abs(q.Value.Value - clock.Hz) <= clock.MaximumError,
+                    _ => true,
+                }),
             (Trace s, ReplyKind.Samples or ReplyKind.Trace) => s.Value.Values.Count is > 0 and <= 1000000 && s.Value.Values.All(double.IsFinite) && UnitOk(s.Value.Unit) && (s.Value.SampleIntervalS is null || double.IsFinite(s.Value.SampleIntervalS.Value) && s.Value.SampleIntervalS > 0),
             (Amplitude a, ReplyKind.Amplitude) => double.IsFinite(a.Value.Value) && Enum.IsDefined(a.Value.Unit) && (a.Value.Unit==AmplitudeUnit.Dbm||a.Value.Value>0) && (request is not FunctionGeneratorProgramAmplitudeRequest p || a.Value.Unit==p.AmplitudeUnit&&Math.Abs(a.Value.Value-p.Value)<=p.MaximumError),
             (Waveform w, ReplyKind.CalibratedWaveform) => w.Value is not null && w.Value.IsValid(),
@@ -86,6 +94,6 @@ public interface IAsyncCatalogBackend { ValueTask<CatalogReply> InvokeAsync(Cata
 public interface ICatalogExecutor { CatalogReply Invoke(CatalogRequest request); }
 public interface IAsyncCatalogExecutor { Task<CatalogReply> InvokeAsync(CatalogRequest request, CancellationToken cancellationToken = default); }
 
-public enum ParameterKind { Number, OptionalNumber, Channel, Count, Boolean, Symbol, Waveform, PowerUnit, SenseMode, ChannelSelection, AmplitudeUnit, SignalCoupling, EdgeSlope, AcquisitionMode, TriggerCoupling, PulseHoldMode, TriggerMode, SpectrumAmplitudeUnit, AutoZeroMode, HorizontalView }
+public enum ParameterKind { Number, OptionalNumber, Channel, Count, Boolean, Symbol, Waveform, PowerUnit, SenseMode, ChannelSelection, AmplitudeUnit, SignalCoupling, EdgeSlope, AcquisitionMode, TriggerCoupling, PulseHoldMode, TriggerMode, SpectrumAmplitudeUnit, AutoZeroMode, HorizontalView, PulseTriggerSource, PulsePolarity, PulseWidthCondition }
 public sealed record ParameterSpec(string Name, ParameterKind Kind, string Constraint);
 public sealed record OperationMetadata(string Kind, IReadOnlyList<ParameterSpec> Parameters, ReplyKind Result, Unit Unit);

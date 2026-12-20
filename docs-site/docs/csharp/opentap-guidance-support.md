@@ -95,3 +95,27 @@ Per-device `DeviceClearStep`, `ClearStatusStep`, `ResetStep`, `AbortStep` and `A
 6. Commission a physical bench separately. Autoset caller settle is not OPC completion; counter TI routing, DMM no-store arm, fresh/stored spectrum behavior and Peak interval timing retain each driver's documented limits. No software test proves electrical safety, device behavior or EMI qualification.
 
 For interval stop holdoff and unit-aware spectra, see [the migration guide](https://github.com/josh-hemphill/instrument-components/blob/latest/docs-site/docs/csharp/counter-spectrum-migration.md). Use the matching published SDK, driver and OpenTAP versions.
+
+## Optional pulse-width trigger
+
+The unreleased `OscilloscopeConfigurePulseWidthTriggerStep` requires a
+procedural driver that explicitly supports this operation. Before programming,
+check support for all steps on the opened resource. Configure in a clean
+session with exclusive ownership, then arm Single and keep the same owner
+through completion and capture or verified stop. The configuration step
+selects Normal mode. Stop the plan or skip arming and capture unless the
+configuration step passes. A failed configuration can leave the previous
+trigger active. Existing edge trigger steps do not configure pulse width.
+
+For a positive sync pulse longer than 10 ms on the first input select Channel1,
+Positive, LongerThan and 0.010 s. Set the trigger level in volts for the
+commissioned input. A maximum readback error of zero requires the exact
+threshold. Allow a nonzero error only if the procedure can accept quantization.
+The typed quantity table records the verified threshold in seconds and the
+requested settings in `RequestedArguments`. Custom steps that use
+`TypedResults.PublishQuantity` for this operation must supply the original
+`OscilloscopeConfigurePulseWidthTriggerRequest` as `request`. The publisher
+checks the readback against that request before emitting a table.
+This setting cannot establish
+that a pulse occurred. Qualify the instrument, record geometry and actual
+trigger behavior separately before use.

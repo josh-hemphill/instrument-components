@@ -29,8 +29,9 @@ foreach (var (name, path) in expected)
 }
 var steps = typeof(DmmInstrument).Assembly.GetExportedTypes()
     .Where(t => !t.IsAbstract && typeof(TestStep).IsAssignableFrom(t)).ToArray();
-Require(steps.Length == 198 && steps.Contains(typeof(OscilloscopePollSingleStep))
-    && steps.Contains(typeof(OscilloscopeAbortAcquisitionStep)), "Step discovery");
+Require(steps.Length == 199 && steps.Contains(typeof(OscilloscopePollSingleStep))
+    && steps.Contains(typeof(OscilloscopeAbortAcquisitionStep))
+    && steps.Contains(typeof(OscilloscopeConfigurePulseWidthTriggerStep)), "Step discovery");
 
 InstrumentSettings.Current.Clear();
 var meter = new DmmInstrument { Name = "ExternalDmm", VisaAddress = "scpi://fixture" };

@@ -201,3 +201,55 @@ after verifying each digest, for example with `pdftotext -layout -f 299 -l 299 0
 No device command, pulse trigger mode or physical capability is enabled here.
 Require separate driver qualification on the exact firmware, module, probe and
 controller, including the race between the last pending response and stop.
+
+## Optional pulse-width trigger configuration
+
+`OscilloscopeConfigurePulseWidthTrigger` programs a pulse-width trigger in Normal
+mode and verifies the effective settings under one procedural lease. The ordered
+arguments in Rust and C# are
+
+| Argument | Type | Meaning |
+|---|---|---|
+| `source` | `PulseTriggerSource` | Channel1, Channel2, External or External5 |
+| `polarity` | `PulsePolarity` | Positive or Negative |
+| `condition` | `PulseWidthCondition` | LongerThan, ShorterThan, Equal or NotEqual |
+| `width_seconds` | number | Positive finite comparison threshold in seconds |
+| `level_volts` | number | Signed finite trigger level at the selected source in volts |
+| `maximum_error_seconds` | number | Finite nonnegative absolute error allowed on width readback |
+
+The operation returns the observed threshold as a Valid Second quantity. It
+must be finite, positive and within the inclusive absolute error of the request.
+Zero error requires exact equality. Compare the absolute difference of the
+binary64 values without rounding or an extra epsilon. A nominal decimal
+boundary can fall outside the tolerance after conversion to binary64.
+The error allowance applies only to the
+setting readback. It never defines an equality band or changes the predicate.
+The returned value establishes neither a measured pulse length nor a trigger.
+
+A provider must reject unsupported combinations, ranges and unqualified
+comparison semantics before sending commands. It must check the applicable
+source, level, probe and scale constraints, verify trigger type, Normal mode,
+source, polarity, condition, level, width and device status before success,
+and retain the verified settings for freshness checks on arm and capture.
+Never silently select EDGE. A failed or uncertain mutation requires recovery.
+Static profiles cannot establish this contract. The SDK checks request and
+reply shape and width bounds. Device-specific evidence remains the driver's
+responsibility.
+
+For an owned sequence inspect the effective opened capabilities and reserve
+this operation together with Single, CaptureWaveform and either WaitSingle
+or both PollSingle and AbortAcquisition. Unknown support cannot authorize the
+sequence. Configure on the clean reservation before Single. Configuration
+neither arms nor completes a capture. Keep the same owner until capture or
+verified stop. Reconfiguration is forbidden while pending or complete.
+Existing EDGE operations and capture recipes retain their requirements.
+
+For the TDS1002 and TDS2CMA identified above, see programmer manual
+071-1075-04 printed pages 2-229 through 2-234 (PDF 249–254). The source
+choices are CH1, CH2, EXT and EXT5. OUTside selects longer pulses and INside
+selects shorter ones. The model's inclusive 33 ns to 10 s range and width
+quantization belong in its driver. Do not assume an equality band or an
+alternate comparison spelling. Verify the hashes above and extract with
+`pdftotext -layout -f 249 -l 254 071107504.pdf -`.
+Separate driver and bench qualification must demonstrate selection of headers
+above 10 ms over 1–2 ms data bits in a 50 ms record. No model is enabled here.

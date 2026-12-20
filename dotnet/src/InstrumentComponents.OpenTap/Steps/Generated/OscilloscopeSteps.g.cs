@@ -63,6 +63,54 @@ public sealed class OscilloscopeCaptureWaveformStep : InstrumentBoundStep<Oscill
     }
 }
 
+[Display("Oscilloscope Configure Pulse Width Trigger", Groups: ["Instrument Components", "Scope", "Typed Operations"], Description: "Configure and verify a pulse-width trigger in Normal mode before arming. Publish the observed width threshold in seconds. Zero readback error requires an exact match.")]
+public sealed class OscilloscopeConfigurePulseWidthTriggerStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    [Display("Trigger source", Order: 2)]
+    public PulseTriggerSource Source { get; set; } = global::InstrumentComponents.Drivers.Catalog.PulseTriggerSource.Channel1;
+
+    [Display("Pulse polarity", Order: 3)]
+    public PulsePolarity Polarity { get; set; } = global::InstrumentComponents.Drivers.Catalog.PulsePolarity.Positive;
+
+    [Display("Width comparison", Order: 4)]
+    public PulseWidthCondition Condition { get; set; } = global::InstrumentComponents.Drivers.Catalog.PulseWidthCondition.LongerThan;
+
+    [Display("Pulse width threshold", Order: 5)]
+    [Unit("s")]
+    public double WidthSeconds { get; set; } = 0.01;
+
+    [Display("Trigger level", Order: 6)]
+    [Unit("V")]
+    public double LevelVolts { get; set; } = 0;
+
+    [Display("Maximum width readback error", Order: 7)]
+    [Unit("s")]
+    public double MaximumErrorSeconds { get; set; } = 0;
+
+    public OscilloscopeConfigurePulseWidthTriggerStep()
+    {
+        Rules.Add(() => Enum.IsDefined(Source), "Select a defined Trigger source.", nameof(Source));
+        Rules.Add(() => Enum.IsDefined(Polarity), "Select a defined Pulse polarity.", nameof(Polarity));
+        Rules.Add(() => Enum.IsDefined(Condition), "Select a defined Width comparison.", nameof(Condition));
+        Rules.Add(() => double.IsFinite(WidthSeconds), "Pulse width threshold must be a finite number.", nameof(WidthSeconds));
+        Rules.Add(() => double.IsFinite(LevelVolts), "Trigger level must be a finite number.", nameof(LevelVolts));
+        Rules.Add(() => double.IsFinite(MaximumErrorSeconds), "Maximum width readback error must be a finite number.", nameof(MaximumErrorSeconds));
+        Rules.Add(() => (WidthSeconds > 0), "Pulse width threshold violates the operation's positive constraint.", nameof(WidthSeconds));
+        Rules.Add(() => (MaximumErrorSeconds >= 0), "Maximum width readback error violates the operation's nonnegative constraint.", nameof(MaximumErrorSeconds));
+    }
+
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeConfigurePulseWidthTriggerRequest(Source, Polarity, Condition, WidthSeconds, LevelVolts, MaximumErrorSeconds);
+        var execution = instrument.ExecuteForResult(request);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(execution.Reply.IntoQuantity().Status == InstrumentComponents.Drivers.MeasurementStatus.Valid && double.IsFinite(execution.Reply.IntoQuantity().Value) ? Verdict.Pass : Verdict.Fail);
+    }
+}
+
 [Display("Oscilloscope Poll Single", Groups: ["Instrument Components", "Scope", "Typed Operations"], Description: "Check once for completion of a previously armed single acquisition. False leaves it pending. True permits a subsequent guarded capture.")]
 public sealed class OscilloscopePollSingleStep : InstrumentBoundStep<OscilloscopeInstrument>
 {

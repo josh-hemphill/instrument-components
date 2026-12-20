@@ -1,7 +1,8 @@
 # Exercise a reinstalled plugin with an external driver
 
-The local plugin must expose all 198 source steps, including the optional
-Poll Single and Abort Acquisition steps. Discovery grants no device capability.
+The local plugin must expose all 199 source steps, including the optional
+Poll Single, Abort Acquisition and Configure Pulse Width Trigger steps.
+Discovery grants no device capability.
 The published 196-step preview and its SDK predate these operations. Use a
 matched candidate SDK and helper feed for this source check. The public preview
 alone cannot build the new operations. Preserve the historical migration and

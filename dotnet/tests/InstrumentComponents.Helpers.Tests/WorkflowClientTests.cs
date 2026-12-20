@@ -46,6 +46,8 @@ public sealed class WorkflowClientTests
                 case SpectrumAnalyzerSetInputImpedanceRequest r: Input = r.Ohms; break;
                 case SpectrumAnalyzerSetCenterFrequencyRequest r: Carrier = r.Hz; break;
                 case SpectrumAnalyzerSetSweepTimeRequest r: Sweep = r.Seconds; break;
+                case OscilloscopeConfigurePulseWidthTriggerRequest:
+                    return new CatalogReply.Numeric(new(0.0120001, Unit.Second));
                 case OscilloscopeCaptureWaveformRequest r:
                     return new CatalogReply.Waveform(new([0, 1], WrongWaveform ? [0, 1, 2, 3] : [r.Channel, r.Channel + 1], WrongWaveform ? WaveformRepresentation.MinMaxEnvelope : WaveformRepresentation.Samples,
                         WrongWaveform ? 1 : null));
@@ -82,6 +84,119 @@ public sealed class WorkflowClientTests
     private static Task<AsyncDeviceClient> OpenAsync(Backend backend, bool worker)
         => worker ? AsyncDeviceClient.OpenWorkerAsync(new([new Factory(backend)]), Candidate, Selection)
             : AsyncDeviceClient.OpenNativeAsync(new([new Factory(backend)]), Candidate, Selection);
+    private static readonly CatalogOperation[] PulseSequence = [
+        CatalogOperation.OscilloscopeConfigurePulseWidthTrigger, CatalogOperation.OscilloscopeSingle,
+        CatalogOperation.OscilloscopeWaitSingle, CatalogOperation.OscilloscopeCaptureWaveform,
+    ];
+
+    [Fact]
+    public void PulseWidthSequenceRequiresAllEffectiveOperationsBeforeConfiguration()
+    {
+        var requirements = new WorkflowRequirements(ExecutionMode.Sync, PulseSequence);
+        foreach (var missing in PulseSequence)
+        {
+            var backend = new Backend
+            {
+                EffectiveOperations = Enum.GetValues<CatalogOperation>().Where(op => op != missing)
+                    .Select(CatalogOperations.Runtime).ToFrozenSet(),
+            };
+            var factory = new Factory(backend, broadEnvelope: true);
+            var registry = new DriverRegistry([factory]);
+            Assert.True(requirements.Inspect(registry, Candidate, Selection).HasUnknown);
+            Assert.Equal(0, factory.Opens);
+            using var client = SyncDeviceClient.Open(registry, Candidate, Selection);
+            var opened = requirements.EvaluateOpened(client, new EndpointFacts(operations: [KeyValuePair.Create(missing, true)]));
+            Assert.Contains(opened.Findings, f => f.Requirement == $"Operation:{missing}" && f.Availability == RequirementAvailability.Unavailable);
+            var error = Assert.Throws<DriverException>(() => client.Reserve(PulseSequence, Options()));
+            Assert.Equal(DriverErrorKind.UnsupportedOperation, error.Kind);
+            Assert.Empty(backend.Calls);
+            if (missing == CatalogOperation.OscilloscopeConfigurePulseWidthTrigger)
+            {
+                client.AsOscilloscope().SetTriggerSlope("Positive");
+                client.CaptureChannels(new ScopeCapturePlan([1], [1], Options())).RequireComplete();
+                Assert.Equal(new[] { CatalogOperation.OscilloscopeSetTriggerSlope, CatalogOperation.OscilloscopeSingle,
+                    CatalogOperation.OscilloscopeWaitSingle, CatalogOperation.OscilloscopeCaptureWaveform }, backend.Calls);
+            }
+        }
+    }
+
+    [Fact]
+    public void PulseWidthConfigurationIsOwnedAndRequiresAFreshSingle()
+    {
+        var backend = new Backend();
+        using var client = Open(backend);
+        using var owner = client.Reserve(PulseSequence, Options());
+        var scope = owner.AsOscilloscope();
+        Quantity Configure() => scope.ConfigurePulseWidthTrigger(PulseTriggerSource.Channel2, PulsePolarity.Negative,
+            PulseWidthCondition.ShorterThan, 0.012, -0.75, 0.000001);
+        Assert.Throws<WorkflowException>(() => client.AsOscilloscope().ConfigurePulseWidthTrigger(
+            PulseTriggerSource.Channel1, PulsePolarity.Positive, PulseWidthCondition.LongerThan, 0.010, 0.5, 0));
+        Assert.Equal(0.0120001, Configure().Value);
+        Assert.Equal(BackendOwnership.None, client.Snapshot.Backend);
+        Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(2));
+        scope.Single();
+        Assert.Throws<WorkflowException>(() => Configure());
+        scope.WaitSingle();
+        Assert.Throws<WorkflowException>(() => Configure());
+        scope.CaptureWaveform(2);
+        owner.Complete();
+        Assert.Equal(PulseSequence, backend.Calls);
+    }
+
+    [Theory]
+    [InlineData(ExecutionMode.WorkerAsync)]
+    [InlineData(ExecutionMode.NativeAsync)]
+    public async Task PulseWidthConfigurationAsyncAndWorkerPreserveEpochGuards(ExecutionMode mode)
+    {
+        var backend = new Backend();
+        await using var client = await OpenAsync(backend, mode == ExecutionMode.WorkerAsync);
+        var opened = new WorkflowRequirements(mode, PulseSequence).EvaluateOpened(client);
+        Assert.False(opened.HasKnownFailure || opened.HasUnknown);
+        using var owner = client.Reserve(PulseSequence, Options());
+        var scope = owner.AsOscilloscope();
+        Task<Quantity> Configure() => scope.ConfigurePulseWidthTriggerAsync(PulseTriggerSource.Channel2,
+            PulsePolarity.Negative, PulseWidthCondition.ShorterThan, 0.012, -0.75, 0.000001);
+        Assert.Equal(0.0120001, (await Configure()).Value);
+        await Assert.ThrowsAsync<WorkflowException>(() => scope.CaptureWaveformAsync(2));
+        await scope.SingleAsync();
+        await Assert.ThrowsAsync<WorkflowException>(Configure);
+        await scope.WaitSingleAsync();
+        await Assert.ThrowsAsync<WorkflowException>(Configure);
+        await scope.CaptureWaveformAsync(2);
+        owner.Complete();
+        Assert.Equal(PulseSequence, backend.Calls);
+    }
+
+    [Fact]
+    public void PulseWidthReconfigurationAfterVerifiedStopRequiresRearming()
+    {
+        var backend = new Backend { NotReadyCount = 1 };
+        using var client = Open(backend);
+        using var owner = client.Reserve([CatalogOperation.OscilloscopeConfigurePulseWidthTrigger,
+            CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopePollSingle,
+            CatalogOperation.OscilloscopeAbortAcquisition, CatalogOperation.OscilloscopeCaptureWaveform], Options());
+        var scope = owner.AsOscilloscope();
+        Quantity Configure() => scope.ConfigurePulseWidthTrigger(PulseTriggerSource.Channel2, PulsePolarity.Negative,
+            PulseWidthCondition.ShorterThan, 0.012, -0.75, 0.000001);
+        Configure();
+        scope.Single();
+        Assert.False(scope.PollSingle());
+        Assert.Throws<WorkflowException>(() => Configure());
+        scope.AbortAcquisition();
+        Configure();
+        Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(2));
+        scope.Single();
+        Assert.True(scope.PollSingle());
+        scope.CaptureWaveform(2);
+        owner.Complete();
+        Assert.Equal(new[] {
+            CatalogOperation.OscilloscopeConfigurePulseWidthTrigger, CatalogOperation.OscilloscopeSingle,
+            CatalogOperation.OscilloscopePollSingle, CatalogOperation.OscilloscopeAbortAcquisition,
+            CatalogOperation.OscilloscopeConfigurePulseWidthTrigger, CatalogOperation.OscilloscopeSingle,
+            CatalogOperation.OscilloscopePollSingle, CatalogOperation.OscilloscopeCaptureWaveform,
+        }, backend.Calls);
+    }
+
     private static BoundedScopeCapturePlan BoundedScope(Clock clock) =>
         new(new([1], [1], new(TimeSpan.FromSeconds(1), clock: clock)), TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(10));
 

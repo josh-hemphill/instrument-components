@@ -244,6 +244,74 @@ public sealed class ExtendedSafetyTests
         }
         finally { release.TrySetResult(); await first; await handle.CloseAsync(); }
     }
+    private static readonly OscilloscopeConfigurePulseWidthTriggerRequest Pulse =
+        new(PulseTriggerSource.Channel2, PulsePolarity.Negative, PulseWidthCondition.ShorterThan, 0.5, -0.25, 0.125);
+
+    private static TestPlan PulsePlan(Quantity readback, CatalogRequest? request)
+    {
+        var plan = new TestPlan();
+        plan.ChildTestSteps.Add(new Publisher(r => TypedResults.PublishQuantity(r,
+            nameof(CatalogOperation.OscilloscopeConfigurePulseWidthTrigger), readback, request: request)));
+        return plan;
+    }
+
+    [Theory]
+    [InlineData(-1, MeasurementStatus.Valid)]
+    [InlineData(0, MeasurementStatus.Valid)]
+    [InlineData(0.5, MeasurementStatus.Valid)]
+    [InlineData(0.5, MeasurementStatus.Overload)]
+    public void PulseWidthPublicationRequiresRequest(double seconds, MeasurementStatus status)
+    {
+        var tables = new Tables();
+        var plan = PulsePlan(new(seconds, CatalogUnit.Second, status), null);
+        Assert.Equal(Verdict.Error, plan.Execute([tables]).Verdict);
+        Assert.Empty(tables.Values);
+    }
+
+    [Fact]
+    public void PulseWidthPublicationValidatesBothRequestAndReadback()
+    {
+        var loose = Pulse with { MaximumErrorSeconds = 2 };
+        var invalid = new (Quantity Readback, CatalogRequest Request)[] {
+            (new(-1, CatalogUnit.Second), loose),
+            (new(0, CatalogUnit.Second), loose),
+            (new(0.5, CatalogUnit.Second, MeasurementStatus.Overload), Pulse),
+            (new(0.626, CatalogUnit.Second), Pulse),
+            (new(0.5, CatalogUnit.Second), Pulse with { WidthSeconds = 0 }),
+            (new(0.5, CatalogUnit.Second), new DmmReadRequest()),
+        };
+        foreach (var (readback, request) in invalid)
+        {
+            var tables = new Tables();
+            Assert.Equal(Verdict.Error, PulsePlan(readback, request).Execute([tables]).Verdict);
+            Assert.Empty(tables.Values);
+        }
+    }
+
+    [Theory]
+    [InlineData(0.5, 0)]
+    [InlineData(0.625, 0.125)]
+    [InlineData(0.375, 0.125)]
+    public void PulseWidthPublicationIncludesEveryArgument(double seconds, double tolerance)
+    {
+        var tables = new Tables();
+        var plan = PulsePlan(new(seconds, CatalogUnit.Second), Pulse with { MaximumErrorSeconds = tolerance });
+        Assert.NotEqual(Verdict.Error, plan.Execute([tables]).Verdict);
+        var table = Assert.Single(tables.Values);
+        Assert.Equal(TypedResults.QuantityTable, table.Name);
+        var metadata = table.Parameters.ToDictionary(p => p.Name, p => p.Value);
+        Assert.Equal(Pulse.Operation.ToString(), metadata["Operation"]);
+        using var document = JsonDocument.Parse(metadata["RequestedArguments"].ToString()!);
+        var args = document.RootElement;
+        Assert.Equal(6, args.EnumerateObject().Count());
+        Assert.Equal("Channel2", args.GetProperty("source").GetString());
+        Assert.Equal("Negative", args.GetProperty("polarity").GetString());
+        Assert.Equal("ShorterThan", args.GetProperty("condition").GetString());
+        Assert.Equal(0.5, args.GetProperty("width_seconds").GetDouble());
+        Assert.Equal(-0.25, args.GetProperty("level_volts").GetDouble());
+        Assert.Equal(tolerance, args.GetProperty("maximum_error_seconds").GetDouble());
+    }
+
     [Fact]
     public void PublicTypedPublishersRejectInvalidValuesAndConflictingRequestContext()
     {

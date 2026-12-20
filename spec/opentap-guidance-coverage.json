@@ -3,7 +3,7 @@
   "scope": "Current OpenTAP support including the procedure feedback additions. Source candidate, hardware unvalidated.",
   "baselineSdkOperationCount": 161,
   "baselineLegacyStepCount": 85,
-  "currentStepCount": 198,
+  "currentStepCount": 199,
   "operations": [
     {
       "operation": "DmmMeasureVoltageDc",
@@ -2776,6 +2776,20 @@
           "oracle": "validation/neutral/procedure-opentap-oracle.json"
         }
       ]
+    },
+    {
+      "operation": "OscilloscopeConfigurePulseWidthTrigger",
+      "supportLevel": "capability-qualified-step",
+      "sdkContract": "spec/driver-operations.json",
+      "steps": [
+        {
+          "id": "procedure_oscilloscope_configure_pulse_width_trigger",
+          "stepTypeName": "OscilloscopeConfigurePulseWidthTriggerStep",
+          "source": "dotnet/src/InstrumentComponents.OpenTap/Steps/Generated/OscilloscopeSteps.g.cs",
+          "resultMode": "typedQuantity",
+          "oracle": "validation/neutral/procedure-opentap-oracle.json"
+        }
+      ]
     }
   ],
   "guidanceClauses": [
@@ -3585,6 +3599,11 @@
       "id": "procedure_oscilloscope_abort_acquisition",
       "stepTypeName": "OscilloscopeAbortAcquisitionStep",
       "targetOperation": "OscilloscopeAbortAcquisition"
+    },
+    {
+      "id": "procedure_oscilloscope_configure_pulse_width_trigger",
+      "stepTypeName": "OscilloscopeConfigurePulseWidthTriggerStep",
+      "targetOperation": "OscilloscopeConfigurePulseWidthTrigger"
     }
   ],
   "oracle": "validation/neutral/extended-opentap-oracle.json",
@@ -3594,7 +3613,7 @@
   ],
   "hardwareValidated": false,
   "applicationModified": false,
-  "currentSdkOperationCount": 188,
+  "currentSdkOperationCount": 189,
   "procedureOracle": "validation/neutral/procedure-opentap-oracle.json",
-  "procedureOracleSha256": "cc7f797067a91f5aec7c4a4ef5b9ae0d85141da25929992275160f2dca5934fd"
+  "procedureOracleSha256": "796de82f0235619b0e37ba0228a3c0c46efac18f3e424b4e18a3b3553805cc9d"
 }

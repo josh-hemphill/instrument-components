@@ -2,7 +2,7 @@
   "apiCompatibilityRequired": false,
   "baselineCommit": "5eb92b17f775d326e5a3542ee40855b156321745",
   "executionEvidenceFile": "spec/device-execution-evidence.json",
-  "executionEvidenceSha256": "b0d77d3fbed5e7446ab5f054735408562bac191c8116d85ccb975c90dca76df3",
+  "executionEvidenceSha256": "9ad54d2e69502b7a360d26cdcec240d9b1b4e6deb5aecaa0c6e18d65b226e903",
   "hardwareValidated": false,
   "models": [
     {

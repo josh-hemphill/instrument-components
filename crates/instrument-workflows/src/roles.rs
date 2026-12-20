@@ -763,6 +763,10 @@ pub const KNOWN_ROLES: &[(CatalogOperation, CatalogLifecycleRole)] = &[
         CatalogOperation::OscilloscopeAbortAcquisition,
         CatalogLifecycleRole::ScopeAbort,
     ),
+    (
+        CatalogOperation::OscilloscopeConfigurePulseWidthTrigger,
+        CatalogLifecycleRole::Configuration,
+    ),
 ];
 pub fn lifecycle_role(operation: CatalogOperation) -> CatalogLifecycleRole {
     match operation {
@@ -970,5 +974,8 @@ pub fn lifecycle_role(operation: CatalogOperation) -> CatalogLifecycleRole {
         }
         CatalogOperation::OscilloscopePollSingle => CatalogLifecycleRole::ScopePoll,
         CatalogOperation::OscilloscopeAbortAcquisition => CatalogLifecycleRole::ScopeAbort,
+        CatalogOperation::OscilloscopeConfigurePulseWidthTrigger => {
+            CatalogLifecycleRole::Configuration
+        }
     }
 }

@@ -100,7 +100,7 @@
           "plans": {
             "type": "array",
             "minItems": 1,
-            "maxItems": 188,
+            "maxItems": 189,
             "items": {
               "type": "object",
               "additionalProperties": false,

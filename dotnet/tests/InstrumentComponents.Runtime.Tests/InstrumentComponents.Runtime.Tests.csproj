@@ -11,6 +11,7 @@
     <ProjectReference Include="../../../validation/driver-sdk/dotnet-provider/InstrumentComponents.SyntheticDriver.csproj" />
     <Using Include="Xunit" />
     <Content Include="../../../spec/driver-async-cases.json" Link="driver-async-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../../crates/instrument-scpi/tests/data/pulse-width.tsv" Link="pulse-width.tsv" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../../spec/driver-contract-cases.json" Link="driver-contract-cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>

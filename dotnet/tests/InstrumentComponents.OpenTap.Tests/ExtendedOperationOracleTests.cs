@@ -24,7 +24,7 @@ public sealed class ExtendedOperationOracleTests
         Assert.Equal(added.Select(o => o.GetProperty("stepTypeName").GetString()).Order(), Cases().Select(o => o.GetProperty("stepTypeName").GetString()).Order());
         var covered = OpenTapCatalog.StepTypes().SelectMany(GeneratedOperationCatalog.RequiredFor).ToHashSet();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Order(), covered.Order());
-        Assert.Equal(188, covered.Count);
+        Assert.Equal(189, covered.Count);
         using var coverage=JsonDocument.Parse(File.ReadAllText(Path.Combine(RepoPaths.Root(),"spec/opentap-guidance-coverage.json")));
         var rows=coverage.RootElement.GetProperty("operations").EnumerateArray().ToArray();
         Assert.Equal(Enum.GetValues<CatalogOperation>().Select(o=>o.ToString()).Order(),rows.Select(r=>r.GetProperty("operation").GetString()).Order());

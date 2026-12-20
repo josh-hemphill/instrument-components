@@ -1,0 +1,14 @@
+settings	width	status	outcome
+Pulse Normal Channel1 Positive LongerThan 0.5	0.010	ok	Valid
+Edge Normal Channel1 Positive LongerThan 0.5	-	-	Device
+Pulse Auto Channel1 Positive LongerThan 0.5	-	-	Device
+Pulse Normal Channel2 Positive LongerThan 0.5	-	-	Device
+Pulse Normal Channel1 Negative LongerThan 0.5	-	-	Device
+Pulse Normal Channel1 Positive ShorterThan 0.5	-	-	Device
+Pulse Normal Channel1 Positive LongerThan -0.5	-	-	Device
+Pulse Normal Channel1 Positive LongerThan 0.5	0.0101	ok	DriverContractViolation
+Pulse Normal Channel1 Positive LongerThan 0.5	missing	ok	DriverContractViolation
+Pulse Normal Channel1 Positive LongerThan 0.5	bad	-	Parse
+Pulse Normal Channel1 Positive LongerThan 0.5	timeout	-	Timeout
+Pulse Normal Channel1 Positive LongerThan 0.5	0.010	error	Device
+Pulse Normal Channel1 Positive LongerThan 0.5	0.010	cancel	Cancelled
