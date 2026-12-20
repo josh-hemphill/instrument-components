@@ -40,6 +40,18 @@ a still-pending acquisition reaches the deadline without time for verified
 stop. The client is quarantined. Otherwise the host requests verified stop
 under the remaining workflow budget.
 
+Manual polls and aborts use the reservation's original deadline. The
+bounded workflow also uses that deadline for its abort, even after the
+poll window closes. The runtime checks the remaining time and cancellation
+after catalog lookup. A refused exchange leaves the acquisition pending
+and does not authorize a fetch. Disposing the unresolved reservation
+quarantines the client.
+
+Direct runtime integrations can use `TryScopeBefore` and `TryScopeBeforeAsync`
+for PollSingle and AbortAcquisition only. A `ScopeDispatch`
+result distinguishes a validated reply from a local refusal. Driver errors
+still propagate. The caller must check reply time and retain ownership.
+
 A refused poll can appear in the dispatch journal as never dispatched.
 If cancellation coincides with expiry at provider admission, the journal
 records expiry before dispatch and cancellation prevents the stop.

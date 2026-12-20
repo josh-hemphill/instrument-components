@@ -2,6 +2,27 @@ using InstrumentComponents.Drivers;
 using InstrumentComponents.Drivers.Catalog;
 namespace InstrumentComponents.Runtime;
 
+/// <summary>A validated scope reply or a refusal at the final admission check after catalog lookup.
+/// An error thrown by the provider remains an exception, including a driver-reported cancellation.</summary>
+public readonly struct ScopeDispatch
+{
+    public CatalogReply? Reply { get; }
+    public DriverException? Cancellation { get; }
+    public bool DeadlineBeforeDispatch { get; }
+    internal ScopeDispatch(CatalogReply? reply, DriverException? cancellation = null)
+    {
+        Reply = reply;
+        Cancellation = cancellation;
+        DeadlineBeforeDispatch = reply is null && cancellation is null;
+    }
+    internal CatalogReply? PollResult() => Cancellation is { } error ? throw error : Reply;
+    internal static void CheckRequest(CatalogRequest request)
+    {
+        if (request is not (OscilloscopePollSingleRequest or OscilloscopeAbortAcquisitionRequest))
+            throw new DriverException(DriverErrorKind.InvalidArgument, "Expected PollSingle or AbortAcquisition.");
+    }
+}
+
 /// <summary>Pure, nonnegative monotonic host time. A worker may sample this on its actor thread; implementations must be thread safe and perform no I/O.</summary>
 public interface IInvocationClock { TimeSpan Now { get; } }
 /// <summary>Pure metadata admission check at the actor boundary. May be evaluated before capability lookup and again at final admission. Must perform no I/O, wait, or provider call. An exception refuses provider admission.</summary>
@@ -25,12 +46,12 @@ public sealed class InvocationDeadline
         _clock = clock; _origin = origin; _duration = duration; _lastObserved = lastObserved; _admission = admission;
     }
     internal readonly record struct Decision(CatalogRequest? Request, Exception? Failure, bool Expired, TimeSpan Observed = default);
-    internal bool AdmitPoll(OscilloscopePollSingleRequest request)
+    internal ScopeDispatch? ScopeRefusal(CatalogRequest request, CancellationToken token)
     {
         var decision = Prepare(request, checkMetadataBeforeClock: true);
-        if (decision.Expired) return false;
+        if (decision.Expired) return new ScopeDispatch(null);
         if (decision.Failure is { } failure) throw failure;
-        return true;
+        return token.IsCancellationRequested ? new ScopeDispatch(null, CatalogInvocation.ScopeCancelled()) : null;
     }
     internal Decision Prepare(CatalogRequest request, bool checkMetadataBeforeClock = false)
     {

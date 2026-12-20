@@ -961,6 +961,34 @@ pub(crate) fn explicit_recovery(operation: Operation) -> bool {
     )
 }
 
+/// A validated scope reply or proof that the runtime refused the call after
+/// catalog lookup. Errors returned by the provider remain ordinary errors.
+#[derive(Debug)]
+pub enum ScopeDispatch {
+    Reply(CatalogReply),
+    Expired,
+    Cancelled(DriverError),
+}
+impl ScopeDispatch {
+    fn check_request(request: &CatalogRequest) -> Result<()> {
+        match request {
+            CatalogRequest::OscilloscopePollSingle
+            | CatalogRequest::OscilloscopeAbortAcquisition => Ok(()),
+            _ => Err(error(
+                ErrorKind::InvalidArgument,
+                "expected PollSingle or AbortAcquisition",
+            )),
+        }
+    }
+    fn into_poll_result(self) -> Result<Option<CatalogReply>> {
+        match self {
+            Self::Reply(reply) => Ok(Some(reply)),
+            Self::Expired => Ok(None),
+            Self::Cancelled(error) => Err(error),
+        }
+    }
+}
+
 impl DeviceHandle {
     /// One bounded PollSingle. None proves expiry before the catalog call.
     /// Expiry at admission takes precedence over concurrent cancellation.
@@ -969,9 +997,21 @@ impl DeviceHandle {
     /// always drains and still requires a caller-side reply deadline check.
     pub fn try_poll_single_before(
         &self,
-        mut deadline: InvocationDeadline,
+        deadline: InvocationDeadline,
     ) -> Result<Option<CatalogReply>> {
-        let request = CatalogRequest::OscilloscopePollSingle;
+        self.try_scope_before(CatalogRequest::OscilloscopePollSingle, deadline)?
+            .into_poll_result()
+    }
+
+    /// Admit only PollSingle or AbortAcquisition. Expiry wins over cancellation
+    /// at final admission. Earlier cancellation returns CancelledBeforeDispatch.
+    /// The caller owns the acquisition and must still check reply time.
+    pub fn try_scope_before(
+        &self,
+        request: CatalogRequest,
+        mut deadline: InvocationDeadline,
+    ) -> Result<ScopeDispatch> {
+        ScopeDispatch::check_request(&request)?;
         self.run_with_admission(
             Operation::Catalog(request.operation()),
             |b| {
@@ -981,15 +1021,14 @@ impl DeviceHandle {
                         "catalog accessor removed",
                     )
                 })?;
-                if !deadline.admit_poll()? {
-                    return Ok(None);
+                if let Some(refusal) = deadline.scope_refusal(&request)? {
+                    return Ok(refusal);
                 }
-                instrument_api::cancellation::check(false)?;
                 let reply = catalog.invoke(request.clone())?;
                 reply.validate(&request)?;
-                Ok(Some(reply))
+                Ok(ScopeDispatch::Reply(reply))
             },
-            Option::is_some,
+            |outcome| matches!(outcome, ScopeDispatch::Reply(_)),
         )
     }
 

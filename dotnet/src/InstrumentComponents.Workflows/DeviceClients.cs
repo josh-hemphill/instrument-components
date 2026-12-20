@@ -23,10 +23,13 @@ internal abstract class ClientTransport
     protected static InvocationResult Success(CatalogRequest request, CatalogReply reply, CancellationToken token)
         => new(reply, null, new(request.Operation, DispatchDisposition.Completed, true, true, false, token.IsCancellationRequested,
             RuntimeAdmissionAttempted: true, BackendStarted: true, DriverReportedCancelledBeforeDispatch: false, ActualRequest: request));
-    internal static InvocationResult ExpiredPoll(CatalogRequest request, CancellationToken token, bool runtimeAttempted = true)
-        => new(null, new WorkflowException(WorkflowErrorCode.Deadline, "Scope poll expired at provider admission."),
+    protected static InvocationResult ScopeResult(CatalogRequest request, ScopeDispatch dispatch, CancellationToken token)
+        => dispatch.Reply is { } reply ? Success(request, reply, token)
+            : ScopeRefused(request, token, runtimeAttempted: true, dispatch.Cancellation);
+    internal static InvocationResult ScopeRefused(CatalogRequest request, CancellationToken token, bool runtimeAttempted, DriverException? cancellation = null)
+        => new(null, (Exception?)cancellation ?? new WorkflowException(WorkflowErrorCode.Deadline, "Scope operation expired at provider admission."),
             new(request.Operation, DispatchDisposition.NeverDispatched, false, true, false, token.IsCancellationRequested,
-                RuntimeAdmissionAttempted: runtimeAttempted, BackendStarted: false, DriverReportedCancelledBeforeDispatch: false, DeadlineBeforeDispatch: true));
+                RuntimeAdmissionAttempted: runtimeAttempted, BackendStarted: false, DriverReportedCancelledBeforeDispatch: false, DeadlineBeforeDispatch: cancellation is null));
     protected static InvocationResult Failure(CatalogRequest request, Exception error, CancellationToken token, bool recoveryRequired)
     {
         bool untouched = error is DriverException { Kind: DriverErrorKind.CancelledBeforeDispatch };
@@ -51,9 +54,8 @@ internal sealed class SyncTransport(DeviceHandle handle) : ClientTransport
     {
         try
         {
-            if (request is OscilloscopePollSingleRequest && deadline is not null)
-                return handle.TryPollSingleBefore(deadline, token) is { } reply
-                    ? Success(request, reply, token) : ExpiredPoll(request, token);
+            if (deadline is not null)
+                return ScopeResult(request, handle.TryScopeBefore(request, deadline, token), token);
             return Success(request, handle.Invoke(request, token), token);
         }
         catch (Exception e) { return Failure(request, e, token, handle.RecoveryRequired); }
@@ -74,9 +76,8 @@ internal sealed class NativeTransport(NativeDeviceHandle handle) : ClientTranspo
     {
         try
         {
-            if (request is OscilloscopePollSingleRequest && deadline is not null)
-                return await handle.TryPollSingleBeforeAsync(deadline, token).ConfigureAwait(false) is { } reply
-                    ? Success(request, reply, token) : ExpiredPoll(request, token);
+            if (deadline is not null)
+                return ScopeResult(request, await handle.TryScopeBeforeAsync(request, deadline, token).ConfigureAwait(false), token);
             return Success(request, await handle.InvokeAsync(request, token).ConfigureAwait(false), token);
         }
         catch (Exception e) { return Failure(request, e, token, handle.RecoveryRequired); }
@@ -169,7 +170,7 @@ internal sealed class ClientCore
         deadline = null;
         budget?.Check(token);
         if (budget?.PollExpired(request) == true)
-            return ClientTransport.ExpiredPoll(request, token, runtimeAttempted: false);
+            return ClientTransport.ScopeRefused(request, token, runtimeAttempted: false);
         if (Transport.Mode != ExecutionMode.WorkerAsync && budget is not null) request = budget.PrepareReadiness(request);
         State.ProviderStarting(permit, dependencies);
         deadline = budget?.DispatchDeadline(request,

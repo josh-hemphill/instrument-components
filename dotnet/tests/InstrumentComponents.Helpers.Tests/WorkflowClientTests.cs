@@ -355,6 +355,81 @@ public sealed class WorkflowClientTests
         }
     }
 
+    public static IEnumerable<object[]> ScopeAdmissionCases()
+    {
+        foreach (var mode in new[] { ExecutionMode.Sync, ExecutionMode.NativeAsync, ExecutionMode.WorkerAsync })
+            foreach (var operation in new[] { "poll", "abort", "recipe-abort" })
+                foreach (var (cancel, expire) in new[] { (true, false), (false, true), (true, true) })
+                    yield return [mode, operation, cancel, expire];
+    }
+
+    [Theory]
+    [MemberData(nameof(ScopeAdmissionCases))]
+    public async Task OwnedScopeAdmissionAfterCatalogLookup(ExecutionMode mode, string operation, bool cancel, bool expire)
+    {
+        bool recipe = operation == "recipe-abort";
+        CatalogRequest request = operation == "poll" ? new OscilloscopePollSingleRequest() : new OscilloscopeAbortAcquisitionRequest();
+        var backend = new Backend { NotReadyCount = recipe ? 2 : 0 };
+        var clock = new Clock { Current = TimeSpan.FromMilliseconds(500) };
+        var options = new WorkflowOptions(TimeSpan.FromSeconds(1), clock: clock).WithForwardOrigin(TimeSpan.Zero);
+        var plan = new BoundedScopeCapturePlan(new([1], [1], options), TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(10));
+        using var stop = new CancellationTokenSource();
+        backend.OnCatalog = () =>
+        {
+            if (backend.Calls.Count != (recipe ? 3 : 1)) return;
+            if (expire) clock.Current = TimeSpan.FromSeconds(1);
+            if (cancel) stop.Cancel();
+        };
+        using var sync = mode == ExecutionMode.Sync ? Open(backend) : null;
+        await using var asyncClient = sync is null ? await OpenAsync(backend, mode == ExecutionMode.WorkerAsync) : null;
+        if (recipe)
+        {
+            var report = sync is null ? await asyncClient!.CaptureChannelsBoundedAsync(plan, stop.Token)
+                : sync.CaptureChannelsBounded(plan, stop.Token);
+            Assert.Equal(expire ? WorkflowTermination.Deadline : WorkflowTermination.Cancelled, report.Termination);
+            Assert.Null(report.CompletedValue);
+        }
+        else if (sync is not null)
+        {
+            using var owner = sync.Reserve(BoundedScopeCapturePlan.RequiredOperations, options);
+            owner.AsOscilloscope().Single();
+            using (InvocationCancellation.Enter(stop.Token))
+                CheckFailure(Record.Exception(() => owner.Invoke(request)));
+            Assert.Equal(WorkflowErrorCode.UnsupportedLifecycle,
+                Assert.Throws<WorkflowException>(() => owner.AsOscilloscope().CaptureWaveform(1)).Code);
+        }
+        else
+        {
+            using var owner = asyncClient!.Reserve(BoundedScopeCapturePlan.RequiredOperations, options);
+            await owner.AsOscilloscope().SingleAsync();
+            CheckFailure(await Record.ExceptionAsync(() => owner.InvokeAsync(request, stop.Token)));
+            Assert.Equal(WorkflowErrorCode.UnsupportedLifecycle,
+                (await Assert.ThrowsAsync<WorkflowException>(() => owner.AsOscilloscope().CaptureWaveformAsync(1))).Code);
+        }
+
+        var snapshot = sync?.Snapshot ?? asyncClient!.Snapshot;
+        Assert.Equal(recipe ? [CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopePollSingle,
+            CatalogOperation.OscilloscopePollSingle] : [CatalogOperation.OscilloscopeSingle], backend.Calls);
+        Assert.Equal(ClientHealth.Quarantined, snapshot.Health);
+        Assert.Equal(BackendOwnership.ScopePending, snapshot.Backend);
+        var receipt = Assert.IsType<DispatchReceipt>(snapshot.LastDispatch);
+        Assert.Equal(request.Operation, receipt.Operation);
+        Assert.Equal(DispatchDisposition.NeverDispatched, receipt.Disposition);
+        Assert.Equal(expire, receipt.DeadlineBeforeDispatch);
+        Assert.Equal(cancel, receipt.CallerCancellation);
+        Assert.True(receipt.ProviderTerminal && !receipt.ValueValidated && !receipt.RuntimeRecoveryRequired);
+        Assert.True(receipt.RuntimeAdmissionAttempted);
+        Assert.False(receipt.BackendStarted);
+        Assert.False(receipt.DriverReportedCancelledBeforeDispatch);
+        Assert.Null(receipt.ActualRequest);
+
+        void CheckFailure(Exception? error)
+        {
+            if (expire) Assert.Equal(WorkflowErrorCode.Deadline, Assert.IsType<WorkflowException>(error).Code);
+            else Assert.Equal(DriverErrorKind.CancelledBeforeDispatch, Assert.IsType<DriverException>(error).Kind);
+        }
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]

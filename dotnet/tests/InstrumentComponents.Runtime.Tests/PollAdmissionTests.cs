@@ -105,6 +105,30 @@ public sealed class PollAdmissionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task ScopeAdmissionRejectsLegacyRequestsAndPreservesProviderCancellation(bool native)
+    {
+        var provider = new Provider
+        {
+            OnInvoke = () => throw new DriverException(DriverErrorKind.CancelledBeforeDispatch, "Provider declined"),
+        };
+        var registry = new DriverRegistry([provider]);
+        using var sync = native ? null : registry.Open(Candidate, Selection);
+        await using var asyncHandle = native ? await registry.OpenNativeAsync(Candidate, Selection) : null;
+        async Task<ScopeDispatch> Invoke(CatalogRequest request)
+            => native ? await asyncHandle!.TryScopeBeforeAsync(request, Ticket()) : sync!.TryScopeBefore(request, Ticket());
+
+        var legacy = await Assert.ThrowsAsync<DriverException>(() => Invoke(new OscilloscopeWaitSingleRequest()));
+        Assert.Equal(DriverErrorKind.InvalidArgument, legacy.Kind);
+        Assert.Equal(0, provider.Calls);
+        var driver = await Assert.ThrowsAsync<DriverException>(() => Invoke(new OscilloscopePollSingleRequest()));
+        Assert.Equal(DriverErrorKind.CancelledBeforeDispatch, driver.Kind);
+        Assert.Equal(1, provider.Calls);
+        Assert.False(sync?.RecoveryRequired ?? asyncHandle!.RecoveryRequired);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task QueuedPollCancellationDoesNotRequireRecovery(bool native)
     {
         using var entered = new ManualResetEventSlim();

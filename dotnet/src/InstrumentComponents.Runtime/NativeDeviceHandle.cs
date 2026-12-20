@@ -92,19 +92,19 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
         finally { Interlocked.Decrement(ref _state.Waiting); }
     }
     private async ValueTask<T> Run<T>(Operation operation, Func<IAsyncDeviceBackend, CancellationToken, ValueTask<T>> action,
-        CancellationToken ct, bool boundedPoll = false)
+        CancellationToken ct, bool boundedScope = false)
     {
         void CheckBeforeDispatch()
         {
-            if (!boundedPoll) ct.ThrowIfCancellationRequested();
-            else if (ct.IsCancellationRequested) throw CatalogInvocation.PollCancelled();
+            if (!boundedScope) ct.ThrowIfCancellationRequested();
+            else if (ct.IsCancellationRequested) throw CatalogInvocation.ScopeCancelled();
         }
 
         using var shadow = CatalogInvocationFrame.Shadow();
         Reentry(); _state.Check(); CheckBeforeDispatch();
         using var wait = ProviderInvocationContext.BeginWait(this);
         try { await Enter(ct).ConfigureAwait(false); }
-        catch (OperationCanceledException) when (boundedPoll) { throw CatalogInvocation.PollCancelled(); }
+        catch (OperationCanceledException) when (boundedScope) { throw CatalogInvocation.ScopeCancelled(); }
         Owner? owner = null;
         using var providerContext = ProviderInvocationContext.Enter(this);
         try
@@ -119,7 +119,7 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
                 using (CatalogInvocationFrame.ShadowSynchronous()) operationTask = action(_backend!, ct);
                 var result = await ProviderAwait.Observe(operationTask);
                 // Preserve a proven refusal even when cancellation races expiry.
-                if (boundedPoll && result is null) return result;
+                if (boundedScope && result is ScopeDispatch { Reply: null }) return result;
                 ct.ThrowIfCancellationRequested();
                 if (DeviceHandle.ExplicitRecovery(operation)) Volatile.Write(ref _state.Recovery, 0);
                 return result;
@@ -130,7 +130,7 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
     }
     public async Task<Drivers.Catalog.CatalogReply> InvokeAsync(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken = default) {
         request.Validate(); return await Run(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), async (b, ct) => {
-            return (await ProviderAwait.Observe(CatalogInvocation.InvokeAsync(b, request, ct)))!;
+            return (await ProviderAwait.Observe(CatalogInvocation.InvokeAsync(b, request, ct))).Reply!;
         }, cancellationToken).ConfigureAwait(false);
     }
     /// <summary>One bounded PollSingle. Null proves expiry before the catalog call.
@@ -139,10 +139,18 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
     /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
     public ValueTask<Drivers.Catalog.CatalogReply?> TryPollSingleBeforeAsync(InvocationDeadline deadline, CancellationToken cancellationToken = default)
     {
+        return Poll(TryScopeBeforeAsync(new Drivers.Catalog.OscilloscopePollSingleRequest(), deadline, cancellationToken));
+        static async ValueTask<Drivers.Catalog.CatalogReply?> Poll(ValueTask<ScopeDispatch> pending)
+            => (await pending.ConfigureAwait(false)).PollResult();
+    }
+
+    /// <summary>Native counterpart of <see cref="DeviceHandle.TryScopeBefore"/>. Only the supplied token applies.</summary>
+    public ValueTask<ScopeDispatch> TryScopeBeforeAsync(Drivers.Catalog.CatalogRequest request, InvocationDeadline deadline, CancellationToken cancellationToken = default)
+    {
+        ScopeDispatch.CheckRequest(request);
         ArgumentNullException.ThrowIfNull(deadline);
-        var request = new Drivers.Catalog.OscilloscopePollSingleRequest();
-        return Run<Drivers.Catalog.CatalogReply?>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation),
-            (backend, ct) => CatalogInvocation.InvokeAsync(backend, request, ct, deadline), cancellationToken, boundedPoll: true);
+        return Run<ScopeDispatch>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation),
+            (backend, ct) => CatalogInvocation.InvokeAsync(backend, request, ct, deadline), cancellationToken, boundedScope: true);
     }
     public ValueTask<Measurement> MeasureVoltageDcAsync(double? range = null, CancellationToken cancellationToken = default)
     {

@@ -111,7 +111,9 @@ internal sealed class Budget
     {
         if (request is OscilloscopePollSingleRequest && _scopeAdmission is { } end)
             return new(new AdmissionClock(this), _origin, end < _limit ? end : _limit, _last, workerGate);
-        return workerGate is null ? null : Deadline(workerGate);
+        // Manual polls and every verified abort use the original workflow budget.
+        return workerGate is not null || request is OscilloscopePollSingleRequest or OscilloscopeAbortAcquisitionRequest
+            ? Deadline(workerGate) : null;
     }
     internal TimeSpan Elapsed
     {

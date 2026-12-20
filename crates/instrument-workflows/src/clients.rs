@@ -9,7 +9,8 @@ use instrument_api::{
     Candidate, ConnectionOwnership, DriverError, ErrorKind, ExecutionMode, Operation,
 };
 use instrument_runtime::{
-    DeviceHandle, DriverRegistry, RegistrationSnapshot, ResourceReleaseSnapshot, Selection,
+    DeviceHandle, DriverRegistry, RegistrationSnapshot, ResourceReleaseSnapshot, ScopeDispatch,
+    Selection,
 };
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -113,16 +114,25 @@ fn caller_cancelled(permit: &Permit, stop: &CancellationFlag) -> bool {
         || permit.check_ambient
             && crate::budget::host_call(|| cancellation::capture().is_cancelled()).unwrap_or(false)
 }
-fn expired_poll(permit: Permit, stop: &CancellationFlag) -> Outcome {
-    undispatched(
-        permit,
-        err(
+fn scope_outcome(
+    permit: Permit,
+    request: CatalogRequest,
+    result: instrument_api::Result<ScopeDispatch>,
+    recovery: Option<bool>,
+    stop: &CancellationFlag,
+) -> Outcome {
+    let failure = match result {
+        Ok(ScopeDispatch::Expired) => err(
             WorkflowErrorCode::Deadline,
-            "scope poll expired at provider admission",
+            "scope operation expired at provider admission",
         ),
-        stop,
-        true,
-    )
+        Ok(ScopeDispatch::Cancelled(error)) => WorkflowError::from(error).with_caller_stop(true),
+        Ok(ScopeDispatch::Reply(reply)) => {
+            return opaque(permit, request, Ok(reply), recovery, stop)
+        }
+        Err(error) => return opaque(permit, request, Err(error), recovery, stop),
+    };
+    undispatched(permit, failure, stop, true)
 }
 fn local(permit: Permit, failure: WorkflowError, stop: &CancellationFlag) -> Outcome {
     undispatched(permit, failure, stop, false)
@@ -337,16 +347,13 @@ impl SyncDeviceClient {
             let _scope = cancellation::Scope::enter(Arc::new(move || {
                 flag.is_cancelled() || outer.is_cancelled()
             }));
-            if let Some(budget) = budget.filter(|b| b.poll_limit(&request).is_some()) {
+            if let Some(budget) = budget.filter(|b| b.scope_limit(&request).is_some()) {
                 let ticket = match budget.deadline(&request) {
                     Ok(ticket) => ticket,
                     Err(failure) => return Ok(local(permit, failure, stop)),
                 };
-                match self.handle.try_poll_single_before(ticket) {
-                    Ok(Some(reply)) => Ok(reply),
-                    Ok(None) => return Ok(expired_poll(permit, stop)),
-                    Err(failure) => Err(failure),
-                }
+                let result = self.handle.try_scope_before(request.clone(), ticket);
+                return Ok(scope_outcome(permit, request, result, None, stop));
             } else {
                 CatalogExecutor::invoke(&self.handle, request.clone())
             }
@@ -603,25 +610,19 @@ mod asynchronous {
                 Option<instrument_runtime::CloseJoinGuard>,
             ) = match (
                 &self.handle,
-                budget.filter(|b| b.poll_limit(&request).is_some()),
+                budget.filter(|b| b.scope_limit(&request).is_some()),
             ) {
-                (AsyncHandle::Native(h), Some(poll_budget)) => {
-                    let ticket = match poll_budget.deadline(&request) {
+                (AsyncHandle::Native(h), Some(scope_budget)) => {
+                    let ticket = match scope_budget.deadline(&request) {
                         Ok(ticket) => ticket,
                         Err(failure) => return Ok(local(permit, failure, stop)),
                     };
                     let future = StopScoped {
-                        future: Some(Box::pin(h.try_poll_single_before(ticket))),
+                        future: Some(Box::pin(h.try_scope_before(request.clone(), ticket))),
                         stop: stop.clone(),
                     };
                     (
-                        Box::pin(async move {
-                            match future.await {
-                                Ok(None) => Raw::PollExpired,
-                                Ok(Some(reply)) => Raw::Opaque(Ok(reply), h.recovery_required()),
-                                Err(failure) => Raw::Opaque(Err(failure), h.recovery_required()),
-                            }
-                        }),
+                        Box::pin(async move { Raw::Scope(future.await, h.recovery_required()) }),
                         None,
                     )
                 }
@@ -772,7 +773,7 @@ mod asynchronous {
         }
     }
     enum Raw {
-        PollExpired,
+        Scope(instrument_api::Result<ScopeDispatch>, bool),
         Opaque(instrument_api::Result<CatalogReply>, bool),
         Worker(instrument_api::Result<WorkerInvocationReceipt<CatalogReply>>),
     }
@@ -810,7 +811,13 @@ mod asynchronous {
                         Some(recovery),
                         &self.stop,
                     ),
-                    Raw::PollExpired => expired_poll(permit, &self.stop),
+                    Raw::Scope(result, recovery) => scope_outcome(
+                        permit,
+                        self.request.clone(),
+                        result,
+                        Some(recovery),
+                        &self.stop,
+                    ),
                     Raw::Worker(result) => worker_outcome(permit, result, &self.stop),
                 }
             };

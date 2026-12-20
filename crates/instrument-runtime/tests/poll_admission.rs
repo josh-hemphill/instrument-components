@@ -35,6 +35,7 @@ fn ticket(now: Duration, stop: Option<CancellationFlag>) -> InvocationDeadline {
 struct Trace {
     calls: AtomicUsize,
     removed: AtomicBool,
+    decline: AtomicBool,
     on_reply: Option<Box<dyn Fn() + Send + Sync>>,
 }
 #[derive(Clone)]
@@ -45,6 +46,12 @@ impl CatalogBackend for Provider {
         self.0.calls.fetch_add(1, Ordering::SeqCst);
         if let Some(hook) = &self.0.on_reply {
             hook();
+        }
+        if self.0.decline.load(Ordering::SeqCst) {
+            return Err(DriverError::new(
+                ErrorKind::CancelledBeforeDispatch,
+                "provider declined",
+            ));
         }
         Ok(CatalogReply::Boolean(false))
     }
@@ -174,6 +181,46 @@ fn exercise_admission(
         ErrorKind::SessionNeedsRecovery
     );
     assert_eq!(trace.calls.load(Ordering::SeqCst), 1);
+}
+
+fn check_scope_boundary(trace: &Trace, invoke: impl Fn(CatalogRequest) -> Result<ScopeDispatch>) {
+    assert_eq!(
+        invoke(CatalogRequest::OscilloscopeWaitSingle)
+            .unwrap_err()
+            .kind,
+        ErrorKind::InvalidArgument
+    );
+    assert_eq!(trace.calls.load(Ordering::SeqCst), 0);
+    trace.decline.store(true, Ordering::SeqCst);
+    assert_eq!(
+        invoke(CatalogRequest::OscilloscopePollSingle)
+            .unwrap_err()
+            .kind,
+        ErrorKind::CancelledBeforeDispatch
+    );
+    assert_eq!(trace.calls.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn scope_admission_rejects_legacy_requests_and_preserves_provider_cancellation() {
+    let trace = Arc::new(Trace::default());
+    let handle = sync(&trace);
+    check_scope_boundary(&trace, |request| {
+        handle.try_scope_before(request, ticket(Duration::ZERO, None))
+    });
+    #[cfg(feature = "async")]
+    {
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let trace = Arc::new(Trace::default());
+        let handle = native(&rt, &trace);
+        check_scope_boundary(&trace, |request| {
+            rt.block_on(handle.try_scope_before(request, ticket(Duration::ZERO, None)))
+        });
+        assert!(!handle.recovery_required());
+        rt.block_on(handle.close(false)).unwrap();
+    }
 }
 
 #[test]

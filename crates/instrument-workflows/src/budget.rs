@@ -89,14 +89,20 @@ impl Budget {
         self.followup_limit
             .get_or_init(|| deadline - interval + Duration::from_nanos(1));
     }
-    pub fn poll_limit(&self, request: &CatalogRequest) -> Option<Duration> {
-        if !matches!(request, CatalogRequest::OscilloscopePollSingle) {
-            return None;
+    // Manual polls and every verified abort use the original workflow budget.
+    pub fn scope_limit(&self, request: &CatalogRequest) -> Option<Duration> {
+        match request {
+            CatalogRequest::OscilloscopePollSingle => Some(
+                self.followup_limit
+                    .get()
+                    .or_else(|| self.scope_deadline.get())
+                    .copied()
+                    .unwrap_or(self.limit)
+                    .min(self.limit),
+            ),
+            CatalogRequest::OscilloscopeAbortAcquisition => Some(self.limit),
+            _ => None,
         }
-        self.followup_limit
-            .get()
-            .or_else(|| self.scope_deadline.get())
-            .map(|end| self.limit.min(*end))
     }
     pub fn sampled_elapsed(&self) -> Duration {
         *self.last.lock().unwrap_or_else(|p| p.into_inner()) - self.origin
@@ -137,12 +143,12 @@ impl Budget {
     ) -> WorkflowResult<()> {
         self.check(stop)?;
         if self
-            .poll_limit(request)
+            .scope_limit(request)
             .is_some_and(|end| self.sampled_elapsed() >= end)
         {
             return Err(err(
                 WorkflowErrorCode::Deadline,
-                "scope poll expired before runtime admission",
+                "scope operation expired before runtime admission",
             ));
         }
         Ok(())
@@ -203,7 +209,7 @@ impl Budget {
         Ok(instrument_runtime::InvocationDeadline::new(
             self.clone(),
             self.origin,
-            self.poll_limit(request).unwrap_or(self.limit),
+            self.scope_limit(request).unwrap_or(self.limit),
             last,
         )?)
     }

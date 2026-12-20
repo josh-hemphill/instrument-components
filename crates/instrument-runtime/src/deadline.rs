@@ -51,13 +51,25 @@ impl InvocationDeadline {
         self.admission = Some(admission);
         self
     }
-    pub(crate) fn admit_poll(&mut self) -> Result<bool> {
-        let decision = self.finish_preparing(CatalogRequest::OscilloscopePollSingle);
+    // Both methods call this after capability lookup. Distinguish a local stop
+    // from a CancelledBeforeDispatch reported by the provider itself.
+    pub(crate) fn scope_refusal(
+        &mut self,
+        request: &CatalogRequest,
+    ) -> Result<Option<ScopeDispatch>> {
+        let decision = self.finish_preparing(request.clone());
         if decision.expired {
             debug_assert!(!decision.denied);
-            return Ok(false);
+            return Ok(Some(ScopeDispatch::Expired));
         }
-        decision.request.map(|_| true)
+        decision.request?;
+        match instrument_api::cancellation::check(false) {
+            Ok(()) => Ok(None),
+            Err(e) if e.kind == ErrorKind::CancelledBeforeDispatch => {
+                Ok(Some(ScopeDispatch::Cancelled(e)))
+            }
+            Err(e) => Err(e),
+        }
     }
 
     #[cfg(feature = "async")]

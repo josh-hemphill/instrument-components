@@ -1178,10 +1178,21 @@ impl NativeDeviceHandle {
     /// CancelledBeforeDispatch. The caller must also check reply time.
     pub async fn try_poll_single_before(
         &self,
-        mut deadline: InvocationDeadline,
+        deadline: InvocationDeadline,
     ) -> Result<Option<CatalogReply>> {
+        self.try_scope_before(CatalogRequest::OscilloscopePollSingle, deadline)
+            .await?
+            .into_poll_result()
+    }
+
+    /// Native counterpart of [DeviceHandle::try_scope_before].
+    pub async fn try_scope_before(
+        &self,
+        request: CatalogRequest,
+        mut deadline: InvocationDeadline,
+    ) -> Result<ScopeDispatch> {
+        ScopeDispatch::check_request(&request)?;
         instrument_api::cancellation::check(false)?;
-        let request = CatalogRequest::OscilloscopePollSingle;
         self.run(Operation::Catalog(request.operation()), move |b| {
             Box::pin(async move {
                 // The stop may have arrived while waiting for the handle.
@@ -1192,17 +1203,16 @@ impl NativeDeviceHandle {
                         "catalog accessor removed",
                     )
                 })?;
-                if !deadline.admit_poll()? {
-                    return Ok(None);
+                if let Some(refusal) = deadline.scope_refusal(&request)? {
+                    return Ok(refusal);
                 }
-                instrument_api::cancellation::check(false)?;
                 let reply = checked_future(
                     catalog.invoke_async(request.clone()),
                     "native catalog future panicked",
                 )
                 .await?;
                 reply.validate(&request)?;
-                Ok(Some(reply))
+                Ok(ScopeDispatch::Reply(reply))
             })
         })
         .await

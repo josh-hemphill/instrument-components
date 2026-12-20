@@ -61,7 +61,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         finally { Interlocked.Decrement(ref _waiting); }
     }
 
-    internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action, bool boundedPoll = false)
+    internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action, bool boundedScope = false)
     {
         using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckLifecycle();
@@ -79,7 +79,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             {
                 var result = action(_backend!);
                 // Preserve a proven refusal even when cancellation races expiry.
-                if (boundedPoll && result is null) return result;
+                if (boundedScope && result is ScopeDispatch { Reply: null }) return result;
                 InvocationCancellation.Check(true);
                 if (ExplicitRecovery(operation)) _needsRecovery = false;
                 return result;
@@ -112,21 +112,26 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     /// Earlier cancellation throws a DriverException with kind CancelledBeforeDispatch.
     /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
     public Drivers.Catalog.CatalogReply? TryPollSingleBefore(InvocationDeadline deadline, CancellationToken cancellationToken = default)
+        => TryScopeBefore(new Drivers.Catalog.OscilloscopePollSingleRequest(), deadline, cancellationToken).PollResult();
+
+    /// <summary>Admit only PollSingle or AbortAcquisition. Expiry wins over cancellation at final admission.
+    /// Earlier cancellation throws a DriverException with kind CancelledBeforeDispatch. The caller owns
+    /// the acquisition and must still check reply time. Both ambient and supplied tokens apply.</summary>
+    public ScopeDispatch TryScopeBefore(Drivers.Catalog.CatalogRequest request, InvocationDeadline deadline, CancellationToken cancellationToken = default)
     {
+        ScopeDispatch.CheckRequest(request);
         ArgumentNullException.ThrowIfNull(deadline);
         var ambient = InvocationCancellation.Token;
         using var linked = ambient.CanBeCanceled && cancellationToken.CanBeCanceled && ambient != cancellationToken
             ? CancellationTokenSource.CreateLinkedTokenSource(ambient, cancellationToken) : null;
         using var scope = InvocationCancellation.Enter(linked?.Token ?? (ambient.CanBeCanceled ? ambient : cancellationToken));
         InvocationCancellation.Check(false);
-        var request = new Drivers.Catalog.OscilloscopePollSingleRequest();
-        return Run<Drivers.Catalog.CatalogReply?>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), backend =>
+        return Run<ScopeDispatch>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), backend =>
         {
             var catalog = CatalogInvocation.Resolve(backend);
-            if (!deadline.AdmitPoll(request)) return null;
-            InvocationCancellation.Check(false);
-            return CatalogInvocation.Invoke(catalog, request);
-        }, boundedPoll: true);
+            return deadline.ScopeRefusal(request, InvocationCancellation.Token)
+                ?? new ScopeDispatch(CatalogInvocation.Invoke(catalog, request));
+        }, boundedScope: true);
     }
     public DmmView Dmm => new(this);
     public PowerSupplyView Psu => new(this);
