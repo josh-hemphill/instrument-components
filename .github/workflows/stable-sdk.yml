@@ -281,3 +281,38 @@ jobs:
             ${{ runner.temp }}/cell/all/app/dotnet/packages.lock.json
             ${{ runner.temp }}/cell/all/app/dotnet/obj/project.assets.json
             ${{ runner.temp }}/cell/all/native/Composition*
+      - uses: actions/checkout@v4
+        with:
+          repository: josh-hemphill/instrument-components-keysight
+          ref: 4cd2ff00da6429113fb5eac8421f7695b02b2ee2
+          path: bench-source
+          persist-credentials: false
+      - run: python validation/rehearsal/test_bench.py -v
+      - name: Run managed bench without hardware
+        shell: python
+        env:
+          BUNDLE_SHA: ${{ needs.five.outputs.digest }}
+          SDK_SHA: ${{ needs.producer.outputs.digest }}
+          ROOT_SHA: ${{ needs.five.outputs.root }}
+          FRAMEWORK: ${{ matrix.framework }}
+        run: |
+          import os, pathlib, subprocess, sys
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          subprocess.run([sys.executable, "validation/rehearsal/bench.py",
+                          temp / "candidate.tar.gz", os.environ["BUNDLE_SHA"],
+                          os.environ["SDK_SHA"], os.environ["ROOT_SHA"], os.environ["GITHUB_SHA"],
+                          "bench-source", os.environ["FRAMEWORK"], temp / "bench-run"], check=True)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-bench-${{ matrix.os }}-${{ matrix.framework }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/bench-run/*.log
+            ${{ runner.temp }}/bench-run/*.json
+            ${{ runner.temp }}/bench-run/bench/*.json
+            ${{ runner.temp }}/bench-run/bench/NuGet.Config
+            ${{ runner.temp }}/bench-run/bench/Bench.csproj
+            ${{ runner.temp }}/bench-run/bench/Program.cs
+            ${{ runner.temp }}/bench-run/bench/obj/project.assets.json
+            ${{ runner.temp }}/bench-run/bench/bin/Release/*/*.dll
