@@ -28,6 +28,7 @@ on:
       - 'tools/validate-canonical-sdk.py'
       - 'tools/driver-tools/**'
       - 'tools/instrument-mock/**'
+      - 'tools/validate-sibling-source.py'
 permissions:
   contents: read
 jobs:
@@ -532,3 +533,45 @@ jobs:
           name: synthetic-mock-${{ matrix.os }}
           if-no-files-found: error
           path: ${{ runner.temp }}/mock/artifact/
+
+  pinned-source:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net8.0, net10.0]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - run: python -B validation/rehearsal/test_pinned_source.py -v
+      - name: Run five drivers against SDK source
+        env:
+          FRAMEWORK: ${{ matrix.framework }}
+        run: python -B validation/rehearsal/pinned_source.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pinned-source-${{ matrix.os }}-${{ matrix.framework }}
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
+          path: |
+            ${{ runner.temp }}/pins.json
+            ${{ runner.temp }}/src-proof/*.json
+            ${{ runner.temp }}/src-proof/*.log
+            ${{ runner.temp }}/src-proof/source-cargo.toml
+            ${{ runner.temp }}/src-proof/source-dotnet.targets
+            ${{ runner.temp }}/src-proof/*-native/DriverProof*
+            ${{ runner.temp }}/src-proof/*-build/obj/DriverProof/project.assets.json
