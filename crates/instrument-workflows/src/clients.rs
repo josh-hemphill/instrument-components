@@ -108,6 +108,11 @@ impl Outcome {
             .ok_or_else(|| err(WorkflowErrorCode::Incomplete, "missing validated reply"))
     }
 }
+fn caller_cancelled(permit: &Permit, stop: &CancellationFlag) -> bool {
+    stop.is_cancelled()
+        || permit.check_ambient
+            && crate::budget::host_call(|| cancellation::capture().is_cancelled()).unwrap_or(false)
+}
 fn expired_poll(permit: Permit, stop: &CancellationFlag) -> Outcome {
     undispatched(
         permit,
@@ -134,7 +139,7 @@ fn undispatched(
         value_validated: false,
         provider_terminal: true,
         runtime_recovery_required: None,
-        caller_cancellation: stop.is_cancelled(),
+        caller_cancellation: caller_cancelled(&permit, stop),
         runtime_generation: None,
         job_id: None,
         runtime_admission_attempted: Some(runtime_attempted),
@@ -175,10 +180,7 @@ fn opaque(
         value_validated: result.is_ok(),
         provider_terminal: true,
         runtime_recovery_required: recovery,
-        caller_cancellation: stop.is_cancelled()
-            || permit.check_ambient
-                && crate::budget::host_call(|| cancellation::capture().is_cancelled())
-                    .unwrap_or(false),
+        caller_cancellation: caller_cancelled(&permit, stop),
         runtime_generation: None,
         job_id: None,
         runtime_admission_attempted: None,

@@ -176,7 +176,10 @@ provider permit the verified stop path. An admission deadline may therefore
 leave an undispatched attempt in a successful report. Cancellation observed
 before poll dispatch leaves the acquisition pending and the client quarantined.
 If cancellation coincides with expiry at admission, the receipt still proves
-expiry before dispatch. Cancellation prevents the subsequent stop.
+expiry before dispatch and records caller cancellation. Cancellation prevents
+the subsequent stop. Synchronous polling observes both the ambient invocation
+and the explicit cancellation token. Pass cancellation explicitly for native
+async and worker workflows.
 
 A late result from any started exchange, even a pending result, is a fault.
 The workflow never interprets a transport timeout as pending. The outer

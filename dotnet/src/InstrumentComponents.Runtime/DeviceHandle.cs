@@ -108,12 +108,16 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     }
     /// <summary>One bounded PollSingle. Null proves expiry before the catalog call.
     /// Expiry at admission takes precedence over concurrent cancellation.
+    /// This synchronous call observes both the ambient invocation token and the supplied token.
     /// Earlier cancellation throws a DriverException with kind CancelledBeforeDispatch.
     /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
     public Drivers.Catalog.CatalogReply? TryPollSingleBefore(InvocationDeadline deadline, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(deadline);
-        using var scope = InvocationCancellation.Enter(cancellationToken);
+        var ambient = InvocationCancellation.Token;
+        using var linked = ambient.CanBeCanceled && cancellationToken.CanBeCanceled && ambient != cancellationToken
+            ? CancellationTokenSource.CreateLinkedTokenSource(ambient, cancellationToken) : null;
+        using var scope = InvocationCancellation.Enter(linked?.Token ?? (ambient.CanBeCanceled ? ambient : cancellationToken));
         InvocationCancellation.Check(false);
         var request = new Drivers.Catalog.OscilloscopePollSingleRequest();
         return Run<Drivers.Catalog.CatalogReply?>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), backend =>

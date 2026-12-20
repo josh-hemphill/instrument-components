@@ -2813,3 +2813,15 @@ fn bounded_scope_default_clock_respects_fractional_delays() {
             });
     }
 }
+
+#[test]
+fn bounded_scope_sync_records_ambient_cancellation_during_admission() {
+    for case in ["cancel-admission", "expired-cancel-admission"] {
+        let row = scope_cases().find(|row| row[0] == case).unwrap();
+        let (trace, plan, ambient) = setup_scope_case(row);
+        let client = open(&trace);
+        let _ambient = ambient.enter();
+        let report = client.capture_channels_bounded(&plan, stop()).unwrap();
+        assert_scope_case(row, &trace, report);
+    }
+}

@@ -46,6 +46,29 @@ public sealed class PollAdmissionTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public void SyncPollHonorsAmbientStopWithOrWithoutAnotherToken(bool passToken)
+    {
+        var provider = new Provider();
+        using var handle = new DriverRegistry([provider]).Open(Candidate, Selection);
+        using var caller = new CancellationTokenSource();
+        using var ambient = new CancellationTokenSource();
+        using var scope = InvocationCancellation.Enter(ambient.Token);
+        CatalogReply? Poll(InvocationDeadline deadline)
+            => passToken ? handle.TryPollSingleBefore(deadline, caller.Token) : handle.TryPollSingleBefore(deadline);
+
+        var during = Assert.Throws<DriverException>(() => Poll(Ticket(onRead: ambient.Cancel)));
+        Assert.Equal(DriverErrorKind.CancelledBeforeDispatch, during.Kind);
+        Assert.Equal(ambient.Token, InvocationCancellation.Token);
+        var before = Assert.Throws<DriverException>(() => Poll(Ticket()));
+        Assert.Equal(DriverErrorKind.CancelledBeforeDispatch, before.Kind);
+        Assert.False(caller.IsCancellationRequested);
+        Assert.False(handle.RecoveryRequired);
+        Assert.Equal(0, provider.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task PollPreservesAdmissionEvidenceAndRejectsReusedTickets(bool native)
     {
         var provider = new Provider();
