@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import os
 from pathlib import Path
 import unittest
 
@@ -72,7 +73,8 @@ class LocalCiTests(unittest.TestCase):
             enable_bwrap=False,
         )
         self.assertNotIn("--userns=keep-id", docker_cmd)
-        self.assertIn("--user", docker_cmd)
+        if hasattr(os, "getuid"):
+            self.assertIn("--user", docker_cmd)
         self.assertIn("ci-cache:/cache", docker_cmd)
 
     def test_detect_worktree_git_common_dir_mounts_parent_git(self):
@@ -116,6 +118,36 @@ class LocalCiTests(unittest.TestCase):
             self.assertIn("concurrency:", content, f"{name} missing concurrency block")
             self.assertIn("cancel-in-progress:", content, f"{name} missing cancel-in-progress")
             self.assertIn("ci-full", content, f"{name} missing ci-full opt-in gating")
+            self.assertIn("staging", content, f"{name} missing staging branch PR trigger")
+            self.assertIn("github.base_ref == 'latest'", content, f"{name} missing latest promotion full trigger")
+
+    def test_windows_container_commands_and_scripts(self):
+        self.assertTrue((self.mod.WINDOWS_OEM_DIR / "install.bat").is_file())
+        self.assertTrue((self.mod.WINDOWS_OEM_DIR / "bootstrap.ps1").is_file())
+        self.assertTrue(self.mod.WINDOWS_RUN_SCRIPT.is_file())
+        up_cmd = self.mod.build_windows_up_command(
+            engine="podman",
+            is_podman=True,
+            image=self.mod.DEFAULT_WINDOWS_IMAGE,
+            container_name=self.mod.DEFAULT_WINDOWS_CONTAINER,
+            storage_volume=self.mod.DEFAULT_WINDOWS_VOLUME,
+            repo_root=REPO_ROOT,
+            oem_dir=self.mod.WINDOWS_OEM_DIR,
+        )
+        self.assertIn("--device=/dev/kvm", up_cmd)
+        self.assertIn("127.0.0.1:2222:22", up_cmd)
+        self.assertIn("127.0.0.1:8007:8006", up_cmd)
+        self.assertIn("127.0.0.1:3390:3389/tcp", up_cmd)
+        self.assertIn(f"{REPO_ROOT.resolve()}:/data:ro", up_cmd)
+        self.assertIn("ghcr.io/dockur/windows:latest", up_cmd)
+
+        ssh_cmd = self.mod.build_windows_ssh_command(
+            suite="driver-sdk",
+            framework="net10.0",
+            full=True,
+        )
+        self.assertIn("Docker@127.0.0.1", ssh_cmd)
+        self.assertIn("-Suite driver-sdk -Framework net10.0 -Full", ssh_cmd[-1])
 
     def test_ci_preserves_cohort_producer_job_name(self):
         ci_text = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")

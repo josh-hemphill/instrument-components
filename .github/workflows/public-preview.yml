@@ -2,6 +2,7 @@ name: Public preview getting-started
 on:
   workflow_dispatch:
   pull_request:
+    branches: [latest, staging]
     types: [opened, synchronize, reopened, labeled]
     paths: ['tools/public_registry_gate.py', 'tools/test_public_registry_gate.py', 'spec/rust-api-baseline.json', 'validation/nuget-compatibility/archives.sha256', 'tools/qualification_logs.py', 'validation/public-preview/**', 'tools/validate-public-preview.py', '.github/workflows/public-preview.yml', 'docs-site/docs/getting-started.md']
 permissions:
@@ -46,6 +47,7 @@ jobs:
     needs: version-coherence
     if: >-
       github.event_name == 'pull_request' &&
+      github.base_ref != 'latest' &&
       needs.version-coherence.outputs.published == 'true' &&
       !contains(github.event.pull_request.labels.*.name, 'ci-full') &&
       github.event.action != 'labeled'
@@ -83,7 +85,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (needs.version-coherence.outputs.published == 'true' &&
        (github.event_name != 'pull_request' ||
-        (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
+        ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
          (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))))
     strategy:
       fail-fast: false

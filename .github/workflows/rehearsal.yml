@@ -2,6 +2,7 @@ name: Isolated stable rehearsal
 on:
   workflow_dispatch:
   pull_request:
+    branches: [latest, staging]
     types: [opened, synchronize, reopened, labeled]
     paths:
       - '.github/workflows/rehearsal.yml'
@@ -49,6 +50,7 @@ jobs:
     needs: produce
     if: >-
       github.event_name == 'pull_request' &&
+      github.base_ref != 'latest' &&
       !contains(github.event.pull_request.labels.*.name, 'ci-full') &&
       !contains(github.event.pull_request.labels.*.name, 'ci-rehearsal') &&
       github.event.action != 'labeled'
@@ -90,7 +92,8 @@ jobs:
     needs: produce
     if: >-
       github.event_name != 'pull_request' ||
-      ((contains(github.event.pull_request.labels.*.name, 'ci-full') ||
+      ((github.base_ref == 'latest' ||
+        contains(github.event.pull_request.labels.*.name, 'ci-full') ||
         contains(github.event.pull_request.labels.*.name, 'ci-rehearsal')) &&
        (github.event.action != 'labeled' ||
         github.event.label.name == 'ci-full' ||

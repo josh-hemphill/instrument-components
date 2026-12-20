@@ -18,8 +18,18 @@ import sys
 
 DEFAULT_IMAGE = "localhost/instrument-components-ci:latest"
 DEFAULT_CACHE_VOLUME = "instrument-components-ci-cache"
+DEFAULT_WINDOWS_IMAGE = "ghcr.io/dockur/windows:latest"
+DEFAULT_WINDOWS_CONTAINER = "instrument-components-ci-windows"
+DEFAULT_WINDOWS_VOLUME = "instrument-components-ci-windows-storage"
+DEFAULT_WINDOWS_SSH_PORT = 2222
+DEFAULT_WINDOWS_WEB_PORT = 8007
+DEFAULT_WINDOWS_RDP_PORT = 3390
+DEFAULT_WINDOWS_USER = "Docker"
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTAINERFILE = REPO_ROOT / "containers" / "ci" / "Containerfile"
+WINDOWS_OEM_DIR = REPO_ROOT / "containers" / "ci" / "windows" / "oem"
+WINDOWS_RUN_SCRIPT = REPO_ROOT / "containers" / "ci" / "windows" / "run-suite.ps1"
+WINDOWS_SUITES = {"pr", "rust", "dotnet", "driver-sdk", "opentap", "mock", "rehearsal", "shell"}
 
 SUITE_DESCRIPTIONS: dict[str, str] = {
     "pr": "Fast PR gate: Rust fmt/clippy/test/doc, tokio, cross-compile, tool tests, drift, .NET 8 mock & VISA Linux",
@@ -185,6 +195,130 @@ def build_run_command(
     cmd.extend(["-w", "/workspace", image])
     cmd.extend(command)
     return cmd
+
+
+def build_windows_up_command(
+    *,
+    engine: str,
+    is_podman: bool,
+    image: str,
+    container_name: str,
+    storage_volume: str,
+    repo_root: Path,
+    oem_dir: Path,
+    version: str = "11",
+    ram_size: str = "8G",
+    cpu_cores: str = "4",
+    disk_size: str = "64G",
+    ssh_port: int = DEFAULT_WINDOWS_SSH_PORT,
+    web_port: int = DEFAULT_WINDOWS_WEB_PORT,
+    rdp_port: int = DEFAULT_WINDOWS_RDP_PORT,
+) -> list[str]:
+    """Build command to launch a ghcr.io/dockur/windows KVM container."""
+    cmd = [
+        engine,
+        "run",
+        "-d",
+        "--name",
+        container_name,
+        "--device=/dev/kvm",
+        "--cap-add=NET_ADMIN",
+        "-p",
+        f"127.0.0.1:{ssh_port}:22",
+        "-p",
+        f"127.0.0.1:{web_port}:8006",
+        "-p",
+        f"127.0.0.1:{rdp_port}:3389/tcp",
+        "-p",
+        f"127.0.0.1:{rdp_port}:3389/udp",
+        "-e",
+        f"VERSION={version}",
+        "-e",
+        f"RAM_SIZE={ram_size}",
+        "-e",
+        f"CPU_CORES={cpu_cores}",
+        "-e",
+        f"DISK_SIZE={disk_size}",
+        "-v",
+        f"{storage_volume}:/storage",
+        "-v",
+        f"{repo_root.resolve()}:/data:ro",
+        "-v",
+        f"{oem_dir.resolve()}:/oem:ro",
+    ]
+    if is_podman:
+        cmd.extend(["--security-opt", "label=disable"])
+    cmd.append(image)
+    return cmd
+
+
+def build_windows_ssh_command(
+    *,
+    suite: str,
+    host: str = "127.0.0.1",
+    port: int = DEFAULT_WINDOWS_SSH_PORT,
+    user: str = DEFAULT_WINDOWS_USER,
+    framework: str = "net8.0",
+    full: bool = False,
+    ssh_identity: Path | None = None,
+) -> list[str]:
+    """Build SSH command targeting the dockur/windows container VM."""
+    cmd = [
+        "ssh",
+        "-p",
+        str(port),
+        "-o",
+        "StrictHostKeyChecking=no",
+        "-o",
+        "UserKnownHostsFile=/dev/null",
+    ]
+    if ssh_identity is not None:
+        cmd.extend(["-i", str(ssh_identity)])
+    target = f"{user}@{host}"
+    if suite == "shell":
+        cmd.append(target)
+        return cmd
+
+    ps_args = [
+        "powershell.exe",
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        r"\\host.lan\Data\containers\ci\windows\run-suite.ps1",
+        "-Suite",
+        suite,
+        "-Framework",
+        framework,
+    ]
+    if full:
+        ps_args.append("-Full")
+    cmd.extend([target, " ".join(ps_args)])
+    return cmd
+
+
+def stage_windows_oem(pubkey: Path | None) -> Path:
+    """Create a staged OEM directory combining repo scripts and optional SSH pubkey."""
+    stage = Path.home() / ".cache" / "instrument-components-ci" / "windows-oem"
+    stage.mkdir(parents=True, exist_ok=True)
+    for src in WINDOWS_OEM_DIR.iterdir():
+        if src.is_file():
+            shutil.copy2(src, stage / src.name)
+    key_path = pubkey
+    if key_path is None:
+        for candidate in (
+            Path.home() / ".ssh" / "id_ed25519.pub",
+            Path.home() / ".ssh" / "id_rsa.pub",
+        ):
+            if candidate.is_file():
+                key_path = candidate
+                break
+    dest_key = stage / "authorized_keys"
+    if key_path is not None and key_path.is_file():
+        shutil.copy2(key_path, dest_key)
+    elif dest_key.exists():
+        dest_key.unlink()
+    return stage
 
 
 def _bootstrap_prefix() -> str:
@@ -567,8 +701,82 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "suite",
         nargs="?",
-        choices=["build-image", "clean-cache", *SUITE_DESCRIPTIONS.keys()],
+        choices=[
+            "build-image",
+            "clean-cache",
+            "win-up",
+            "win-down",
+            "win-status",
+            *SUITE_DESCRIPTIONS.keys(),
+        ],
         help="Suite or action to run (use --list to inspect all suites).",
+    )
+    parser.add_argument(
+        "--target",
+        choices=["linux", "windows"],
+        default="linux",
+        help="Execution target: Linux OCI container (default) or dockur/windows container VM over SSH.",
+    )
+    parser.add_argument(
+        "--win-image",
+        default=os.environ.get("LOCAL_CI_WINDOWS_IMAGE", DEFAULT_WINDOWS_IMAGE),
+        help=f"Windows KVM container image for win-up (default: {DEFAULT_WINDOWS_IMAGE}).",
+    )
+    parser.add_argument(
+        "--win-container",
+        default=os.environ.get("LOCAL_CI_WINDOWS_CONTAINER", DEFAULT_WINDOWS_CONTAINER),
+        help=f"Windows container name (default: {DEFAULT_WINDOWS_CONTAINER}).",
+    )
+    parser.add_argument(
+        "--win-volume",
+        default=os.environ.get("LOCAL_CI_WINDOWS_VOLUME", DEFAULT_WINDOWS_VOLUME),
+        help=f"Persistent storage volume for the Windows VM (default: {DEFAULT_WINDOWS_VOLUME}).",
+    )
+    parser.add_argument(
+        "--win-version",
+        default="11",
+        help="dockur/windows VERSION value (default: 11).",
+    )
+    parser.add_argument("--win-ram", default="8G", help="Windows VM RAM_SIZE (default: 8G).")
+    parser.add_argument("--win-cpus", default="4", help="Windows VM CPU_CORES (default: 4).")
+    parser.add_argument("--win-disk", default="64G", help="Windows VM DISK_SIZE (default: 64G).")
+    parser.add_argument(
+        "--win-host",
+        default=os.environ.get("LOCAL_CI_WINDOWS_HOST", "127.0.0.1"),
+        help="SSH host for --target windows (default: 127.0.0.1).",
+    )
+    parser.add_argument(
+        "--win-port",
+        type=int,
+        default=int(os.environ.get("LOCAL_CI_WINDOWS_SSH_PORT", str(DEFAULT_WINDOWS_SSH_PORT))),
+        help=f"SSH port for --target windows / win-up (default: {DEFAULT_WINDOWS_SSH_PORT}).",
+    )
+    parser.add_argument(
+        "--win-web-port",
+        type=int,
+        default=DEFAULT_WINDOWS_WEB_PORT,
+        help=f"Web console port for win-up (default: {DEFAULT_WINDOWS_WEB_PORT}; avoids WinApps 8006).",
+    )
+    parser.add_argument(
+        "--win-rdp-port",
+        type=int,
+        default=DEFAULT_WINDOWS_RDP_PORT,
+        help=f"RDP port for win-up (default: {DEFAULT_WINDOWS_RDP_PORT}; avoids WinApps 3389).",
+    )
+    parser.add_argument(
+        "--win-user",
+        default=os.environ.get("LOCAL_CI_WINDOWS_USER", DEFAULT_WINDOWS_USER),
+        help=f"SSH username for --target windows (default: {DEFAULT_WINDOWS_USER}).",
+    )
+    parser.add_argument(
+        "--ssh-pubkey",
+        type=Path,
+        help="SSH public key to inject into /oem/authorized_keys during win-up.",
+    )
+    parser.add_argument(
+        "--ssh-identity",
+        type=Path,
+        help="SSH private key passed to ssh -i for --target windows.",
     )
     parser.add_argument(
         "--list",
@@ -635,10 +843,82 @@ def main(argv: list[str] | None = None) -> int:
         print("Available local CI suites:")
         for name, desc in SUITE_DESCRIPTIONS.items():
             print(f"  {name:<12} {desc}")
-        print("\nMaintenance actions:")
-        print("  build-image  Build or update the local CI OCI image")
+        print("\nMaintenance & Windows container actions:")
+        print("  build-image  Build or update the local Linux CI OCI image")
         print("  clean-cache  Remove the persistent Cargo/NuGet/pip cache volume")
+        print("  win-up       Start dedicated ghcr.io/dockur/windows KVM container (ports 2222/8007/3390)")
+        print("  win-down     Stop and remove the Windows CI container (keeps storage volume)")
+        print("  win-status   Check Windows CI container and bootstrap status")
+        print("\nTip: pass --target windows with pr, rust, dotnet, driver-sdk, opentap, mock, rehearsal, or shell.")
         return 0
+
+    if args.suite in {"win-up", "win-down", "win-status"}:
+        engine, is_podman = detect_engine(args.engine)
+        if args.suite == "win-down":
+            cmd = [engine, "rm", "-f", args.win_container]
+            print(f"+ {shlex.join(cmd)}", flush=True)
+            if not args.dry_run:
+                subprocess.run(cmd, check=False)
+            return 0
+        if args.suite == "win-status":
+            cmd = [
+                engine,
+                "ps",
+                "-a",
+                "--filter",
+                f"name=^{args.win_container}$",
+            ]
+            print(f"+ {shlex.join(cmd)}", flush=True)
+            if not args.dry_run:
+                subprocess.run(cmd, check=False)
+            return 0
+        oem_dir = stage_windows_oem(args.ssh_pubkey) if not args.dry_run else WINDOWS_OEM_DIR
+        cmd = build_windows_up_command(
+            engine=engine,
+            is_podman=is_podman,
+            image=args.win_image,
+            container_name=args.win_container,
+            storage_volume=args.win_volume,
+            repo_root=REPO_ROOT,
+            oem_dir=oem_dir,
+            version=args.win_version,
+            ram_size=args.win_ram,
+            cpu_cores=args.win_cpus,
+            disk_size=args.win_disk,
+            ssh_port=args.win_port,
+            web_port=args.win_web_port,
+            rdp_port=args.win_rdp_port,
+        )
+        print(f"+ {shlex.join(cmd)}", flush=True)
+        if args.dry_run:
+            return 0
+        ensure_cache_volume(engine, args.win_volume)
+        subprocess.run(cmd, check=True)
+        print(
+            f"Started {args.win_container}. Web console: http://127.0.0.1:{args.win_web_port} "
+            f"| RDP: 127.0.0.1:{args.win_rdp_port} | SSH: {args.win_user}@127.0.0.1:{args.win_port}"
+        )
+        return 0
+
+    if args.target == "windows":
+        if args.suite not in WINDOWS_SUITES:
+            raise SystemExit(
+                f"Suite '{args.suite}' is not supported with --target windows. "
+                f"Supported: {', '.join(sorted(WINDOWS_SUITES))}"
+            )
+        ssh_cmd = build_windows_ssh_command(
+            suite=args.suite,
+            host=args.win_host,
+            port=args.win_port,
+            user=args.win_user,
+            framework=args.framework,
+            full=args.full,
+            ssh_identity=args.ssh_identity,
+        )
+        print(f"+ {shlex.join(ssh_cmd)}", flush=True)
+        if args.dry_run:
+            return 0
+        return subprocess.run(ssh_cmd).returncode
 
     engine, is_podman = detect_engine(args.engine)
 

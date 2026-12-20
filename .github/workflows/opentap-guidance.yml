@@ -18,7 +18,7 @@ on:
       - 'tools/record-opentap-guidance-proof.py'
       - '.github/workflows/opentap-guidance.yml'
   pull_request:
-    branches: [latest]
+    branches: [latest, staging]
     types: [opened, synchronize, reopened, labeled]
     paths:
       - 'dotnet/src/InstrumentComponents.OpenTap/**'
@@ -47,6 +47,7 @@ jobs:
   plugin-smoke:
     if: >-
       github.event_name == 'pull_request' &&
+      github.base_ref != 'latest' &&
       !contains(github.event.pull_request.labels.*.name, 'ci-full') &&
       github.event.action != 'labeled'
     name: Plugin ubuntu-latest / net8 / TAP 9.35.0 (PR smoke)
@@ -94,8 +95,8 @@ jobs:
   plugin:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Plugin ${{ matrix.os }} / net${{ matrix.runtime }} / TAP ${{ matrix.tap }}
     strategy:
       fail-fast: false

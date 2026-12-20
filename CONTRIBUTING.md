@@ -66,13 +66,30 @@ python3 tools/local-ci.py shell       # interactive shell in the CI container
 
 Cargo, NuGet, and pip caches are stored in a persistent container volume (`instrument-components-ci-cache`) so repeat runs stay fast and leave host toolchains untouched.
 
-## PR CI tiers and opt-in labels
+### Local Windows CI via `ghcr.io/dockur/windows` (KVM container)
 
-To avoid spending dozens of cross-OS runner jobs on every pull request commit:
+On Linux hosts with `/dev/kvm`, you can also run the Windows CI suites locally inside a dedicated `ghcr.io/dockur/windows` Podman/Docker container VM (using ports `2222`/`8007`/`3390` so it does not collide with `WinApps` on `8006`/`3389`):
 
-- Ordinary pull requests run fast, path-filtered Ubuntu checks and automatically cancel superseded in-progress PR runs.
-- Heavy matrices (`driver-sdk`, Windows/macOS `test` cells, MSRV, `procedure-mutation-controls`, `.NET 10` / `TapPackage` / Windows VISA, full OpenTAP guidance matrix, Windows `instrument-mock`, and full `rehearsal` / `public-preview` / `stable-sdk` matrices) are skipped on ordinary PRs and run automatically on `push` to `latest`, release tags (`workflow_call`), and manual `workflow_dispatch`.
-- Add the `ci-full` label to a PR to run the full cross-OS and package-proof matrices before merge, or `ci-rehearsal` to trigger `stable-sdk` / `rehearsal` matrices specifically.
+```bash
+python3 tools/local-ci.py win-up                     # boots Windows VM & auto-provisions toolchain via /oem
+python3 tools/local-ci.py win-status                 # inspect container state
+python3 tools/local-ci.py --target windows pr        # run Windows Rust + tool checks over SSH
+python3 tools/local-ci.py --target windows dotnet    # run Windows .NET 8 VISA + .NET 10 compat checks
+python3 tools/local-ci.py --target windows driver-sdk --framework net8.0
+python3 tools/local-ci.py --target windows opentap --full
+python3 tools/local-ci.py --target windows mock
+python3 tools/local-ci.py win-down                   # stop container (keeps persistent VM storage volume)
+```
+
+You can also target an existing Windows VM/container with OpenSSH enabled by passing `--win-host`, `--win-port`, and `--win-user`.
+
+## PR CI tiers and `staging` → `latest` promotion
+
+To avoid spending dozens of cross-OS runner jobs on every iterative pull request commit:
+
+- **Development PRs targeting `staging`** run fast, path-filtered Ubuntu checks and automatically cancel superseded in-progress PR runs.
+- **Promotion PRs targeting `latest`** (e.g., `staging` → `latest`), **`push` to `latest`**, **release tags (`workflow_call`)**, and **`workflow_dispatch`** automatically run the full cross-OS and package-proof matrices (`driver-sdk`, Windows/macOS `test` cells, MSRV, `procedure-mutation-controls`, `.NET 10` / `TapPackage` / Windows VISA, full OpenTAP guidance matrix, Windows `instrument-mock`, and full `rehearsal` / `public-preview` / `stable-sdk` matrices).
+- You can still add the `ci-full` label (or `ci-rehearsal` for `stable-sdk` / `rehearsal`) to a PR targeting `staging` whenever you want an early full run before promotion.
 
 ## Code style
 

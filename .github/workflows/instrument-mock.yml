@@ -1,7 +1,7 @@
 name: Offline instrument mock
 on:
   pull_request:
-    branches: [latest]
+    branches: [latest, staging]
     types: [opened, synchronize, reopened, labeled]
     paths:
       - 'tools/instrument-mock/**'
@@ -64,8 +64,8 @@ jobs:
   replay-windows:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: replay (windows-latest)
     runs-on: windows-latest
     timeout-minutes: 15

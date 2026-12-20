@@ -4,7 +4,7 @@ on:
   push:
     branches: [latest]
   pull_request:
-    branches: [latest]
+    branches: [latest, staging]
     types: [opened, synchronize, reopened, labeled]
     paths-ignore:
       - 'docs/**'
@@ -35,8 +35,8 @@ jobs:
   driver-sdk:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Driver SDK and native package proofs
     uses: ./.github/workflows/driver-sdk.yml
     with:
@@ -93,8 +93,8 @@ jobs:
   test-cross-os:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -145,8 +145,8 @@ jobs:
   package-core:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Package instrument-core
     runs-on: ubuntu-latest
     steps:
@@ -198,8 +198,8 @@ jobs:
   msrv:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Rust 1.93 minimum for standard VISA
     runs-on: ubuntu-latest
     steps:
@@ -212,8 +212,8 @@ jobs:
   sdk-msrv:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Rust 1.85 neutral SDK minimum
     runs-on: ubuntu-latest
     steps:
@@ -301,8 +301,8 @@ jobs:
   procedure-mutation-controls:
     if: >-
       github.event_name != 'pull_request' ||
-      (contains(github.event.pull_request.labels.*.name, 'ci-full') &&
-      (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Procedure behavioral negative controls
     runs-on: ubuntu-latest
     steps:
