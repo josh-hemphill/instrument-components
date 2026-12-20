@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/stable-sdk.yml'
       - 'validation/stable-sdk/**'
+      - 'validation/driver-sdk/**'
+      - 'validation/helpers/**'
+      - 'validation/scpi/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'crates/**'
@@ -16,13 +19,14 @@ on:
       - 'tools/validate-opentap-release.py'
       - 'validation/root-packages/**'
       - 'validation/opentap-release/**'
-      - 'validation/neutral/OpaqueDevice.cs'
-      - 'spec/opentap-guidance-coverage.json'
-      - 'dotnet/src/InstrumentComponents.OpenTap/package.xml'
+      # Managed tests also read fixtures directly from the staged repository.
+      - 'validation/neutral/**'
+      - 'validation/standards/**'
+      - 'spec/*.json'
+      - 'dotnet/**'
       - 'tools/validate-driver-sdk.py'
       - 'tools/validate-canonical-sdk.py'
-      - 'tools/driver-tools/src/instrument_driver_tools/feeds.py'
-      - 'spec/*-release.json'
+      - 'tools/driver-tools/**'
 permissions:
   contents: read
 jobs:
@@ -99,6 +103,48 @@ jobs:
             ${{ runner.temp }}/workspace/*.log
             ${{ runner.temp }}/workspace/*.json
             ${{ runner.temp }}/workspace/Cargo.lock
+  managed-workspace:
+    needs: producer
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable-sdk-feed
+          path: ${{ runner.temp }}/feed
+      - run: python validation/stable-sdk/test_managed_workspace.py -v
+      - name: Test staged managed projects and mock plan
+        shell: python
+        run: |
+          import os, pathlib, subprocess, sys
+          temp = pathlib.Path(os.environ["RUNNER_TEMP"])
+          subprocess.run([sys.executable, "validation/stable-sdk/managed_workspace.py",
+                          temp / "feed/candidate.json", temp / "managed"], check=True)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-managed-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/managed/*.log
+            ${{ runner.temp }}/managed/*.json
+            ${{ runner.temp }}/managed/*.trx
+            ${{ runner.temp }}/managed/source/dotnet/tests/*/bin/Release/*/*.Tests.dll
   consumer:
     needs: producer
     strategy:
@@ -209,7 +255,7 @@ jobs:
             ${{ runner.temp }}/external-host/external/obj/project.assets.json
           if-no-files-found: error
   five:
-    needs: [producer, consumer, rust-workspace]
+    needs: [producer, consumer, rust-workspace, managed-workspace]
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.bundle.outputs.digest }}
