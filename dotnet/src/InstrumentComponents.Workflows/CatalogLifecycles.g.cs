@@ -3,7 +3,7 @@ using System.Collections.Frozen;
 using InstrumentComponents.Drivers;
 using InstrumentComponents.Drivers.Catalog;
 namespace InstrumentComponents.Workflows;
-public enum CatalogLifecycleRole { Atomic, Configuration, PollBegin, PollRead, PollEnd, ScopeSingle, ScopeWait, ScopeFetch, SweepSingle, SweepReady, SweepFetch, FreshTimeCapture, ExplicitRetirement, UnsupportedCrossCall }
+public enum CatalogLifecycleRole { Atomic, Configuration, PollBegin, PollRead, PollEnd, ScopeSingle, ScopeWait, ScopeFetch, SweepSingle, SweepReady, SweepFetch, FreshTimeCapture, ExplicitRetirement, UnsupportedCrossCall, ScopePoll, ScopeAbort }
 public static class CatalogLifecycles
 {
     public static IReadOnlySet<CatalogOperation> KnownOperations { get; } = new CatalogOperation[] {
@@ -193,6 +193,9 @@ public static class CatalogLifecycles
         CatalogOperation.SpectrumAnalyzerReadSweepComplete,
         CatalogOperation.SpectrumAnalyzerCaptureTimeTrace,
         CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace,
+        CatalogOperation.OscilloscopePollSingle,
+        CatalogOperation.OscilloscopeAbortAcquisition,
+        CatalogOperation.OscilloscopeConfigurePulseWidthTrigger,
     }.ToFrozenSet();
     public static CatalogLifecycleRole Role(CatalogOperation operation) => operation switch
     {
@@ -382,6 +385,9 @@ public static class CatalogLifecycles
         CatalogOperation.SpectrumAnalyzerReadSweepComplete => CatalogLifecycleRole.SweepReady,
         CatalogOperation.SpectrumAnalyzerCaptureTimeTrace => CatalogLifecycleRole.FreshTimeCapture,
         CatalogOperation.SpectrumAnalyzerFetchCompletedTimeTrace => CatalogLifecycleRole.SweepFetch,
+        CatalogOperation.OscilloscopePollSingle => CatalogLifecycleRole.ScopePoll,
+        CatalogOperation.OscilloscopeAbortAcquisition => CatalogLifecycleRole.ScopeAbort,
+        CatalogOperation.OscilloscopeConfigurePulseWidthTrigger => CatalogLifecycleRole.Configuration,
         _ => throw new DriverException(DriverErrorKind.UnsupportedOperation, "Operation has no owned lifecycle contract."),
     };
 }

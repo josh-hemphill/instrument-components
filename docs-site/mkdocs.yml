@@ -70,6 +70,7 @@ nav:
   - Discovery: discovery.md
   - Capability matrix: capability-matrix.md
   - Model qualification inventory: model-inventory.md
+  - Identity and self-test support: identity-and-self-test.md
   - Instrument classes:
       - DMM: classes/dmm.md
       - DC power supply: classes/dc-power-supply.md

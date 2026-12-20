@@ -8812,6 +8812,167 @@
       "requiredOperations": [
         "SpectrumAnalyzerFetchCompletedTimeTrace"
       ]
+    },
+    {
+      "id": "procedure_oscilloscope_poll_single",
+      "stepTypeName": "OscilloscopePollSingleStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Poll Single",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Check once for completion of a previously armed single acquisition. False leaves it pending. True permits a subsequent guarded capture.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopePollSingle",
+        "method": "PollSingle",
+        "returns": "bool",
+        "args": []
+      },
+      "publish": {
+        "mode": "typedBoolean"
+      },
+      "requiredOperations": [
+        "OscilloscopePollSingle"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_abort_acquisition",
+      "stepTypeName": "OscilloscopeAbortAcquisitionStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Abort Acquisition",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Stop and verify the pending single acquisition. Discard any pending trace and arm a new single acquisition before polling again.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [],
+      "invoke": {
+        "operationId": "OscilloscopeAbortAcquisition",
+        "method": "AbortAcquisition",
+        "returns": "void",
+        "args": []
+      },
+      "publish": {
+        "mode": "none"
+      },
+      "requiredOperations": [
+        "OscilloscopeAbortAcquisition"
+      ]
+    },
+    {
+      "id": "procedure_oscilloscope_configure_pulse_width_trigger",
+      "stepTypeName": "OscilloscopeConfigurePulseWidthTriggerStep",
+      "implementation": "generated",
+      "kind": "invoke",
+      "instrumentKind": "Oscilloscope",
+      "instrumentType": "OscilloscopeInstrument",
+      "accessor": "Scope",
+      "displayName": "Oscilloscope Configure Pulse Width Trigger",
+      "displayGroups": [
+        "Instrument Components",
+        "Scope",
+        "Typed Operations"
+      ],
+      "description": "Configure and verify a pulse-width trigger in Normal mode before arming. Publish the observed width threshold in seconds. Zero readback error requires an exact match.",
+      "capability": "extension",
+      "since": "0.4.0",
+      "parameters": [
+        {
+          "name": "Source",
+          "displayName": "Trigger source",
+          "type": "enum",
+          "order": 2,
+          "enumType": "PulseTriggerSource",
+          "default": "Channel1"
+        },
+        {
+          "name": "Polarity",
+          "displayName": "Pulse polarity",
+          "type": "enum",
+          "order": 3,
+          "enumType": "PulsePolarity",
+          "default": "Positive"
+        },
+        {
+          "name": "Condition",
+          "displayName": "Width comparison",
+          "type": "enum",
+          "order": 4,
+          "enumType": "PulseWidthCondition",
+          "default": "LongerThan"
+        },
+        {
+          "name": "WidthSeconds",
+          "displayName": "Pulse width threshold",
+          "type": "double",
+          "order": 5,
+          "default": 0.01,
+          "unit": "s"
+        },
+        {
+          "name": "LevelVolts",
+          "displayName": "Trigger level",
+          "type": "double",
+          "order": 6,
+          "default": 0,
+          "unit": "V"
+        },
+        {
+          "name": "MaximumErrorSeconds",
+          "displayName": "Maximum width readback error",
+          "type": "double",
+          "order": 7,
+          "default": 0,
+          "unit": "s"
+        }
+      ],
+      "invoke": {
+        "operationId": "OscilloscopeConfigurePulseWidthTrigger",
+        "method": "ConfigurePulseWidthTrigger",
+        "returns": "quantity",
+        "args": [
+          {
+            "parameter": "Source"
+          },
+          {
+            "parameter": "Polarity"
+          },
+          {
+            "parameter": "Condition"
+          },
+          {
+            "parameter": "WidthSeconds"
+          },
+          {
+            "parameter": "LevelVolts"
+          },
+          {
+            "parameter": "MaximumErrorSeconds"
+          }
+        ]
+      },
+      "publish": {
+        "mode": "typedQuantity"
+      },
+      "requiredOperations": [
+        "OscilloscopeConfigurePulseWidthTrigger"
+      ]
     }
   ]
 }

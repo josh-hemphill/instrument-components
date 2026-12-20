@@ -47,6 +47,21 @@ Sample brackets and delays use host monotonic time. Fixed delay occurs after
 completion, so they do not guarantee sampling frequency or physical timing.
 Overload remains a measurement outcome; it is not a valid gauge reading.
 
+## Bounded scope capture in the source candidate
+
+The published preview above predates the optional bounded scope workflow.
+Keep the blocking recipe for those packages. In a matched source build,
+`BoundedScopeCapturePlan` requires both polling and verified abort alongside
+Single and CaptureWaveform. Reject unknown capabilities before programming.
+The last pending status plus a verified stop yields `PendingAborted`, without
+measurement or DUT verdict. The scope can still trigger between the last
+observation and stop. Review the [operation contract](../spec/extended-capabilities.md#owned-single-acquisition-control)
+and the [Rust](../crates/instrument-workflows/README.md#optional-bounded-scope-capture)
+or [.NET](../dotnet/src/InstrumentComponents.Workflows/README.md#optional-bounded-scope-capture)
+example. When rebuilding Rust consumers, update exhaustive matches on
+the catalog enums and handle the new `ScopePoll` and `ScopeAbort` variants
+of `instrument_workflows::CatalogLifecycleRole`.
+
 ## Own the complete lifecycle
 
 Ordinary typed calls, recipes and manual reservations share one client admission

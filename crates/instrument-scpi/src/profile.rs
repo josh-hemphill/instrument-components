@@ -190,7 +190,11 @@ impl Profile {
                 && plan.operation != CatalogOperation::DcPowerSupplyChannelCount)
                 || matches!(
                     plan.operation,
-                    CatalogOperation::OscilloscopeWaitSingle | CatalogOperation::DmmArmImmediate
+                    CatalogOperation::OscilloscopeWaitSingle
+                        | CatalogOperation::OscilloscopePollSingle
+                        | CatalogOperation::OscilloscopeAbortAcquisition
+                        | CatalogOperation::OscilloscopeConfigurePulseWidthTrigger
+                        | CatalogOperation::DmmArmImmediate
                 )
             {
                 return Err(invalid("operation requires a procedural backend"));

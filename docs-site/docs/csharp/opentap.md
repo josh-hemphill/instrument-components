@@ -1,6 +1,8 @@
 # OpenTAP integration
 
-The OpenTAP pack supplies 13 resource types and 196 typed steps covering all 186 current SDK operation IDs. Resources derive from `DeviceInstrument` and use protocol-neutral handles. The host either calls `AttachDevice(handle, ownsHandle: false)` before Open or sets the session-local `OpenTapDevices.Provider` to an explicitly composed provider. The provider owns handles it opens. Resource Close disposes only owned handles.
+The 0.4.0-alpha.4 preview supplies 13 resource types and 196 typed steps covering 186 SDK operation IDs. The unreleased source adds `OscilloscopePollSingleStep`, `OscilloscopeAbortAcquisitionStep` and `OscilloscopeConfigurePulseWidthTriggerStep` for a total of 199 steps and 189 operation IDs. These steps require an explicitly capable driver and a matching SDK. A pending poll leaves the single acquisition active. Read the [scope guidance](opentap-guidance-support.md) before using these steps.
+
+Resources derive from `DeviceInstrument` and use protocol-neutral handles. The host either calls `AttachDevice(handle, ownsHandle: false)` before Open or sets the session-local `OpenTapDevices.Provider` to an explicitly composed provider. The provider owns handles it opens. Resource Close disposes only owned handles.
 
 All class views use one attached handle. Resource Open validates class capabilities without sending an IDN query. Identity, Reset and Shutdown are explicit steps. SafeShutdown requests Shutdown before a separate Reset; a Shutdown failure aborts the Reset. Unknown complete output inventory must fail explicitly. There is no editable mutable output-channel count on the resource.
 

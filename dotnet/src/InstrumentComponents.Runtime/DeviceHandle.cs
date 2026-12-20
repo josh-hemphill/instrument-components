@@ -61,7 +61,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         finally { Interlocked.Decrement(ref _waiting); }
     }
 
-    internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action)
+    internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action, bool boundedScope = false)
     {
         using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckLifecycle();
@@ -75,7 +75,15 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, operation.ToString());
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
             using var providerContext = ProviderInvocationContext.Enter(this);
-            try { var result=action(_backend!);InvocationCancellation.Check(true);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
+            try
+            {
+                var result = action(_backend!);
+                // Preserve a proven refusal even when cancellation races expiry.
+                if (boundedScope && result is ScopeDispatch { Reply: null }) return result;
+                InvocationCancellation.Check(true);
+                if (ExplicitRecovery(operation)) _needsRecovery = false;
+                return result;
+            }
             catch (Exception ex)
             {
                 try { if(ex is not DriverException { Kind: DriverErrorKind.CancelledBeforeDispatch }) InvocationCancellation.Check(true); }
@@ -97,6 +105,33 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
     public Drivers.Catalog.CatalogReply Invoke(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken) {
         using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         using var scope=InvocationCancellation.Enter(cancellationToken);InvocationCancellation.Check(false);return Invoke(request);
+    }
+    /// <summary>One bounded PollSingle. Null proves expiry before the catalog call.
+    /// Expiry at admission takes precedence over concurrent cancellation.
+    /// This synchronous call observes both the ambient invocation token and the supplied token.
+    /// Earlier cancellation throws a DriverException with kind CancelledBeforeDispatch.
+    /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
+    public Drivers.Catalog.CatalogReply? TryPollSingleBefore(InvocationDeadline deadline, CancellationToken cancellationToken = default)
+        => TryScopeBefore(new Drivers.Catalog.OscilloscopePollSingleRequest(), deadline, cancellationToken).PollResult();
+
+    /// <summary>Admit only PollSingle or AbortAcquisition. Expiry wins over cancellation at final admission.
+    /// Earlier cancellation throws a DriverException with kind CancelledBeforeDispatch. The caller owns
+    /// the acquisition and must still check reply time. Both ambient and supplied tokens apply.</summary>
+    public ScopeDispatch TryScopeBefore(Drivers.Catalog.CatalogRequest request, InvocationDeadline deadline, CancellationToken cancellationToken = default)
+    {
+        ScopeDispatch.CheckRequest(request);
+        ArgumentNullException.ThrowIfNull(deadline);
+        var ambient = InvocationCancellation.Token;
+        using var linked = ambient.CanBeCanceled && cancellationToken.CanBeCanceled && ambient != cancellationToken
+            ? CancellationTokenSource.CreateLinkedTokenSource(ambient, cancellationToken) : null;
+        using var scope = InvocationCancellation.Enter(linked?.Token ?? (ambient.CanBeCanceled ? ambient : cancellationToken));
+        InvocationCancellation.Check(false);
+        return Run<ScopeDispatch>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), backend =>
+        {
+            var catalog = CatalogInvocation.Resolve(backend);
+            return deadline.ScopeRefusal(request, InvocationCancellation.Token)
+                ?? new ScopeDispatch(CatalogInvocation.Invoke(catalog, request));
+        }, boundedScope: true);
     }
     public DmmView Dmm => new(this);
     public PowerSupplyView Psu => new(this);

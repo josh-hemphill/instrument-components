@@ -22,6 +22,8 @@ fn quantity(value: f64) -> Quantity {
 fn operations() -> BTreeSet<Operation> {
     [CatalogOperation::DmmMeasureVoltageDc, CatalogOperation::DmmBeginVoltageDcPolling,
      CatalogOperation::DmmPollVoltageDc, CatalogOperation::DmmEndVoltageDcPolling,
+     CatalogOperation::OscilloscopeConfigurePulseWidthTrigger,
+     CatalogOperation::OscilloscopePollSingle, CatalogOperation::OscilloscopeAbortAcquisition,
      CatalogOperation::OscilloscopeSingle, CatalogOperation::OscilloscopeWaitSingle, CatalogOperation::OscilloscopeCaptureWaveform,
      CatalogOperation::SpectrumAnalyzerSetReferenceLevel, CatalogOperation::SpectrumAnalyzerSetInputImpedance,
      CatalogOperation::SpectrumAnalyzerSetCenterFrequency, CatalogOperation::SpectrumAnalyzerSetSpan,
@@ -63,6 +65,38 @@ fn polling() -> DcPollingPlan {
 }
 fn scope() -> ScopeCapturePlan {
     ScopeCapturePlan::new([1, 2], [1, 2], options(), 1000000, None, None).unwrap()
+}
+#[derive(Default)]
+struct ScopeClock(AtomicUsize);
+impl WorkflowClock for ScopeClock {
+    fn now(&self) -> Duration {
+        Duration::from_millis(self.0.load(Ordering::Acquire) as u64)
+    }
+    fn delay(&self, duration: Duration, stop: &WorkflowCancellation) -> WorkflowResult<()> {
+        stop.check()?;
+        self.0.fetch_add(duration.as_millis() as usize, Ordering::AcqRel);
+        Ok(())
+    }
+    #[cfg(feature = "async")]
+    fn delay_async<'a>(
+        &'a self,
+        duration: Duration,
+        stop: WorkflowCancellation,
+    ) -> WorkflowFuture<'a, ()> {
+        Box::pin(async move { self.delay(duration, &stop) })
+    }
+}
+fn bounded_scope() -> BoundedScopeCapturePlan {
+    let options = WorkflowOptions::with_clock(
+        Duration::from_secs(1),
+        Duration::from_secs(1),
+        Arc::new(ScopeClock::default()),
+    ).unwrap();
+    BoundedScopeCapturePlan::new(
+        ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap(),
+        Duration::from_millis(10),
+        Duration::from_millis(10),
+    ).unwrap()
 }
 fn zero() -> ZeroSpanPlan {
     ZeroSpanPlan::new(
@@ -158,6 +192,18 @@ fn main() {
             .len(),
         2
     );
+    let observed = client.as_oscilloscope().configure_pulse_width_trigger(
+        PulseTriggerSource::Channel2, PulsePolarity::Negative, PulseWidthCondition::ShorterThan,
+        0.012, -0.75, 0.000001,
+    ).unwrap();
+    assert_eq!(observed, Quantity { value: 0.0120001, unit: Unit::Second, status: MeasurementStatus::Valid });
+    println!("PASS pulse width sync verified threshold");
+    let bounded = bounded_scope();
+    let pending = client.capture_channels_bounded(&bounded, stop()).unwrap();
+    assert!(matches!(pending.require_complete(), Ok(ScopeAcquisition::PendingAborted)));
+    let fresh = client.capture_channels_bounded(&bounded, stop()).unwrap();
+    assert!(matches!(fresh.require_complete(), Ok(ScopeAcquisition::Captured(g)) if g.channels.len() == 1));
+    println!("PASS bounded scope sync verified stop and fresh capture");
     assert_eq!(
         client
             .capture_zero_span(&zero(), stop())
@@ -190,7 +236,7 @@ impl DriverFactory for Factory {
         }
     }
     fn open(&self, _: &OpenContext<'_>) -> Result<Box<dyn DeviceBackend>> {
-        Ok(Box::new(Backend(self.0.clone())))
+        Ok(Box::new(Backend { closes: self.0.clone(), aborted: false }))
     }
     fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
         #[cfg(feature = "async")]
@@ -200,7 +246,7 @@ impl DriverFactory for Factory {
     }
     #[cfg(feature = "async")]
     fn open_worker(&self, _: &OpenContext<'_>) -> Result<Box<dyn WorkerBackend>> {
-        Ok(Box::new(Backend(self.0.clone())))
+        Ok(Box::new(Backend { closes: self.0.clone(), aborted: false }))
     }
     #[cfg(feature = "async")]
     fn open_native<'a>(
@@ -208,16 +254,30 @@ impl DriverFactory for Factory {
         _: &'a OpenContext<'_>,
     ) -> DriverFuture<'a, Box<dyn AsyncDeviceBackend>> {
         Box::pin(
-            async move { Ok(Box::new(Backend(self.0.clone())) as Box<dyn AsyncDeviceBackend>) },
+            async move { Ok(Box::new(Backend { closes: self.0.clone(), aborted: false }) as Box<dyn AsyncDeviceBackend>) },
         )
     }
 }
-struct Backend(Arc<AtomicUsize>);
+struct Backend { closes: Arc<AtomicUsize>, aborted: bool }
 impl Backend {
     fn reply(&mut self, request: CatalogRequest) -> Result<CatalogReply> {
         Ok(match request {
             CatalogRequest::DmmMeasureVoltageDc { .. } | CatalogRequest::DmmPollVoltageDc => {
                 CatalogReply::Quantity(quantity(2.0))
+            }
+            CatalogRequest::OscilloscopeConfigurePulseWidthTrigger {
+                source: PulseTriggerSource::Channel2,
+                polarity: PulsePolarity::Negative,
+                condition: PulseWidthCondition::ShorterThan,
+                width_seconds, level_volts, maximum_error_seconds,
+            } => {
+                assert_eq!((width_seconds, level_volts, maximum_error_seconds), (0.012, -0.75, 0.000001));
+                CatalogReply::Quantity(Quantity { value: 0.0120001, unit: Unit::Second, status: MeasurementStatus::Valid })
+            }
+            CatalogRequest::OscilloscopePollSingle => CatalogReply::Boolean(self.aborted),
+            CatalogRequest::OscilloscopeAbortAcquisition => {
+                self.aborted = true;
+                CatalogReply::Unit
             }
             CatalogRequest::OscilloscopeCaptureWaveform { channel } => {
                 CatalogReply::CalibratedWaveform(CalibratedWaveform {
@@ -269,7 +329,7 @@ impl DeviceBackend for Backend {
         Some(self)
     }
     fn close(&mut self) -> Result<()> {
-        self.0.fetch_add(1, Ordering::AcqRel);
+        self.closes.fetch_add(1, Ordering::AcqRel);
         Ok(())
     }
 }
@@ -458,6 +518,18 @@ fn asynchronous() {
                         .len(),
                     2
                 );
+                let observed = client.as_oscilloscope().configure_pulse_width_trigger(
+                    PulseTriggerSource::Channel2, PulsePolarity::Negative, PulseWidthCondition::ShorterThan,
+                    0.012, -0.75, 0.000001,
+                ).await.unwrap();
+                assert_eq!(observed, Quantity { value: 0.0120001, unit: Unit::Second, status: MeasurementStatus::Valid });
+                println!("PASS pulse width async worker={worker} verified threshold");
+                let bounded = bounded_scope();
+                let pending = client.capture_channels_bounded(&bounded, stop()).await.unwrap();
+                assert!(matches!(pending.require_complete(), Ok(ScopeAcquisition::PendingAborted)));
+                let fresh = client.capture_channels_bounded(&bounded, stop()).await.unwrap();
+                assert!(matches!(fresh.require_complete(), Ok(ScopeAcquisition::Captured(g)) if g.channels.len() == 1));
+                println!("PASS bounded scope async worker={worker} verified stop and fresh capture");
                 assert!(client
                     .capture_zero_span(&zero(), stop())
                     .await

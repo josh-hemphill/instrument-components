@@ -4846,6 +4846,46 @@
       }
     ]
   },
+  "OscilloscopeAbortAcquisitionStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeAbortAcquisitionStep",
+    "displayName": "Oscilloscope Abort Acquisition",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Stop and verify the pending single acquisition. Discard any pending trace and arm a new single acquisition before polling again.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Abort Acquisition"
+      }
+    ]
+  },
   "OscilloscopeAutosetStep": {
     "fullName": "InstrumentComponents.OpenTap.OscilloscopeAutosetStep",
     "displayName": "Oscilloscope Autoset",
@@ -4939,6 +4979,134 @@
           "Common"
         ],
         "defaultValue": "Oscilloscope Capture Waveform"
+      }
+    ]
+  },
+  "OscilloscopeConfigurePulseWidthTriggerStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopeConfigurePulseWidthTriggerStep",
+    "displayName": "Oscilloscope Configure Pulse Width Trigger",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Configure and verify a pulse-width trigger in Normal mode before arming. Publish the observed width threshold in seconds. Zero readback error requires an exact match.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Source",
+        "type": "InstrumentComponents.Drivers.Catalog.PulseTriggerSource",
+        "displayName": "Trigger source",
+        "order": 2,
+        "group": [],
+        "defaultValue": "Channel1"
+      },
+      {
+        "name": "Polarity",
+        "type": "InstrumentComponents.Drivers.Catalog.PulsePolarity",
+        "displayName": "Pulse polarity",
+        "order": 3,
+        "group": [],
+        "defaultValue": "Positive"
+      },
+      {
+        "name": "Condition",
+        "type": "InstrumentComponents.Drivers.Catalog.PulseWidthCondition",
+        "displayName": "Width comparison",
+        "order": 4,
+        "group": [],
+        "defaultValue": "LongerThan"
+      },
+      {
+        "name": "WidthSeconds",
+        "type": "System.Double",
+        "displayName": "Pulse width threshold",
+        "order": 5,
+        "group": [],
+        "defaultValue": "0.01"
+      },
+      {
+        "name": "LevelVolts",
+        "type": "System.Double",
+        "displayName": "Trigger level",
+        "order": 6,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "MaximumErrorSeconds",
+        "type": "System.Double",
+        "displayName": "Maximum width readback error",
+        "order": 7,
+        "group": [],
+        "defaultValue": "0"
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Configure Pulse Width Trigger"
+      }
+    ]
+  },
+  "OscilloscopePollSingleStep": {
+    "fullName": "InstrumentComponents.OpenTap.OscilloscopePollSingleStep",
+    "displayName": "Oscilloscope Poll Single",
+    "groups": [
+      "Instrument Components",
+      "Scope",
+      "Typed Operations"
+    ],
+    "description": "Check once for completion of a previously armed single acquisition. False leaves it pending. True permits a subsequent guarded capture.",
+    "settings": [
+      {
+        "name": "Instrument",
+        "type": "InstrumentComponents.OpenTap.OscilloscopeInstrument",
+        "displayName": "Instrument",
+        "order": 1,
+        "group": [],
+        "defaultValue": null
+      },
+      {
+        "name": "Enabled",
+        "type": "System.Boolean",
+        "displayName": "Enabled",
+        "order": 20000,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": true
+      },
+      {
+        "name": "Name",
+        "type": "System.String",
+        "displayName": "Step Name",
+        "order": 20001,
+        "group": [
+          "Common"
+        ],
+        "defaultValue": "Oscilloscope Poll Single"
       }
     ]
   },

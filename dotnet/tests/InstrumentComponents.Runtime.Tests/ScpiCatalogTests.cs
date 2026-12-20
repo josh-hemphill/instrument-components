@@ -6,6 +6,15 @@ using GeneratedDrivers;
 namespace InstrumentComponents.Runtime.Tests;
 public sealed class ScpiCatalogTests
 {
+    [Theory]
+    [InlineData(CatalogOperation.OscilloscopePollSingle, "READY?", ResponseRole.Value)]
+    [InlineData(CatalogOperation.OscilloscopeAbortAcquisition, "STOP", ResponseRole.Write)]
+    public void AcquisitionPollAndVerifiedAbortRequireProceduralBackends(CatalogOperation operation, string command, ResponseRole role)
+    {
+        var plan = new Plan(operation, [new Step(command, role)]);
+        var error = Assert.Throws<DriverException>(() => new ScpiProfile("synthetic.status", null, null, [plan]));
+        Assert.Equal(DriverErrorKind.DriverContractViolation, error.Kind);
+    }
     [Fact]
     public void TextPlansCannotClaimAddressedRecovery()
     {

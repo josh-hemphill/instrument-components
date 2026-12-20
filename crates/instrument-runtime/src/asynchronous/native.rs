@@ -1172,6 +1172,55 @@ impl NativeDeviceHandle {
         }
         result
     }
+    /// One bounded PollSingle. None proves expiry after obtaining the handle
+    /// but before calling the catalog. Expiry at admission takes precedence
+    /// over concurrent cancellation. Earlier cancellation returns
+    /// CancelledBeforeDispatch. The caller must also check reply time.
+    pub async fn try_poll_single_before(
+        &self,
+        deadline: InvocationDeadline,
+    ) -> Result<Option<CatalogReply>> {
+        self.try_scope_before(CatalogRequest::OscilloscopePollSingle, deadline)
+            .await?
+            .into_poll_result()
+    }
+
+    /// Native counterpart of [DeviceHandle::try_scope_before].
+    pub async fn try_scope_before(
+        &self,
+        request: CatalogRequest,
+        mut deadline: InvocationDeadline,
+    ) -> Result<ScopeDispatch> {
+        ScopeDispatch::check_request(&request)?;
+        instrument_api::cancellation::check(false)?;
+        self.run(Operation::Catalog(request.operation()), move |b| {
+            Box::pin(async move {
+                // The stop may have arrived while waiting for the handle.
+                instrument_api::cancellation::check(false)?;
+                let catalog = b.catalog().ok_or_else(|| {
+                    error(
+                        ErrorKind::DriverContractViolation,
+                        "catalog accessor removed",
+                    )
+                })?;
+                if let Some(refusal) = deadline.scope_refusal(&request)? {
+                    return Ok(refusal);
+                }
+                let reply = checked_future(
+                    catalog.invoke_async(request.clone()),
+                    "native catalog future panicked",
+                )
+                .await?;
+                reply.validate(&request)?;
+                // A provider reply is not usable after a concurrent stop. Report
+                // cancellation inside the lease so the session requires recovery.
+                instrument_api::cancellation::check(true)?;
+                Ok(ScopeDispatch::Reply(reply))
+            })
+        })
+        .await
+    }
+
     pub async fn measure_voltage_dc(&self, range: Option<f64>) -> Result<Measurement> {
         request_valid(Operation::MeasureVoltageDc, 0, range)?;
         self.run(Operation::MeasureVoltageDc, move |b| {

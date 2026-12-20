@@ -65,6 +65,17 @@ def engine(cache):
         return hashlib.sha256(package.read("lib/netstandard2.0/OpenTap.dll")).hexdigest()
 
 
+def check_step_inventory(count, coverage):
+    steps = coverage["openTapSteps"]
+    by_type = {row["stepTypeName"]: row["targetOperation"] for row in steps}
+    require(len(steps) == len(by_type) and
+            count == coverage["currentStepCount"] == coverage["baselineLegacyStepCount"] + len(steps) == 199,
+            "installed step count")
+    for operation in ("OscilloscopePollSingle", "OscilloscopeAbortAcquisition",
+                      "OscilloscopeConfigurePulseWidthTrigger"):
+        require(by_type.get(operation + "Step") == operation, "installed scope step mapping")
+
+
 def receipt(out, package, digest, expected):
     check_logs(out)
     proof = json.loads((out / "proof.json").read_text())
@@ -84,8 +95,10 @@ def receipt(out, package, digest, expected):
             continue
         require(loaded[name] == expected[dll], name)
         print("First host", name, expected[dll])
+    coverage = json.loads((ROOT / "spec/opentap-guidance-coverage.json").read_text())
+    check_step_inventory(consumer["stepCount"], coverage)
     require(consumer["architecture"] == "X64" and consumer["actualRuntime"].startswith("8.") and
-            consumer["openTapAssembly"] == "9.32.2.0" and consumer["stepCount"] == 196 and
+            consumer["openTapAssembly"] == "9.32.2.0" and
             proof["hardwareValidated"] is False and proof["nativeAotClaim"] is False, "managed scope")
     print("Verified installer stages and original managed mock", digest, flush=True)
 

@@ -78,3 +78,67 @@ fn static_plans_cannot_fabricate_counts_or_owned_acquisition_state() {
         );
     }
 }
+
+#[test]
+fn acquisition_poll_and_verified_abort_require_procedural_backends() {
+    let rejected = [
+        (
+            CatalogOperation::OscilloscopePollSingle,
+            "READY?",
+            ResponseRole::Value,
+        ),
+        (
+            CatalogOperation::OscilloscopeAbortAcquisition,
+            "STOP",
+            ResponseRole::Write,
+        ),
+    ]
+    .map(|(operation, command, response)| {
+        let plan = Plan::new(
+            operation,
+            vec![Step {
+                command: command.into(),
+                response,
+                when: None,
+            }],
+        );
+        Profile::new("synthetic.status", None, None, vec![plan]).is_err()
+    });
+    assert_eq!(rejected, [true, true]);
+}
+
+#[test]
+fn pulse_width_requires_a_procedural_backend_even_with_a_value_query() {
+    for (choice, mapped) in [(false, false), (false, true), (true, false), (true, true)] {
+        let mut plan = Plan::new(
+            CatalogOperation::OscilloscopeConfigurePulseWidthTrigger,
+            vec![Step {
+                command: "setting? {source},{polarity},{condition},{width_seconds},{level_volts},{maximum_error_seconds}".into(),
+                response: ResponseRole::Value,
+                when: None,
+            }],
+        );
+        if mapped {
+            for (key, value) in [
+                ("source", "Channel1"),
+                ("polarity", "Positive"),
+                ("condition", "LongerThan"),
+            ] {
+                plan.tokens
+                    .insert(key.into(), [(value.into(), value.into())].into());
+            }
+        }
+        if choice {
+            plan.choices = vec![PlanChoice {
+                presence: BTreeMap::new(),
+                steps: std::mem::take(&mut plan.steps),
+                tokens: std::mem::take(&mut plan.tokens),
+                defaults: BTreeMap::new(),
+                unit: None,
+            }];
+        }
+        let error = Profile::new("synthetic.static", None, None, vec![plan]).unwrap_err();
+        assert_eq!(error.kind, ErrorKind::DriverContractViolation);
+        assert!(error.message.contains("procedural backend"));
+    }
+}

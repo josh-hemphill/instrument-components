@@ -226,6 +226,77 @@ impl ScopeCapturePlan {
         self.host_representation
     }
 }
+/// A bounded, explicitly requested alternative to the blocking ScopeCapturePlan recipe.
+/// The poll window begins after accepting Single. The outer timeout also covers stop/fetch.
+#[derive(Clone)]
+pub struct BoundedScopeCapturePlan {
+    pub(crate) capture: ScopeCapturePlan,
+    pub(crate) poll_window: Duration,
+    pub(crate) poll_interval: Duration,
+}
+impl BoundedScopeCapturePlan {
+    pub const REQUIRED_OPERATIONS: [CatalogOperation; 4] = [
+        CatalogOperation::OscilloscopeSingle,
+        CatalogOperation::OscilloscopePollSingle,
+        CatalogOperation::OscilloscopeAbortAcquisition,
+        CatalogOperation::OscilloscopeCaptureWaveform,
+    ];
+
+    pub fn new(
+        capture: ScopeCapturePlan,
+        poll_window: Duration,
+        poll_interval: Duration,
+    ) -> WorkflowResult<Self> {
+        if poll_window.is_zero()
+            || poll_window >= capture.options.timeout()
+            || poll_interval < Duration::from_millis(1)
+            || poll_interval > poll_window
+            || poll_window.as_nanos().div_ceil(poll_interval.as_nanos()) > MAX_OBSERVATIONS as u128
+        {
+            return Err(err(
+                WorkflowErrorCode::InvalidPlan,
+                "require 1 ms <= interval <= poll window < workflow timeout and at most 1M polls",
+            ));
+        }
+        Ok(Self {
+            capture,
+            poll_window,
+            poll_interval,
+        })
+    }
+
+    pub fn capture(&self) -> &ScopeCapturePlan {
+        &self.capture
+    }
+    pub fn poll_window(&self) -> Duration {
+        self.poll_window
+    }
+    pub fn poll_interval(&self) -> Duration {
+        self.poll_interval
+    }
+
+    pub fn requirements(
+        &self,
+        mode: instrument_api::ExecutionMode,
+    ) -> WorkflowResult<WorkflowRequirements> {
+        WorkflowRequirements::new(
+            mode,
+            RequirementSet {
+                operations: Self::REQUIRED_OPERATIONS.into(),
+                channels: self.capture.channels.iter().copied().collect(),
+                ..Default::default()
+            },
+        )
+    }
+}
+
+/// A verified stop means the last accepted status was pending. It is not a DUT verdict.
+#[derive(Debug, Clone)]
+pub enum ScopeAcquisition {
+    Captured(ScopeCaptureGroup),
+    PendingAborted,
+}
+
 #[derive(Clone)]
 pub struct ZeroSpanPlan {
     pub(crate) setup: Vec<CatalogRequest>,

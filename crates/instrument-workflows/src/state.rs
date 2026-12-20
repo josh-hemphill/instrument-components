@@ -275,6 +275,7 @@ impl Shared {
             sub_owner,
             dependencies: Vec::new(),
             check_ambient: false,
+            scope_transition: None,
             finished: false,
         })
     }
@@ -301,7 +302,7 @@ impl Shared {
             .as_ref()
             .filter(|o| o.id == id && !o.disposed && o.sub_owner.is_none())
             .ok_or_else(|| err(WorkflowErrorCode::InvalidOwner, "not current reservation"))?;
-        if !clean(d.backend) && !(d.backend == BackendOwnership::ScopeComplete && o.captured) {
+        if !(clean(d.backend) || d.backend == BackendOwnership::ScopeComplete && o.captured) {
             return Err(err(
                 WorkflowErrorCode::Incomplete,
                 "acquired backend state is not accepted/retired",
@@ -356,7 +357,7 @@ fn role_allowed(role: CatalogLifecycleRole, b: BackendOwnership, owner: bool) ->
         R::Atomic | R::Configuration | R::ExplicitRetirement => clean(b),
         R::PollBegin | R::ScopeSingle | R::SweepSingle | R::FreshTimeCapture => owner && clean(b),
         R::PollRead | R::PollEnd => owner && b == BackendOwnership::PollingActive,
-        R::ScopeWait => owner && b == BackendOwnership::ScopePending,
+        R::ScopeWait | R::ScopePoll | R::ScopeAbort => owner && b == BackendOwnership::ScopePending,
         R::ScopeFetch => owner && b == BackendOwnership::ScopeComplete,
         R::SweepReady => {
             owner
@@ -379,6 +380,7 @@ pub(crate) struct Permit {
     pub sub_owner: Option<u64>,
     pub dependencies: Vec<Authority>,
     pub check_ambient: bool,
+    pub scope_transition: Option<BackendOwnership>,
     pub finished: bool,
 }
 impl Permit {
@@ -417,8 +419,32 @@ impl Permit {
                         CatalogLifecycleRole::PollBegin => BackendOwnership::PollingActive,
                         CatalogLifecycleRole::PollEnd
                         | CatalogLifecycleRole::ExplicitRetirement => BackendOwnership::None,
-                        CatalogLifecycleRole::ScopeSingle => BackendOwnership::ScopePending,
+                        CatalogLifecycleRole::ScopeSingle => {
+                            if let Some(owner) = &mut d.owner {
+                                owner.captured = false;
+                            }
+                            BackendOwnership::ScopePending
+                        }
                         CatalogLifecycleRole::ScopeWait => BackendOwnership::ScopeComplete,
+                        CatalogLifecycleRole::ScopePoll | CatalogLifecycleRole::ScopeAbort => {
+                            // The runtime receipt proves a reply, not timely acceptance by this owner.
+                            // Retain pending ownership until the caller's deadline and stop checks pass.
+                            self.scope_transition = Some(match (self.role, value) {
+                                (
+                                    CatalogLifecycleRole::ScopePoll,
+                                    Some(CatalogReply::Boolean(true)),
+                                ) => BackendOwnership::ScopeComplete,
+                                (
+                                    CatalogLifecycleRole::ScopePoll,
+                                    Some(CatalogReply::Boolean(false)),
+                                ) => BackendOwnership::ScopePending,
+                                (CatalogLifecycleRole::ScopeAbort, Some(CatalogReply::Unit)) => {
+                                    BackendOwnership::None
+                                }
+                                _ => BackendOwnership::Unknown,
+                            });
+                            self.before
+                        }
                         CatalogLifecycleRole::SweepSingle => BackendOwnership::SweepPending,
                         CatalogLifecycleRole::SweepReady => {
                             if !matches!(value, Some(CatalogReply::Boolean(false))) {
@@ -446,7 +472,7 @@ impl Permit {
         }
         self.finished = true;
     }
-    pub fn accept(&self) -> WorkflowResult<()> {
+    pub fn accept(&mut self) -> WorkflowResult<()> {
         let mut d = self.shared.lock();
         if d.closing.is_some() && self.owner.is_some() && !self.retirement {
             return Err(err(
@@ -461,6 +487,16 @@ impl Permit {
         {
             return Err(err(WorkflowErrorCode::InvalidOwner, "result owner revoked"));
         }
+        if let Some(next) = self.scope_transition {
+            if d.quarantined || next == BackendOwnership::Unknown {
+                return Err(err(
+                    WorkflowErrorCode::Quarantined,
+                    "unverified scope transition",
+                ));
+            }
+            d.backend = next;
+            self.scope_transition = None;
+        }
         if self.role == CatalogLifecycleRole::ScopeFetch {
             if let Some(o) = &mut d.owner {
                 o.captured = true;
@@ -474,6 +510,11 @@ impl Drop for Permit {
         let mut d = self.shared.lock();
         if d.active != Some(self.call) {
             return;
+        }
+        if self.scope_transition.is_some() && !d.closed {
+            // A late/cancelled reply can authorize neither capture nor a clean abort.
+            d.backend = BackendOwnership::Unknown;
+            d.quarantined = true;
         }
         if !self.finished && d.provider_possible {
             d.quarantined = true;
@@ -536,6 +577,7 @@ impl Shared {
             sub_owner: None,
             dependencies: Vec::new(),
             check_ambient: false,
+            scope_transition: None,
             finished: true,
         })
     }

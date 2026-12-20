@@ -46,11 +46,25 @@ public sealed class MonotonicWorkflowClock : IWorkflowClock
     public TimeSpan Now => Stopwatch.GetElapsedTime(0);
     public void Delay(TimeSpan delay, CancellationToken cancellationToken)
     {
+        var start = Now;
         cancellationToken.ThrowIfCancellationRequested();
-        if (delay > TimeSpan.Zero && cancellationToken.WaitHandle.WaitOne(delay)) cancellationToken.ThrowIfCancellationRequested();
+        for (var remaining = delay; remaining > TimeSpan.Zero; remaining = delay - (Now - start))
+        {
+            cancellationToken.WaitHandle.WaitOne(WaitMilliseconds(remaining));
+            cancellationToken.ThrowIfCancellationRequested();
+        }
     }
     public async ValueTask DelayAsync(TimeSpan delay, CancellationToken cancellationToken)
-        => await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+    {
+        var start = Now;
+        cancellationToken.ThrowIfCancellationRequested();
+        for (var remaining = delay; remaining > TimeSpan.Zero; remaining = delay - (Now - start))
+            await Task.Delay(WaitMilliseconds(remaining), cancellationToken).ConfigureAwait(false);
+    }
+    // WaitOne and Task.Delay truncate TimeSpan to milliseconds. Round up and
+    // recheck elapsed time so a scheduler wakeup cannot shorten a fractional tail.
+    private static int WaitMilliseconds(TimeSpan remaining)
+        => checked((int)(1 + (remaining.Ticks - 1) / TimeSpan.TicksPerMillisecond));
 }
 public sealed record WorkflowOptions
 {
@@ -79,6 +93,7 @@ internal sealed class Budget
     private readonly TimeSpan _limit;
     private readonly TimeSpan _origin;
     private TimeSpan _last;
+    private TimeSpan? _scopeDeadline, _scopeAdmission;
     internal Budget(WorkflowOptions options, bool cleanup = false)
     {
         _options = options; _limit = cleanup ? options.CleanupTimeout : options.Timeout;
@@ -90,6 +105,16 @@ internal sealed class Budget
     private sealed class AdmissionClock(Budget budget) : IInvocationClock
     { public TimeSpan Now => budget.Elapsed + budget._origin; }
     internal InvocationDeadline Deadline(IInvocationAdmission? admission = null) => new(new AdmissionClock(this), _origin, _limit, _last, admission);
+    internal bool PollExpired(CatalogRequest request)
+        => request is OscilloscopePollSingleRequest && _scopeAdmission is { } end && SampledElapsed >= end;
+    internal InvocationDeadline? DispatchDeadline(CatalogRequest request, IInvocationAdmission? workerGate)
+    {
+        if (request is OscilloscopePollSingleRequest && _scopeAdmission is { } end)
+            return new(new AdmissionClock(this), _origin, end < _limit ? end : _limit, _last, workerGate);
+        // Manual polls and every verified abort use the original workflow budget.
+        return workerGate is not null || request is OscilloscopePollSingleRequest or OscilloscopeAbortAcquisitionRequest
+            ? Deadline(workerGate) : null;
+    }
     internal TimeSpan Elapsed
     {
         get
@@ -99,6 +124,28 @@ internal sealed class Budget
             _last = now;
             return now - _origin;
         }
+    }
+    // Only the bounded recipe owns this reservation budget. One window per recipe.
+    internal TimeSpan BeginScopeWindow(TimeSpan window)
+    {
+        if (_scopeDeadline is not null)
+            throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Scope window already started.");
+        // Apply the interval margin to the earlier deadline even if Single
+        // consumed most of the workflow budget.
+        var elapsed = Elapsed;
+        var deadline = _limit - elapsed < window ? _limit : elapsed + window;
+        _scopeDeadline = _scopeAdmission = deadline;
+        return deadline;
+    }
+    // Subsequent polls need a full interval left. Admission is exclusive,
+    // so include the last valid instant when exactly one interval remains.
+    internal void RequirePollInterval(TimeSpan deadline, TimeSpan interval)
+        => _scopeAdmission = deadline - interval + TimeSpan.FromTicks(1);
+    internal TimeSpan SampledElapsed => _last - _origin;
+    internal void CheckScopeReply()
+    {
+        if (_scopeDeadline is { } deadline && SampledElapsed > deadline)
+            throw new WorkflowException(WorkflowErrorCode.Deadline, "Scope status arrived after the poll window.");
     }
     internal TimeSpan Remaining
     {

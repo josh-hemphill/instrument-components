@@ -188,6 +188,9 @@
     "SpectrumAnalyzerWaitOpcWithTimeout": "SweepReady",
     "SpectrumAnalyzerReadSweepComplete": "SweepReady",
     "SpectrumAnalyzerCaptureTimeTrace": "FreshTimeCapture",
-    "SpectrumAnalyzerFetchCompletedTimeTrace": "SweepFetch"
+    "SpectrumAnalyzerFetchCompletedTimeTrace": "SweepFetch",
+    "OscilloscopePollSingle": "ScopePoll",
+    "OscilloscopeAbortAcquisition": "ScopeAbort",
+    "OscilloscopeConfigurePulseWidthTrigger": "Configuration"
   }
 }

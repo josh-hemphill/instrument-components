@@ -188,6 +188,9 @@ pub enum CatalogOperation {
     SpectrumAnalyzerReadSweepComplete,
     SpectrumAnalyzerCaptureTimeTrace,
     SpectrumAnalyzerFetchCompletedTimeTrace,
+    OscilloscopePollSingle,
+    OscilloscopeAbortAcquisition,
+    OscilloscopeConfigurePulseWidthTrigger,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Waveform {
@@ -264,6 +267,25 @@ pub enum HorizontalView {
     Main,
     Window,
     Zone,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PulseTriggerSource {
+    Channel1,
+    Channel2,
+    External,
+    External5,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PulsePolarity {
+    Positive,
+    Negative,
+}
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PulseWidthCondition {
+    LongerThan,
+    ShorterThan,
+    Equal,
+    NotEqual,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum CatalogRequest {
@@ -769,6 +791,16 @@ pub enum CatalogRequest {
         timeout_seconds: Option<f64>,
     },
     SpectrumAnalyzerFetchCompletedTimeTrace,
+    OscilloscopePollSingle,
+    OscilloscopeAbortAcquisition,
+    OscilloscopeConfigurePulseWidthTrigger {
+        source: PulseTriggerSource,
+        polarity: PulsePolarity,
+        condition: PulseWidthCondition,
+        width_seconds: f64,
+        level_volts: f64,
+        maximum_error_seconds: f64,
+    },
 }
 impl CatalogRequest {
     pub fn operation(&self) -> CatalogOperation {
@@ -1124,6 +1156,11 @@ impl CatalogRequest {
             }
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => {
                 CatalogOperation::SpectrumAnalyzerFetchCompletedTimeTrace
+            }
+            Self::OscilloscopePollSingle => CatalogOperation::OscilloscopePollSingle,
+            Self::OscilloscopeAbortAcquisition => CatalogOperation::OscilloscopeAbortAcquisition,
+            Self::OscilloscopeConfigurePulseWidthTrigger { .. } => {
+                CatalogOperation::OscilloscopeConfigurePulseWidthTrigger
             }
         }
     }
@@ -1662,6 +1699,26 @@ impl CatalogRequest {
                 Argument::OptionalNumber(*timeout_seconds),
             )],
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => vec![],
+            Self::OscilloscopePollSingle => vec![],
+            Self::OscilloscopeAbortAcquisition => vec![],
+            Self::OscilloscopeConfigurePulseWidthTrigger {
+                source,
+                polarity,
+                condition,
+                width_seconds,
+                level_volts,
+                maximum_error_seconds,
+            } => vec![
+                ("source", Argument::Symbol(format!("{:?}", source))),
+                ("polarity", Argument::Symbol(format!("{:?}", polarity))),
+                ("condition", Argument::Symbol(format!("{:?}", condition))),
+                ("width_seconds", Argument::Number(*width_seconds)),
+                ("level_volts", Argument::Number(*level_volts)),
+                (
+                    "maximum_error_seconds",
+                    Argument::Number(*maximum_error_seconds),
+                ),
+            ],
         }
     }
     pub fn validate(&self) -> Result<()> {
@@ -2338,6 +2395,23 @@ impl CatalogRequest {
                 validate_number(*timeout_seconds, "positive")?;
             }
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => {}
+            Self::OscilloscopePollSingle => {}
+            Self::OscilloscopeAbortAcquisition => {}
+            Self::OscilloscopeConfigurePulseWidthTrigger {
+                source,
+                polarity,
+                condition,
+                width_seconds,
+                level_volts,
+                maximum_error_seconds,
+            } => {
+                let _ = source;
+                let _ = polarity;
+                let _ = condition;
+                validate_number(Some(*width_seconds), "positive")?;
+                validate_number(Some(*level_volts), "finite")?;
+                validate_number(Some(*maximum_error_seconds), "nonnegative")?;
+            }
         }
         Ok(())
     }
@@ -2534,6 +2608,11 @@ impl CatalogRequest {
             }
             Self::SpectrumAnalyzerFetchCompletedTimeTrace => {
                 (ReplyKind::SpectrumTimeTrace, Unit::Unknown)
+            }
+            Self::OscilloscopePollSingle => (ReplyKind::Boolean, Unit::Unknown),
+            Self::OscilloscopeAbortAcquisition => (ReplyKind::Unit, Unit::Unknown),
+            Self::OscilloscopeConfigurePulseWidthTrigger { .. } => {
+                (ReplyKind::Quantity, Unit::Second)
             }
         }
     }
@@ -3783,6 +3862,36 @@ impl<E: CatalogExecutor + ?Sized> Oscilloscope<'_, E> {
             .invoke(CatalogRequest::OscilloscopeReadProbeFactor { channel })?
             .into_count()
     }
+    pub fn poll_single(&self) -> Result<bool> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopePollSingle)?
+            .into_boolean()
+    }
+    pub fn abort_acquisition(&self) -> Result<()> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeAbortAcquisition)?
+            .into_unit()
+    }
+    pub fn configure_pulse_width_trigger(
+        &self,
+        source: PulseTriggerSource,
+        polarity: PulsePolarity,
+        condition: PulseWidthCondition,
+        width_seconds: f64,
+        level_volts: f64,
+        maximum_error_seconds: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke(CatalogRequest::OscilloscopeConfigurePulseWidthTrigger {
+                source,
+                polarity,
+                condition,
+                width_seconds,
+                level_volts,
+                maximum_error_seconds,
+            })?
+            .into_quantity()
+    }
 }
 #[cfg(feature = "async")]
 pub struct AsyncOscilloscope<'a, E: ?Sized>(pub &'a E);
@@ -4036,6 +4145,39 @@ impl<E: AsyncCatalogExecutor + ?Sized> AsyncOscilloscope<'_, E> {
             .invoke_async(CatalogRequest::OscilloscopeReadProbeFactor { channel })
             .await?
             .into_count()
+    }
+    pub async fn poll_single(&self) -> Result<bool> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopePollSingle)
+            .await?
+            .into_boolean()
+    }
+    pub async fn abort_acquisition(&self) -> Result<()> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeAbortAcquisition)
+            .await?
+            .into_unit()
+    }
+    pub async fn configure_pulse_width_trigger(
+        &self,
+        source: PulseTriggerSource,
+        polarity: PulsePolarity,
+        condition: PulseWidthCondition,
+        width_seconds: f64,
+        level_volts: f64,
+        maximum_error_seconds: f64,
+    ) -> Result<Quantity> {
+        self.0
+            .invoke_async(CatalogRequest::OscilloscopeConfigurePulseWidthTrigger {
+                source,
+                polarity,
+                condition,
+                width_seconds,
+                level_volts,
+                maximum_error_seconds,
+            })
+            .await?
+            .into_quantity()
     }
 }
 pub struct Switch<'a, E: ?Sized>(pub &'a E);
@@ -7634,6 +7776,55 @@ impl CatalogOperation {
                 result: ReplyKind::SpectrumTimeTrace,
                 unit: Unit::Unknown,
             },
+            Self::OscilloscopePollSingle => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Boolean,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeAbortAcquisition => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![],
+                result: ReplyKind::Unit,
+                unit: Unit::Unknown,
+            },
+            Self::OscilloscopeConfigurePulseWidthTrigger => OperationMetadata {
+                kind: "Oscilloscope",
+                parameters: vec![
+                    ParameterSpec {
+                        name: "source",
+                        kind: ParameterKind::PulseTriggerSource,
+                        constraint: "enum",
+                    },
+                    ParameterSpec {
+                        name: "polarity",
+                        kind: ParameterKind::PulsePolarity,
+                        constraint: "enum",
+                    },
+                    ParameterSpec {
+                        name: "condition",
+                        kind: ParameterKind::PulseWidthCondition,
+                        constraint: "enum",
+                    },
+                    ParameterSpec {
+                        name: "width_seconds",
+                        kind: ParameterKind::Number,
+                        constraint: "positive",
+                    },
+                    ParameterSpec {
+                        name: "level_volts",
+                        kind: ParameterKind::Number,
+                        constraint: "finite",
+                    },
+                    ParameterSpec {
+                        name: "maximum_error_seconds",
+                        kind: ParameterKind::Number,
+                        constraint: "nonnegative",
+                    },
+                ],
+                result: ReplyKind::Quantity,
+                unit: Unit::Second,
+            },
         }
     }
 }
@@ -7660,6 +7851,9 @@ impl ParameterKind {
             Self::SpectrumAmplitudeUnit => Some(&["Dbm", "Dbv"]),
             Self::AutoZeroMode => Some(&["Off", "On", "Once"]),
             Self::HorizontalView => Some(&["Main", "Window", "Zone"]),
+            Self::PulseTriggerSource => Some(&["Channel1", "Channel2", "External", "External5"]),
+            Self::PulsePolarity => Some(&["Positive", "Negative"]),
+            Self::PulseWidthCondition => Some(&["LongerThan", "ShorterThan", "Equal", "NotEqual"]),
             _ => None,
         }
     }

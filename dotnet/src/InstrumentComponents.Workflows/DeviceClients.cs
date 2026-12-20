@@ -23,6 +23,13 @@ internal abstract class ClientTransport
     protected static InvocationResult Success(CatalogRequest request, CatalogReply reply, CancellationToken token)
         => new(reply, null, new(request.Operation, DispatchDisposition.Completed, true, true, false, token.IsCancellationRequested,
             RuntimeAdmissionAttempted: true, BackendStarted: true, DriverReportedCancelledBeforeDispatch: false, ActualRequest: request));
+    protected static InvocationResult ScopeResult(CatalogRequest request, ScopeDispatch dispatch, CancellationToken token)
+        => dispatch.Reply is { } reply ? Success(request, reply, token)
+            : ScopeRefused(request, token, runtimeAttempted: true, dispatch.Cancellation);
+    internal static InvocationResult ScopeRefused(CatalogRequest request, CancellationToken token, bool runtimeAttempted, DriverException? cancellation = null)
+        => new(null, (Exception?)cancellation ?? new WorkflowException(WorkflowErrorCode.Deadline, "Scope operation expired at provider admission."),
+            new(request.Operation, DispatchDisposition.NeverDispatched, false, true, false, token.IsCancellationRequested,
+                RuntimeAdmissionAttempted: runtimeAttempted, BackendStarted: false, DriverReportedCancelledBeforeDispatch: false, DeadlineBeforeDispatch: cancellation is null));
     protected static InvocationResult Failure(CatalogRequest request, Exception error, CancellationToken token, bool recoveryRequired)
     {
         bool untouched = error is DriverException { Kind: DriverErrorKind.CancelledBeforeDispatch };
@@ -44,7 +51,15 @@ internal sealed class SyncTransport(DeviceHandle handle) : ClientTransport
     internal override bool RecoveryRequired => handle.RecoveryRequired;
     internal override ExecutionMode Mode => ExecutionMode.Sync;
     internal override InvocationResult Invoke(CatalogRequest request, CancellationToken token, InvocationDeadline? deadline = null)
-    { try { return Success(request, handle.Invoke(request, token), token); } catch (Exception e) { return Failure(request, e, token, handle.RecoveryRequired); } }
+    {
+        try
+        {
+            if (deadline is not null)
+                return ScopeResult(request, handle.TryScopeBefore(request, deadline, token), token);
+            return Success(request, handle.Invoke(request, token), token);
+        }
+        catch (Exception e) { return Failure(request, e, token, handle.RecoveryRequired); }
+    }
     internal override void ValidateCloseJoin() => handle.ValidateCloseJoin();
     internal override IDisposable BeginCloseJoin() => handle.BeginCloseJoin();
     internal override void RequestClose(bool shutdown) => handle.RequestClose(shutdown);
@@ -58,7 +73,15 @@ internal sealed class NativeTransport(NativeDeviceHandle handle) : ClientTranspo
     internal override bool RecoveryRequired => handle.RecoveryRequired;
     internal override ExecutionMode Mode => ExecutionMode.NativeAsync;
     internal override async Task<InvocationResult> InvokeAsync(CatalogRequest request, CancellationToken token, InvocationDeadline? deadline = null)
-    { try { return Success(request, await handle.InvokeAsync(request, token).ConfigureAwait(false), token); } catch (Exception e) { return Failure(request, e, token, handle.RecoveryRequired); } }
+    {
+        try
+        {
+            if (deadline is not null)
+                return ScopeResult(request, await handle.TryScopeBeforeAsync(request, deadline, token).ConfigureAwait(false), token);
+            return Success(request, await handle.InvokeAsync(request, token).ConfigureAwait(false), token);
+        }
+        catch (Exception e) { return Failure(request, e, token, handle.RecoveryRequired); }
+    }
     internal override void ValidateCloseJoin() => handle.ValidateCloseJoin();
     internal override IDisposable BeginCloseJoin() => handle.BeginCloseJoin();
     internal override void RequestClose(bool shutdown) => handle.RequestClose(shutdown);
@@ -108,7 +131,16 @@ internal sealed class ClientCore
         token.ThrowIfCancellationRequested();
         var permit = State.Admit(request, owner, retirement, subOwner);
         InvocationResult result; bool started = false;
-        try { budget?.Check(token); if (Transport.Mode != ExecutionMode.WorkerAsync && budget is not null) request = budget.PrepareReadiness(request); State.ProviderStarting(permit, dependencies); started = true; result = Transport.Invoke(request, token, Transport.Mode == ExecutionMode.WorkerAsync ? budget?.Deadline(new ActorAdmission(State, permit, dependencies)) : null); }
+        try
+        {
+            if (PrepareDispatch(ref request, permit, budget, dependencies, token, out var deadline) is { } refusal)
+                result = refusal;
+            else
+            {
+                started = true;
+                result = Transport.Invoke(request, token, deadline);
+            }
+        }
         catch (Exception failure) { result = started ? Unexpected(request, failure, token) : Local(request.Operation, failure, token); }
         State.Finish(permit, result, retirement);
         return result.AttachFrontend(permit);
@@ -118,16 +150,39 @@ internal sealed class ClientCore
         token.ThrowIfCancellationRequested();
         var permit = State.Admit(request, owner, retirement, subOwner);
         InvocationResult result; bool started = false;
-        try { budget?.Check(token); if (Transport.Mode != ExecutionMode.WorkerAsync && budget is not null) request = budget.PrepareReadiness(request); State.ProviderStarting(permit, dependencies); started = true; result = await Transport.InvokeAsync(request, token, Transport.Mode == ExecutionMode.WorkerAsync ? budget?.Deadline(new ActorAdmission(State, permit, dependencies)) : null).ConfigureAwait(false); }
+        try
+        {
+            if (PrepareDispatch(ref request, permit, budget, dependencies, token, out var deadline) is { } refusal)
+                result = refusal;
+            else
+            {
+                started = true;
+                result = await Transport.InvokeAsync(request, token, deadline).ConfigureAwait(false);
+            }
+        }
         catch (Exception failure) { result = started ? Unexpected(request, failure, token) : Local(request.Operation, failure, token); }
         State.Finish(permit, result, retirement);
         return result.AttachFrontend(permit);
+    }
+    private InvocationResult? PrepareDispatch(ref CatalogRequest request, ClientState.Permit permit, Budget? budget,
+        IReadOnlyList<ClientState.CleanupAuthority>? dependencies, CancellationToken token, out InvocationDeadline? deadline)
+    {
+        deadline = null;
+        budget?.Check(token);
+        if (budget?.PollExpired(request) == true)
+            return ClientTransport.ScopeRefused(request, token, runtimeAttempted: false);
+        if (Transport.Mode != ExecutionMode.WorkerAsync && budget is not null) request = budget.PrepareReadiness(request);
+        State.ProviderStarting(permit, dependencies);
+        deadline = budget?.DispatchDeadline(request,
+            Transport.Mode == ExecutionMode.WorkerAsync ? new ActorAdmission(State, permit, dependencies) : null);
+        return null;
     }
     private sealed class ActorAdmission(ClientState state, ClientState.Permit permit, IReadOnlyList<ClientState.CleanupAuthority>? dependencies) : IInvocationAdmission
     { public void Validate() => state.ProviderStarting(permit, dependencies, actorPending: true); }
     private InvocationResult Local(CatalogOperation operation, Exception failure, CancellationToken token)
         => new(null, failure, new(operation, DispatchDisposition.NeverDispatched, false, true, Transport.RecoveryRequired, token.IsCancellationRequested,
-            RuntimeAdmissionAttempted: false, BackendStarted: false, DriverReportedCancelledBeforeDispatch: false));
+            RuntimeAdmissionAttempted: false, BackendStarted: false, DriverReportedCancelledBeforeDispatch: false,
+            DeadlineBeforeDispatch: failure is WorkflowException { Code: WorkflowErrorCode.Deadline }));
     private (CatalogRequest Request, ClientState.Permit Permit) BeginReadiness(ClientState.Owner owner, Budget budget, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

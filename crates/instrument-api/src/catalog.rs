@@ -149,6 +149,15 @@ impl CatalogReply {
                 q.value.is_finite()
                     && unit_ok(q.unit)
                     && match request {
+                        CatalogRequest::OscilloscopeConfigurePulseWidthTrigger {
+                            width_seconds,
+                            maximum_error_seconds,
+                            ..
+                        } => {
+                            q.status == MeasurementStatus::Valid
+                                && q.value > 0.0
+                                && (q.value - width_seconds).abs() <= *maximum_error_seconds
+                        }
                         CatalogRequest::DigitalIoProgramClockFrequency {
                             hz,
                             maximum_error,
@@ -316,6 +325,9 @@ pub enum ParameterKind {
     SpectrumAmplitudeUnit,
     AutoZeroMode,
     HorizontalView,
+    PulseTriggerSource,
+    PulsePolarity,
+    PulseWidthCondition,
 }
 #[derive(Debug, Clone)]
 pub struct ParameterSpec {

@@ -79,6 +79,21 @@ internal static class HelperProof
                 var group = sync is not null ? sync.CaptureChannels(scope) : await asyncClient!.CaptureChannelsAsync(scope);
                 Check(group.RequireComplete().Channels.Count == 2 && group.Dispatches.Count == 4);
                 Check(group.RequireComplete().BackendEpoch == AcquisitionEpochEvidence.Unknown);
+                var observed = sync is not null
+                    ? sync.AsOscilloscope().ConfigurePulseWidthTrigger(PulseTriggerSource.Channel2, PulsePolarity.Negative,
+                        PulseWidthCondition.ShorterThan, 0.012, -0.75, 0.000001)
+                    : await asyncClient!.AsOscilloscope().ConfigurePulseWidthTriggerAsync(PulseTriggerSource.Channel2,
+                        PulsePolarity.Negative, PulseWidthCondition.ShorterThan, 0.012, -0.75, 0.000001);
+                Check(observed == new Quantity(0.0120001, Unit.Second, MeasurementStatus.Valid));
+                Console.WriteLine($"PASS pulse width {mode} verified threshold");
+                var bounded = new BoundedScopeCapturePlan(
+                    new([1], [1], new WorkflowOptions(TimeSpan.FromSeconds(1), clock: new ScopeClock())),
+                    TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10));
+                var pending = sync is not null ? sync.CaptureChannelsBounded(bounded) : await asyncClient!.CaptureChannelsBoundedAsync(bounded);
+                Check(pending.RequireComplete() is ScopeAcquisition.PendingAborted && factory.Aborts == 1);
+                var fresh = sync is not null ? sync.CaptureChannelsBounded(bounded) : await asyncClient!.CaptureChannelsBoundedAsync(bounded);
+                Check(fresh.RequireComplete() is ScopeAcquisition.Captured { Group.Channels.Count: 1 } && factory.Aborts == 1);
+                Console.WriteLine($"PASS bounded scope {mode} verified stop and fresh capture");
                 var zero = new ZeroSpanPlan(1000, 1000000, SpectrumAmplitudeUnit.Dbv, 0, 1, TimeSpan.FromMilliseconds(1), true, options);
                 var sweep = sync is not null ? sync.CaptureZeroSpan(zero) : await asyncClient!.CaptureZeroSpanAsync(zero);
                 Check(sweep.RequireComplete().BackendReported.AmplitudeUnit == SpectrumAmplitudeUnit.Dbv && factory.Fetches == 1);
@@ -128,10 +143,27 @@ internal static class HelperProof
         { await Task.Yield(); buffer.Span[0] = _response.Dequeue(); return 1; }
         public ValueTask DisposeAsync() { Closes++; return ValueTask.CompletedTask; }
     }
+    private sealed class ScopeClock : IWorkflowClock
+    {
+        private long _ticks;
+        public TimeSpan Now => TimeSpan.FromTicks(Interlocked.Read(ref _ticks));
+        public void Delay(TimeSpan delay, CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            Interlocked.Add(ref _ticks, delay.Ticks);
+        }
+        public ValueTask DelayAsync(TimeSpan delay, CancellationToken token)
+        {
+            Delay(delay, token);
+            return ValueTask.CompletedTask;
+        }
+    }
     private sealed class Factory : IDriverFactory
     {
-        internal int Calls, Polls, Ends, Fetches, Closes;
+        internal int Calls, Polls, Ends, Fetches, Closes, Aborts;
         public DriverDescriptor Descriptor => new("synthetic.helpers", DriverContract.Major, [new ExactIdentityRule("opaque", "Example", "Helpers")], new[] { CatalogOperation.DmmMeasureVoltageDc, CatalogOperation.DmmBeginVoltageDcPolling, CatalogOperation.DmmPollVoltageDc, CatalogOperation.DmmEndVoltageDcPolling,
+            CatalogOperation.OscilloscopeConfigurePulseWidthTrigger,
+            CatalogOperation.OscilloscopePollSingle, CatalogOperation.OscilloscopeAbortAcquisition,
             CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopeWaitSingle, CatalogOperation.OscilloscopeCaptureWaveform,
             CatalogOperation.SpectrumAnalyzerSetReferenceLevel, CatalogOperation.SpectrumAnalyzerSetInputImpedance, CatalogOperation.SpectrumAnalyzerSetCenterFrequency,
             CatalogOperation.SpectrumAnalyzerSetSpan, CatalogOperation.SpectrumAnalyzerSetSweepTime, CatalogOperation.SpectrumAnalyzerSingleSweep,
@@ -153,6 +185,12 @@ internal static class HelperProof
                     case DmmPollVoltageDcRequest: owner.Polls++; return new CatalogReply.Numeric(new(1, Unit.Volt));
                     case DmmEndVoltageDcPollingRequest: owner.Ends++; return new CatalogReply.Empty();
                     case DmmMeasureVoltageDcRequest: return new CatalogReply.Numeric(new(2, Unit.Volt));
+                    case OscilloscopeConfigurePulseWidthTriggerRequest(
+                        PulseTriggerSource.Channel2, PulsePolarity.Negative, PulseWidthCondition.ShorterThan,
+                        0.012, -0.75, 0.000001):
+                        return new CatalogReply.Numeric(new(0.0120001, Unit.Second));
+                    case OscilloscopePollSingleRequest: return new CatalogReply.State(owner.Aborts > 0);
+                    case OscilloscopeAbortAcquisitionRequest: owner.Aborts++; return new CatalogReply.Empty();
                     case OscilloscopeCaptureWaveformRequest r: return new CatalogReply.Waveform(new([0, 1], [r.Channel, r.Channel + 1], WaveformRepresentation.Samples));
                     case SpectrumAnalyzerReadSweepCompleteRequest: return new CatalogReply.State(true);
                     case SpectrumAnalyzerFetchCompletedTimeTraceRequest:

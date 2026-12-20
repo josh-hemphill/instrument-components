@@ -336,6 +336,56 @@
         "calibrationImpedance": 75,
         "amplitudeUnit": "Dbm"
       }
+    },
+    {
+      "id": "procedure_oscilloscope_poll_single",
+      "stepTypeName": "OscilloscopePollSingleStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopePollSingle",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "boolean",
+        "value": false
+      }
+    },
+    {
+      "id": "procedure_oscilloscope_abort_acquisition",
+      "stepTypeName": "OscilloscopeAbortAcquisitionStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeAbortAcquisition",
+      "properties": {},
+      "arguments": {},
+      "result": {
+        "kind": "unit"
+      }
+    },
+    {
+      "id": "procedure_oscilloscope_configure_pulse_width_trigger",
+      "stepTypeName": "OscilloscopeConfigurePulseWidthTriggerStep",
+      "resource": "OscilloscopeInstrument",
+      "operation": "OscilloscopeConfigurePulseWidthTrigger",
+      "properties": {
+        "Source": "Channel2",
+        "Polarity": "Negative",
+        "Condition": "ShorterThan",
+        "WidthSeconds": 0.012,
+        "LevelVolts": -0.75,
+        "MaximumErrorSeconds": 1e-06
+      },
+      "arguments": {
+        "source": "Channel2",
+        "polarity": "Negative",
+        "condition": "ShorterThan",
+        "width_seconds": 0.012,
+        "level_volts": -0.75,
+        "maximum_error_seconds": 1e-06
+      },
+      "result": {
+        "kind": "quantity",
+        "value": 0.0120001,
+        "unit": "Second"
+      }
     }
   ]
 }

@@ -1,5 +1,14 @@
 # Exercise a reinstalled plugin with an external driver
 
+The local plugin must expose all 199 source steps, including the optional
+Poll Single, Abort Acquisition and Configure Pulse Width Trigger steps.
+Discovery grants no device capability.
+The published 196-step preview and its SDK predate these operations. Use a
+matched candidate SDK and helper feed for this source check. The public preview
+alone cannot build the new operations. Preserve the historical migration and
+NuGet compatibility fixtures at their recorded revisions. Keep all local output
+isolated from release feeds.
+
 Run from the repository root in a clean, trusted checkout on Linux x64.
 Use Git, Python 3.12+, Node 26, unzip, the .NET 10 SDK and the .NET 8
 runtime (tested with 8.0.29). Allow NuGet.org access for restore and

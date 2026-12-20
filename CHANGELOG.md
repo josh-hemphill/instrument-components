@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Document Keysight and Tektronix identity support and self-test exclusions in the [station health guide](docs-site/docs/identity-and-self-test.md).
+
 Earlier step-count bullets below record implementation milestones. The current OpenTAP catalog contains **74 steps** across all eight instrument classes.
 
 - Independently packaged driver SDK: eight typed instrument classes, optional SCPI interpreter, Rust/C# generator and development TestKit, with Windows/Linux x64 .NET 8/10 Native AOT gates. All five device families were published as `0.2.0-alpha.1` from immutable source tags; this branch contains later unpublished corrections. Physical hardware validation remains pending.

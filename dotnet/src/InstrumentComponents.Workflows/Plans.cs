@@ -95,6 +95,40 @@ public sealed record ScopeCapturePlan
         MaxTotalVoltageValues = maxTotalVoltageValues; RequiredRepresentation = requiredRepresentation; HostDeclaredRepresentation = hostDeclaredRepresentation;
     }
 }
+/// <summary>Start polling after Single. The workflow timeout also covers verified abort or fetch.</summary>
+public sealed record BoundedScopeCapturePlan
+{
+    public static IReadOnlyList<CatalogOperation> RequiredOperations { get; } = Array.AsReadOnly(new[]
+    {
+        CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopePollSingle,
+        CatalogOperation.OscilloscopeAbortAcquisition, CatalogOperation.OscilloscopeCaptureWaveform,
+    });
+    public ScopeCapturePlan Capture { get; }
+    public TimeSpan PollWindow { get; }
+    public TimeSpan PollInterval { get; }
+    public BoundedScopeCapturePlan(ScopeCapturePlan capture, TimeSpan pollWindow, TimeSpan pollInterval)
+    {
+        ArgumentNullException.ThrowIfNull(capture);
+        if (pollWindow <= TimeSpan.Zero || pollWindow >= capture.Options.Timeout
+            || pollInterval < TimeSpan.FromMilliseconds(1) || pollInterval > pollWindow
+            || (pollWindow.Ticks - 1) / pollInterval.Ticks >= 1_000_000)
+            throw new WorkflowException(WorkflowErrorCode.InvalidPlan,
+                "Require 1 ms <= interval <= poll window < workflow timeout and at most 1M polls.");
+        Capture = capture;
+        PollWindow = pollWindow;
+        PollInterval = pollInterval;
+    }
+    public WorkflowRequirements Requirements(Drivers.ExecutionMode mode) => new(mode, RequiredOperations, Capture.Channels);
+}
+
+/// <summary>A verified stop means the last accepted status was pending. It is not a DUT verdict.</summary>
+public abstract record ScopeAcquisition
+{
+    private ScopeAcquisition() { }
+    public sealed record Captured(ScopeCaptureGroup Group) : ScopeAcquisition;
+    public sealed record PendingAborted : ScopeAcquisition;
+}
+
 public sealed record ZeroSpanPlan
 {
     internal IReadOnlyList<CatalogRequest> Setup { get; }

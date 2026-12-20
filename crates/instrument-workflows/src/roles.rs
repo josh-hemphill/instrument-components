@@ -16,6 +16,8 @@ pub enum CatalogLifecycleRole {
     FreshTimeCapture,
     ExplicitRetirement,
     UnsupportedCrossCall,
+    ScopePoll,
+    ScopeAbort,
 }
 pub const KNOWN_ROLES: &[(CatalogOperation, CatalogLifecycleRole)] = &[
     (
@@ -753,6 +755,18 @@ pub const KNOWN_ROLES: &[(CatalogOperation, CatalogLifecycleRole)] = &[
         CatalogOperation::SpectrumAnalyzerFetchCompletedTimeTrace,
         CatalogLifecycleRole::SweepFetch,
     ),
+    (
+        CatalogOperation::OscilloscopePollSingle,
+        CatalogLifecycleRole::ScopePoll,
+    ),
+    (
+        CatalogOperation::OscilloscopeAbortAcquisition,
+        CatalogLifecycleRole::ScopeAbort,
+    ),
+    (
+        CatalogOperation::OscilloscopeConfigurePulseWidthTrigger,
+        CatalogLifecycleRole::Configuration,
+    ),
 ];
 pub fn lifecycle_role(operation: CatalogOperation) -> CatalogLifecycleRole {
     match operation {
@@ -957,6 +971,11 @@ pub fn lifecycle_role(operation: CatalogOperation) -> CatalogLifecycleRole {
         }
         CatalogOperation::SpectrumAnalyzerFetchCompletedTimeTrace => {
             CatalogLifecycleRole::SweepFetch
+        }
+        CatalogOperation::OscilloscopePollSingle => CatalogLifecycleRole::ScopePoll,
+        CatalogOperation::OscilloscopeAbortAcquisition => CatalogLifecycleRole::ScopeAbort,
+        CatalogOperation::OscilloscopeConfigurePulseWidthTrigger => {
+            CatalogLifecycleRole::Configuration
         }
     }
 }
