@@ -190,6 +190,12 @@ internal static class RecipeEngine
         catch (Exception error) { failure = error; primaryCallerStopped = StopAtFailure(error, session, token); }
         return Finish(recipeId, session, new ScopeCaptureGroup(Array.AsReadOnly(captures.ToArray())), failure, [], token, primaryCallerStopped: primaryCallerStopped);
     }
+    private static async ValueTask WaitScope(RecipeSession session, TimeSpan start, TimeSpan delay)
+    {
+        await session.Delay(delay).ConfigureAwait(false);
+        if (session.Budget.Elapsed < start + delay)
+            throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Scope delay ended before the next poll was allowed.");
+    }
     internal static async Task<WorkflowReport<ScopeAcquisition>> CaptureBounded(
         RecipeSession session, BoundedScopeCapturePlan plan, CancellationToken token)
     {
@@ -200,9 +206,18 @@ internal static class RecipeEngine
         {
             (await session.Invoke(new OscilloscopeSingleRequest()).ConfigureAwait(false)).IntoUnit();
             var deadline = session.Budget.BeginScopeWindow(plan.PollWindow);
+            var pending = false;
             while (true)
             {
-                var ready = (await session.Invoke(new OscilloscopePollSingleRequest()).ConfigureAwait(false)).IntoBoolean();
+                bool ready;
+                try { ready = (await session.Invoke(new OscilloscopePollSingleRequest()).ConfigureAwait(false)).IntoBoolean(); }
+                catch (WorkflowException error) when (pending && error.Code == WorkflowErrorCode.Deadline &&
+                    session.FailedAttempt(error) is { Operation: CatalogOperation.OscilloscopePollSingle,
+                        Disposition: DispatchDisposition.NeverDispatched, DeadlineBeforeDispatch: true,
+                        BackendStarted: false, ValueValidated: false, ProviderTerminal: true, RuntimeRecoveryRequired: false })
+                {
+                    break;
+                }
                 var elapsed = session.Budget.SampledElapsed;
                 if (ready)
                 {
@@ -212,20 +227,23 @@ internal static class RecipeEngine
                     break;
                 }
 
-                // Only an accepted pending status permits this branch. Delay has no bus lease.
+                pending = true;
+                session.Budget.RequirePollInterval(deadline, plan.PollInterval);
                 var remaining = deadline - elapsed;
                 var delay = remaining < plan.PollInterval ? remaining : plan.PollInterval;
                 if (delay > TimeSpan.Zero)
-                    await session.Delay(delay).ConfigureAwait(false);
-                var now = session.Budget.Elapsed;
-                if (now >= deadline)
-                {
-                    (await session.Invoke(new OscilloscopeAbortAcquisitionRequest()).ConfigureAwait(false)).IntoUnit();
-                    outcome = new ScopeAcquisition.PendingAborted();
-                    break;
-                }
-                if (now < elapsed + delay)
-                    throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Scope delay ended before the next poll was allowed.");
+                    await WaitScope(session, elapsed, delay).ConfigureAwait(false);
+                if (deadline - session.Budget.SampledElapsed < plan.PollInterval) break;
+            }
+            if (outcome is null)
+            {
+                // A pending observation with no later dispatch. Finish any short
+                // tail off the bus, then use the outer workflow budget for stop.
+                session.Budget.Check(token);
+                var now = session.Budget.SampledElapsed;
+                if (now < deadline) await WaitScope(session, now, deadline - now).ConfigureAwait(false);
+                (await session.Invoke(new OscilloscopeAbortAcquisitionRequest()).ConfigureAwait(false)).IntoUnit();
+                outcome = new ScopeAcquisition.PendingAborted();
             }
         }
         catch (Exception error) { failure = error; }

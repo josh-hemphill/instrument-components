@@ -25,6 +25,7 @@ pub(crate) struct Budget {
     pub limit: Duration,
     last: Mutex<Duration>,
     scope_deadline: OnceLock<Duration>,
+    followup_limit: OnceLock<Duration>,
 }
 impl Budget {
     pub fn new(options: WorkflowOptions, cleanup: bool) -> WorkflowResult<Arc<Self>> {
@@ -51,6 +52,7 @@ impl Budget {
             limit,
             last: Mutex::new(sampled),
             scope_deadline: OnceLock::new(),
+            followup_limit: OnceLock::new(),
         }))
     }
     pub fn observe(&self) -> WorkflowResult<Duration> {
@@ -81,6 +83,21 @@ impl Budget {
             )
         })?;
         Ok(deadline)
+    }
+    // The initial poll may start anywhere before the window closes. Later
+    // admissions need a full interval left, including equality to one tick.
+    pub fn require_poll_interval(&self, deadline: Duration, interval: Duration) {
+        self.followup_limit
+            .get_or_init(|| deadline - interval + Duration::from_nanos(1));
+    }
+    pub fn poll_limit(&self, request: &CatalogRequest) -> Option<Duration> {
+        if !matches!(request, CatalogRequest::OscilloscopePollSingle) {
+            return None;
+        }
+        self.followup_limit
+            .get()
+            .or_else(|| self.scope_deadline.get())
+            .map(|end| self.limit.min(*end))
     }
     pub fn sampled_elapsed(&self) -> Duration {
         *self.last.lock().unwrap_or_else(|p| p.into_inner()) - self.origin
@@ -113,6 +130,23 @@ impl Budget {
         self.stop(stop)?;
         self.remaining()?;
         self.stop(stop)
+    }
+    pub fn check_admission(
+        &self,
+        request: &CatalogRequest,
+        stop: &CancellationFlag,
+    ) -> WorkflowResult<()> {
+        self.check(stop)?;
+        if self
+            .poll_limit(request)
+            .is_some_and(|end| self.sampled_elapsed() >= end)
+        {
+            return Err(err(
+                WorkflowErrorCode::Deadline,
+                "scope poll expired before runtime admission",
+            ));
+        }
+        Ok(())
     }
     pub fn check_after_dispatch(&self, stop: &CancellationFlag) -> WorkflowResult<()> {
         self.check(stop).map_err(|mut failure| {
@@ -162,13 +196,15 @@ impl Budget {
         crate::clients::contain_future(future).await?;
         self.check(stop)
     }
-    #[cfg(feature = "async")]
-    pub fn deadline(self: &Arc<Self>) -> WorkflowResult<instrument_runtime::InvocationDeadline> {
+    pub fn deadline(
+        self: &Arc<Self>,
+        request: &CatalogRequest,
+    ) -> WorkflowResult<instrument_runtime::InvocationDeadline> {
         let last = *self.last.lock().unwrap_or_else(|p| p.into_inner());
         Ok(instrument_runtime::InvocationDeadline::new(
             self.clone(),
             self.origin,
-            self.limit,
+            self.poll_limit(request).unwrap_or(self.limit),
             last,
         )?)
     }
@@ -206,7 +242,6 @@ impl Budget {
         })
     }
 }
-#[cfg(feature = "async")]
 impl instrument_runtime::InvocationClock for Budget {
     fn now(&self) -> instrument_api::Result<Duration> {
         self.observe().map_err(WorkflowError::into_driver)

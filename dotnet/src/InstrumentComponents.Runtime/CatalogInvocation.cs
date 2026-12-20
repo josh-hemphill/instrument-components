@@ -31,8 +31,8 @@ internal static class CatalogInvocation
         }
         return Copy(reply, request);
     }
-    internal static async ValueTask<CatalogReply> InvokeAsync(IAsyncDeviceBackend backend,
-        CatalogRequest request, CancellationToken cancellationToken)
+    internal static async ValueTask<CatalogReply?> InvokeAsync(IAsyncDeviceBackend backend,
+        CatalogRequest request, CancellationToken cancellationToken, InvocationDeadline? pollDeadline = null)
     {
         using var shadow = CatalogInvocationFrame.Shadow();
         ValueTask<CatalogReply> operation;
@@ -41,6 +41,11 @@ internal static class CatalogInvocation
             IAsyncCatalogBackend catalog;
             try { catalog = DeviceHandle.Capability(backend.Catalog); }
             catch (Exception failure) { throw Contract("Catalog capability accessor failed.", failure); }
+            if (pollDeadline is not null)
+            {
+                if (!pollDeadline.AdmitPoll((OscilloscopePollSingleRequest)request)) return null;
+                cancellationToken.ThrowIfCancellationRequested();
+            }
             operation = catalog.InvokeAsync(request, cancellationToken);
         }
         var reply = await ProviderAwait.Observe(operation);

@@ -98,6 +98,22 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         using var scope=InvocationCancellation.Enter(cancellationToken);InvocationCancellation.Check(false);return Invoke(request);
     }
+    /// <summary>One bounded PollSingle. Null proves expiry before the catalog call.
+    /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
+    public Drivers.Catalog.CatalogReply? TryPollSingleBefore(InvocationDeadline deadline, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(deadline);
+        using var scope = InvocationCancellation.Enter(cancellationToken);
+        InvocationCancellation.Check(false);
+        var request = new Drivers.Catalog.OscilloscopePollSingleRequest();
+        return Run<Drivers.Catalog.CatalogReply?>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), backend =>
+        {
+            var catalog = CatalogInvocation.Resolve(backend);
+            if (!deadline.AdmitPoll(request)) return null;
+            InvocationCancellation.Check(false);
+            return CatalogInvocation.Invoke(catalog, request);
+        });
+    }
     public DmmView Dmm => new(this);
     public PowerSupplyView Psu => new(this);
     internal static T Capability<T>(T? capability) where T : class => capability

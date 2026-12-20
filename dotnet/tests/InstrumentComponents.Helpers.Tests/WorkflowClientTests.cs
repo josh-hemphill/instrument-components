@@ -32,8 +32,9 @@ public sealed class WorkflowClientTests
         internal SpectrumAmplitudeUnit AmplitudeUnit = SpectrumAmplitudeUnit.Dbm;
         internal IReadOnlySet<Operation> EffectiveOperations { get; init; } = Enum.GetValues<CatalogOperation>().Select(CatalogOperations.Runtime).ToFrozenSet();
         public IReadOnlySet<Operation> Operations => EffectiveOperations;
-        ICatalogBackend IDeviceBackend.Catalog => this;
-        IAsyncCatalogBackend IAsyncDeviceBackend.Catalog => this;
+        internal Action? OnCatalog;
+        ICatalogBackend IDeviceBackend.Catalog { get { OnCatalog?.Invoke(); return this; } }
+        IAsyncCatalogBackend IAsyncDeviceBackend.Catalog { get { OnCatalog?.Invoke(); return this; } }
         public CatalogReply Invoke(CatalogRequest request)
         {
             lock (Calls) Calls.Add(request.Operation);
@@ -123,6 +124,21 @@ public sealed class WorkflowClientTests
         Assert.Throws<WorkflowException>(() => new BoundedScopeCapturePlan(capture, TimeSpan.FromMilliseconds(window), TimeSpan.FromMilliseconds(interval)));
     }
 
+    [Fact]
+    public async Task BoundedScopeDefaultClockRespectsFractionalDelays()
+    {
+        var clock = MonotonicWorkflowClock.Instance;
+        foreach (var delay in new[] { TimeSpan.FromMicroseconds(1875), TimeSpan.FromMicroseconds(500) })
+        {
+            var before = clock.Now;
+            clock.Delay(delay, default);
+            Assert.True(clock.Now - before >= delay);
+            before = clock.Now;
+            await clock.DelayAsync(delay, default);
+            Assert.True(clock.Now - before >= delay);
+        }
+    }
+
     public static IEnumerable<object[]> ScopeCases()
     {
         foreach (var row in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "scope-acquisition.tsv")).Skip(1))
@@ -140,12 +156,68 @@ public sealed class WorkflowClientTests
         var clock = new Clock();
         using var stop = new CancellationTokenSource();
         var plan = BoundedScope(clock);
+        if (scenario == "fractional")
+            plan = new(plan.Capture, TimeSpan.FromMicroseconds(20250), TimeSpan.FromMicroseconds(10125));
+        backend.OnCatalog = () =>
+        {
+            switch (scenario, backend.Calls.Count)
+            {
+                case ("expired-first", 1):
+                case ("expired-admission", 2):
+                    clock.Current = TimeSpan.FromMilliseconds(20);
+                    break;
+                case ("expired-sliver", 2) when clock.Current < TimeSpan.FromMicroseconds(19500):
+                    clock.Current = TimeSpan.FromMicroseconds(19500);
+                    break;
+                case ("expired-outer", 2):
+                    clock.Current = TimeSpan.FromSeconds(1);
+                    break;
+            }
+        };
+        int delays = 0;
+        clock.OnDelay = () =>
+        {
+            delays++;
+            switch (scenario)
+            {
+                case "cancel-delay":
+                case "cancel-tail" when delays == 2: stop.Cancel(); break;
+                case "frozen-tail" when delays == 2: clock.Current = TimeSpan.FromMilliseconds(19); break;
+                case "frozen-delay": clock.Current = TimeSpan.Zero; break;
+                case "regressed-delay": clock.Current = TimeSpan.FromMilliseconds(8); break;
+                case "expired-precheck":
+                    // Delay postcondition, loop decision, then poll admission.
+                    int reads = 0;
+                    clock.OnRead = () => { if (++reads == 3) clock.Current = TimeSpan.FromMilliseconds(20); };
+                    break;
+            }
+        };
         backend.Result = request =>
         {
             if (request is OscilloscopePollSingleRequest && backend.Calls.Count == 2)
                 clock.Current = TimeSpan.FromMilliseconds(int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture));
+            if (request is OscilloscopePollSingleRequest && backend.Calls.Count == 3)
+            {
+                switch (scenario)
+                {
+                    case "last-sliver": clock.Current += TimeSpan.FromMilliseconds(2); break;
+                    case "edge-second": clock.Current = TimeSpan.FromMilliseconds(20); break;
+                    case "late-second":
+                    case "late-second-pending": clock.Current = TimeSpan.FromMilliseconds(21); break;
+                }
+            }
             switch (scenario, request)
             {
+                case ("expired-outer", OscilloscopeSingleRequest):
+                    clock.Current = TimeSpan.FromMilliseconds(985);
+                    break;
+                case ("expired-sliver", OscilloscopeAbortAcquisitionRequest):
+                case ("last-sliver", OscilloscopeAbortAcquisitionRequest):
+                    Assert.Equal(TimeSpan.FromMilliseconds(20), clock.Current);
+                    break;
+                case ("fractional", OscilloscopeAbortAcquisitionRequest):
+                    Assert.Equal(TimeSpan.FromMicroseconds(20250), clock.Current);
+                    break;
                 case ("malformed-poll", OscilloscopePollSingleRequest):
                     return new CatalogReply.Empty();
                 case ("malformed-abort", OscilloscopeAbortAcquisitionRequest):
@@ -184,14 +256,25 @@ public sealed class WorkflowClientTests
     private static void CheckScopeTranscript(string[] fields, Backend backend, WorkflowReport<ScopeAcquisition> report)
     {
         Assert.Equal(fields[6].Split(',').Select(name => "Oscilloscope" + name), backend.Calls.Select(op => op.ToString()));
-        Assert.Equal(backend.Calls, report.Dispatches.Select(d => d.Operation));
+        var denied = report.Dispatches.Where(d => d.DeadlineBeforeDispatch);
+        if (fields[0].StartsWith("expired-", StringComparison.Ordinal))
+        {
+            var receipt = Assert.Single(denied);
+            Assert.Equal(CatalogOperation.OscilloscopePollSingle, receipt.Operation);
+            Assert.Equal(DispatchDisposition.NeverDispatched, receipt.Disposition);
+            Assert.False(receipt.BackendStarted);
+            Assert.Equal(fields[0] != "expired-precheck", receipt.RuntimeAdmissionAttempted);
+            Assert.True(receipt.ProviderTerminal && !receipt.ValueValidated);
+        }
+        else Assert.Empty(denied);
+        Assert.Equal(backend.Calls, report.Dispatches.Where(d => !d.DeadlineBeforeDispatch).Select(d => d.Operation));
         Assert.Equal(fields[3], report.Termination.ToString());
         Assert.Equal(fields[5], report.FinalState.Backend.ToString());
         Assert.Null(report.PartialPrefix);
         if (report.Termination == WorkflowTermination.Complete)
         {
             Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
-            Assert.All(report.Dispatches, d => Assert.True(d.ValueValidated && d.ProviderTerminal));
+            Assert.All(report.Dispatches, d => Assert.True((d.DeadlineBeforeDispatch || d.ValueValidated) && d.ProviderTerminal));
             if (fields[4] == "Captured")
             {
                 var capture = Assert.IsType<ScopeAcquisition.Captured>(report.RequireComplete());
@@ -207,7 +290,9 @@ public sealed class WorkflowClientTests
         {
             Assert.Null(report.CompletedValue);
             Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
-            if (report.Termination == WorkflowTermination.Failed)
+            if (fields[4] == "InvalidPlan")
+                Assert.Equal(WorkflowErrorCode.InvalidPlan, Assert.IsType<WorkflowException>(report.PrimaryFailure).Code);
+            else if (report.Termination == WorkflowTermination.Failed)
                 Assert.Equal(fields[4], Assert.IsType<DriverException>(report.PrimaryFailure).Kind.ToString());
         }
     }

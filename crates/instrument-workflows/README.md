@@ -132,6 +132,15 @@ The window starts after Single returns. Reserve a longer workflow timeout to
 allow for arming and verified abort or fetch. Provider work can overrun a host
 deadline. Respect the reported client health and recovery requirements.
 
+The first poll must start before the window closes. A validated reply exactly
+at the window edge is accepted while the outer budget remains. After a pending
+reply, wait one interval and start another exchange only if at least one full
+interval remains at provider admission. Wait out any shorter tail without a
+bus lease, then request verified stop under the outer budget. A refused poll
+can appear in the dispatch journal as never dispatched. A late reply from an
+admitted exchange is a fault. Fractional delays may round up on the system
+clock. A custom clock must advance monotonically through the requested delay.
+
 A completed report contains either `ScopeAcquisition::Captured` or
 `ScopeAcquisition::PendingAborted`. The latter requires both a pending reply
 and verified stop. It supplies no waveform or DUT verdict. Late replies,

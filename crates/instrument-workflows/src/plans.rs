@@ -265,6 +265,16 @@ impl BoundedScopeCapturePlan {
         })
     }
 
+    pub fn capture(&self) -> &ScopeCapturePlan {
+        &self.capture
+    }
+    pub fn poll_window(&self) -> Duration {
+        self.poll_window
+    }
+    pub fn poll_interval(&self) -> Duration {
+        self.poll_interval
+    }
+
     pub fn requirements(
         &self,
         mode: instrument_api::ExecutionMode,

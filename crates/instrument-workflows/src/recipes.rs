@@ -427,6 +427,21 @@ async fn scope<S: Session>(
         None,
     ))
 }
+async fn wait_scope<S: Session>(
+    session: &S,
+    start: Duration,
+    delay: Duration,
+) -> WorkflowResult<()> {
+    session.delay(delay).await?;
+    if session.budget().elapsed()? < start + delay {
+        return Err(err(
+            WorkflowErrorCode::InvalidPlan,
+            "scope delay ended before the next poll was allowed",
+        ));
+    }
+    Ok(())
+}
+
 async fn bounded_scope<S: Session>(
     session: &S,
     plan: &BoundedScopeCapturePlan,
@@ -435,12 +450,30 @@ async fn bounded_scope<S: Session>(
     let result = async {
         session.invoke(CatalogRequest::OscilloscopeSingle).await?;
         let deadline = session.budget().begin_scope_window(plan.poll_window)?;
+        let mut pending = false;
         loop {
-            let ready = session
-                .invoke(CatalogRequest::OscilloscopePollSingle)
-                .await?
-                .0
-                .into_boolean()?;
+            let ready = match session.invoke(CatalogRequest::OscilloscopePollSingle).await {
+                Ok((reply, _)) => reply.into_boolean()?,
+                // This private reservation has no concurrent invoker. Its previous
+                // accepted poll was validated, so it cannot supply this refusal.
+                Err(failure)
+                    if pending
+                        && failure.code == WorkflowErrorCode::Deadline
+                        && failure.observation_failure.is_none()
+                        && session.snapshot().last_dispatch.is_some_and(|d| {
+                            d.operation == CatalogOperation::OscilloscopePollSingle
+                                && d.disposition == DispatchDisposition::NeverDispatched
+                                && d.deadline_before_dispatch
+                                && d.backend_started == Some(false)
+                                && !d.value_validated
+                                && d.provider_terminal
+                                && d.runtime_recovery_required != Some(true)
+                        }) =>
+                {
+                    break
+                }
+                Err(failure) => return Err(failure),
+            };
             let elapsed = session.budget().sampled_elapsed();
             if ready {
                 let mut channels = Vec::with_capacity(plan.capture.channels.len());
@@ -452,27 +485,31 @@ async fn bounded_scope<S: Session>(
                 }));
             }
 
-            // Only an accepted pending status permits this branch. Delay has no bus lease.
+            pending = true;
+            session
+                .budget()
+                .require_poll_interval(deadline, plan.poll_interval);
             let delay = (deadline - elapsed).min(plan.poll_interval);
             if !delay.is_zero() {
-                session.delay(delay).await?;
+                wait_scope(session, elapsed, delay).await?;
             }
-            let now = session.budget().elapsed()?;
-            if now >= deadline {
-                session
-                    .invoke(CatalogRequest::OscilloscopeAbortAcquisition)
-                    .await?
-                    .0
-                    .into_unit()?;
-                return Ok(ScopeAcquisition::PendingAborted);
-            }
-            if now < elapsed + delay {
-                return Err(err(
-                    WorkflowErrorCode::InvalidPlan,
-                    "scope delay ended before the next poll was allowed",
-                ));
+            if deadline.saturating_sub(session.budget().sampled_elapsed()) < plan.poll_interval {
+                break;
             }
         }
+        // Only a validated pending status and no subsequent provider dispatch
+        // reach this point. Wait out any short tail without a bus lease.
+        session.check_publication()?;
+        let now = session.budget().sampled_elapsed();
+        if now < deadline {
+            wait_scope(session, now, deadline - now).await?;
+        }
+        session
+            .invoke(CatalogRequest::OscilloscopeAbortAcquisition)
+            .await?
+            .0
+            .into_unit()?;
+        Ok(ScopeAcquisition::PendingAborted)
     }
     .await;
     let (value, failure) = match result {

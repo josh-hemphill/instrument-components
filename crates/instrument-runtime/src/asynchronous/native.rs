@@ -1172,6 +1172,37 @@ impl NativeDeviceHandle {
         }
         result
     }
+    /// One bounded PollSingle. None proves expiry after obtaining the handle
+    /// but before calling the catalog. The caller must also check reply time.
+    pub async fn try_poll_single_before(
+        &self,
+        mut deadline: InvocationDeadline,
+    ) -> Result<Option<CatalogReply>> {
+        let request = CatalogRequest::OscilloscopePollSingle;
+        self.run(Operation::Catalog(request.operation()), move |b| {
+            Box::pin(async move {
+                let catalog = b.catalog().ok_or_else(|| {
+                    error(
+                        ErrorKind::DriverContractViolation,
+                        "catalog accessor removed",
+                    )
+                })?;
+                if !deadline.admit_poll()? {
+                    return Ok(None);
+                }
+                instrument_api::cancellation::check(false)?;
+                let reply = checked_future(
+                    catalog.invoke_async(request.clone()),
+                    "native catalog future panicked",
+                )
+                .await?;
+                reply.validate(&request)?;
+                Ok(Some(reply))
+            })
+        })
+        .await
+    }
+
     pub async fn measure_voltage_dc(&self, range: Option<f64>) -> Result<Measurement> {
         request_valid(Operation::MeasureVoltageDc, 0, range)?;
         self.run(Operation::MeasureVoltageDc, move |b| {

@@ -120,8 +120,17 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
     }
     public async Task<Drivers.Catalog.CatalogReply> InvokeAsync(Drivers.Catalog.CatalogRequest request, CancellationToken cancellationToken = default) {
         request.Validate(); return await Run(Drivers.Catalog.CatalogOperations.Runtime(request.Operation), async (b, ct) => {
-            return await ProviderAwait.Observe(CatalogInvocation.InvokeAsync(b, request, ct));
+            return (await ProviderAwait.Observe(CatalogInvocation.InvokeAsync(b, request, ct)))!;
         }, cancellationToken).ConfigureAwait(false);
+    }
+    /// <summary>One bounded PollSingle. Null proves expiry before the catalog call.
+    /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
+    public ValueTask<Drivers.Catalog.CatalogReply?> TryPollSingleBeforeAsync(InvocationDeadline deadline, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(deadline);
+        var request = new Drivers.Catalog.OscilloscopePollSingleRequest();
+        return Run<Drivers.Catalog.CatalogReply?>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation),
+            (backend, ct) => CatalogInvocation.InvokeAsync(backend, request, ct, deadline), cancellationToken);
     }
     public ValueTask<Measurement> MeasureVoltageDcAsync(double? range = null, CancellationToken cancellationToken = default)
     {

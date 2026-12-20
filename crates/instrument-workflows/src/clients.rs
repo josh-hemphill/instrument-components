@@ -108,7 +108,26 @@ impl Outcome {
             .ok_or_else(|| err(WorkflowErrorCode::Incomplete, "missing validated reply"))
     }
 }
-fn local(mut permit: Permit, failure: WorkflowError, stop: &CancellationFlag) -> Outcome {
+fn expired_poll(permit: Permit, stop: &CancellationFlag) -> Outcome {
+    undispatched(
+        permit,
+        err(
+            WorkflowErrorCode::Deadline,
+            "scope poll expired at provider admission",
+        ),
+        stop,
+        true,
+    )
+}
+fn local(permit: Permit, failure: WorkflowError, stop: &CancellationFlag) -> Outcome {
+    undispatched(permit, failure, stop, false)
+}
+fn undispatched(
+    mut permit: Permit,
+    failure: WorkflowError,
+    stop: &CancellationFlag,
+    runtime_attempted: bool,
+) -> Outcome {
     let receipt = DispatchReceipt {
         operation: permit.operation,
         disposition: DispatchDisposition::NeverDispatched,
@@ -118,7 +137,7 @@ fn local(mut permit: Permit, failure: WorkflowError, stop: &CancellationFlag) ->
         caller_cancellation: stop.is_cancelled(),
         runtime_generation: None,
         job_id: None,
-        runtime_admission_attempted: Some(false),
+        runtime_admission_attempted: Some(runtime_attempted),
         backend_started: Some(false),
         driver_reported_cancelled_before_dispatch: Some(false),
         deadline_before_dispatch: failure.code == WorkflowErrorCode::Deadline,
@@ -288,7 +307,7 @@ impl SyncDeviceClient {
         permit.dependencies = dependencies.to_vec();
         let prepared = (|| {
             if let Some(budget) = budget {
-                budget.check(stop)?;
+                budget.check_admission(&request, stop)?;
                 request = budget.readiness(request.clone())?;
             }
             if stop.is_cancelled() {
@@ -316,7 +335,19 @@ impl SyncDeviceClient {
             let _scope = cancellation::Scope::enter(Arc::new(move || {
                 flag.is_cancelled() || outer.is_cancelled()
             }));
-            CatalogExecutor::invoke(&self.handle, request.clone())
+            if let Some(budget) = budget.filter(|b| b.poll_limit(&request).is_some()) {
+                let ticket = match budget.deadline(&request) {
+                    Ok(ticket) => ticket,
+                    Err(failure) => return Ok(local(permit, failure, stop)),
+                };
+                match self.handle.try_poll_single_before(ticket) {
+                    Ok(Some(reply)) => Ok(reply),
+                    Ok(None) => return Ok(expired_poll(permit, stop)),
+                    Err(failure) => Err(failure),
+                }
+            } else {
+                CatalogExecutor::invoke(&self.handle, request.clone())
+            }
         };
         // Opaque sync/native errors cannot reconstruct hidden commits.
         permit.finished = false;
@@ -548,7 +579,7 @@ mod asynchronous {
             permit.dependencies = dependencies.to_vec();
             let prepared = (|| {
                 if let Some(budget) = budget {
-                    budget.check(stop)?;
+                    budget.check_admission(&request, stop)?;
                     if !matches!(self.handle, AsyncHandle::Worker(_)) {
                         request = budget.readiness(request.clone())?;
                     }
@@ -568,8 +599,31 @@ mod asynchronous {
             let (future, join): (
                 Pin<Box<dyn Future<Output = Raw> + Send + '_>>,
                 Option<instrument_runtime::CloseJoinGuard>,
-            ) = match &self.handle {
-                AsyncHandle::Native(h) => {
+            ) = match (
+                &self.handle,
+                budget.filter(|b| b.poll_limit(&request).is_some()),
+            ) {
+                (AsyncHandle::Native(h), Some(poll_budget)) => {
+                    let ticket = match poll_budget.deadline(&request) {
+                        Ok(ticket) => ticket,
+                        Err(failure) => return Ok(local(permit, failure, stop)),
+                    };
+                    let future = StopScoped {
+                        future: Some(Box::pin(h.try_poll_single_before(ticket))),
+                        stop: stop.clone(),
+                    };
+                    (
+                        Box::pin(async move {
+                            match future.await {
+                                Ok(None) => Raw::PollExpired,
+                                Ok(Some(reply)) => Raw::Opaque(Ok(reply), h.recovery_required()),
+                                Err(failure) => Raw::Opaque(Err(failure), h.recovery_required()),
+                            }
+                        }),
+                        None,
+                    )
+                }
+                (AsyncHandle::Native(h), None) => {
                     let future = StopScoped {
                         future: Some(h.invoke_async(request.clone())),
                         stop: stop.clone(),
@@ -579,12 +633,12 @@ mod asynchronous {
                         None,
                     )
                 }
-                AsyncHandle::Worker(h) => {
+                (AsyncHandle::Worker(h), _) => {
                     let join = match h.begin_close_join() {
                         Ok(join) => join,
                         Err(failure) => return Ok(local(permit, failure.into(), stop)),
                     };
-                    let deadline = match budget.map(|b| b.deadline()).transpose() {
+                    let deadline = match budget.map(|b| b.deadline(&request)).transpose() {
                         Ok(deadline) => deadline
                             .map(|deadline| deadline.with_admission(Arc::new(permit.admission()))),
                         Err(failure) => return Ok(local(permit, failure, stop)),
@@ -696,19 +750,19 @@ mod asynchronous {
             })
         }
     }
-    struct StopScoped<'a> {
-        future: Option<DriverFuture<'a, CatalogReply>>,
+    struct StopScoped<'a, T> {
+        future: Option<DriverFuture<'a, T>>,
         stop: CancellationFlag,
     }
-    impl Future for StopScoped<'_> {
-        type Output = instrument_api::Result<CatalogReply>;
+    impl<T> Future for StopScoped<'_, T> {
+        type Output = instrument_api::Result<T>;
         fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
             let flag = self.stop.clone();
             let _scope = cancellation::Scope::enter(Arc::new(move || flag.is_cancelled()));
             self.future.as_mut().unwrap().as_mut().poll(cx)
         }
     }
-    impl Drop for StopScoped<'_> {
+    impl<T> Drop for StopScoped<'_, T> {
         fn drop(&mut self) {
             let flag = self.stop.clone();
             let _scope = cancellation::Scope::enter(Arc::new(move || flag.is_cancelled()));
@@ -716,6 +770,7 @@ mod asynchronous {
         }
     }
     enum Raw {
+        PollExpired,
         Opaque(instrument_api::Result<CatalogReply>, bool),
         Worker(instrument_api::Result<WorkerInvocationReceipt<CatalogReply>>),
     }
@@ -753,6 +808,7 @@ mod asynchronous {
                         Some(recovery),
                         &self.stop,
                     ),
+                    Raw::PollExpired => expired_poll(permit, &self.stop),
                     Raw::Worker(result) => worker_outcome(permit, result, &self.stop),
                 }
             };

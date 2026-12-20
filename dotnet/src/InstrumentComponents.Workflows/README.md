@@ -24,6 +24,15 @@ and CaptureWaveform before arming. The interval must be at least 1 ms and no lon
 than the polling window, with at most a million polls. The window begins after
 Single returns. Reserve a longer overall timeout for arming and verified stop or fetch.
 
+The first poll must start before the window closes. A validated reply exactly
+at the window edge is accepted while the outer budget remains. After a pending
+reply, wait one interval and start another exchange only if at least one full
+interval remains at provider admission. Wait out any shorter tail without a
+bus lease, then request verified stop under the outer budget. A refused poll
+can appear in the dispatch journal as never dispatched. A late reply from an
+admitted exchange is a fault. Fractional delays may round up on the system
+clock. A custom clock must advance monotonically through the requested delay.
+
 `ScopeAcquisition.Captured` carries the validated group. `ScopeAcquisition.PendingAborted`
 means the last accepted poll was pending and the explicit stop was verified.
 It supplies no waveform or DUT verdict. Failure, cancellation and late replies

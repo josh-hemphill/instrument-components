@@ -15,11 +15,9 @@ pub use attachment::{
     CatalogInvocationAttachment, CatalogInvocationFence, CatalogInvocationFrame,
     CatalogInvocationRegistrar,
 };
-#[cfg(feature = "async")]
 mod deadline;
 mod invocation;
 mod timing;
-#[cfg(feature = "async")]
 pub use deadline::{InvocationAdmission, InvocationClock, InvocationDeadline};
 pub use timing::whole_readiness_milliseconds;
 /// Per-caller metadata wait edge; dropping it does not request or cancel close.
@@ -953,6 +951,31 @@ pub(crate) fn explicit_recovery(operation: Operation) -> bool {
 }
 
 impl DeviceHandle {
+    /// One bounded PollSingle. None proves expiry before the catalog call.
+    /// Admission includes handle waiting and capability lookup. An admitted call
+    /// always drains and still requires a caller-side reply deadline check.
+    pub fn try_poll_single_before(
+        &self,
+        mut deadline: InvocationDeadline,
+    ) -> Result<Option<CatalogReply>> {
+        let request = CatalogRequest::OscilloscopePollSingle;
+        self.run(Operation::Catalog(request.operation()), |b| {
+            let catalog = b.catalog().ok_or_else(|| {
+                error(
+                    ErrorKind::DriverContractViolation,
+                    "catalog accessor removed",
+                )
+            })?;
+            if !deadline.admit_poll()? {
+                return Ok(None);
+            }
+            instrument_api::cancellation::check(false)?;
+            let reply = catalog.invoke(request.clone())?;
+            reply.validate(&request)?;
+            Ok(Some(reply))
+        })
+    }
+
     /// Cancellation is cooperative; a synchronous transfer retains ownership until it drains.
     pub fn invoke_cancellable(
         &self,

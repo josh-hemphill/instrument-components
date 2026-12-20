@@ -18,6 +18,7 @@ struct Trace {
     opens: AtomicUsize,
     fail: AtomicBool,
     error_kind: Mutex<Option<ErrorKind>>,
+    on_catalog: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     on_open: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     not_ready: AtomicUsize,
     invalid_status: AtomicBool,
@@ -54,6 +55,12 @@ fn ops() -> BTreeSet<Operation> {
 }
 struct Backend(Arc<Trace>);
 impl Backend {
+    fn catalog_lookup(&self) {
+        let hook = self.0.on_catalog.lock().unwrap().clone();
+        if let Some(hook) = hook {
+            hook();
+        }
+    }
     fn reply(&self, request: CatalogRequest) -> Result<CatalogReply> {
         self.0.calls.lock().unwrap().push(request.clone());
         let hook = self.0.hook.lock().unwrap().clone();
@@ -170,6 +177,7 @@ impl DeviceBackend for Backend {
         available
     }
     fn catalog(&mut self) -> Option<&mut dyn CatalogBackend> {
+        self.catalog_lookup();
         Some(self)
     }
     fn close(&mut self) -> Result<()> {
@@ -189,6 +197,7 @@ impl WorkerBackend for Backend {
         ops()
     }
     fn catalog(&mut self) -> Option<&mut dyn LocalCatalogBackend> {
+        self.catalog_lookup();
         Some(self)
     }
     fn close(&mut self) -> Result<()> {
@@ -221,6 +230,7 @@ impl AsyncDeviceBackend for Backend {
         ops()
     }
     fn catalog(&mut self) -> Option<&mut dyn AsyncCatalogBackend> {
+        self.catalog_lookup();
         Some(self)
     }
     fn close(&mut self) -> Result<()> {
@@ -995,6 +1005,7 @@ mod asynchronous {
 struct TestClock {
     nanos: std::sync::atomic::AtomicU64,
     delays: AtomicUsize,
+    on_delay: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     on_read: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
 }
 impl WorkflowClock for TestClock {
@@ -1010,6 +1021,10 @@ impl WorkflowClock for TestClock {
         self.delays.fetch_add(1, Ordering::AcqRel);
         self.nanos
             .fetch_add(duration.as_nanos() as u64, Ordering::AcqRel);
+        let hook = self.on_delay.lock().unwrap().clone();
+        if let Some(hook) = hook {
+            hook();
+        }
         Ok(())
     }
     #[cfg(feature = "async")]
@@ -2447,6 +2462,9 @@ fn bounded_scope_requires_poll_and_verified_abort_before_arm_and_preserves_legac
         let t = Arc::new(Trace::default());
         *t.omitted_operation.lock().unwrap() = Some(missing.runtime_operation());
         let plan = bounded_scope_plan(Arc::new(TestClock::default()));
+        assert_eq!(plan.capture().channels(), &[1]);
+        assert_eq!(plan.poll_window(), Duration::from_millis(20));
+        assert_eq!(plan.poll_interval(), Duration::from_millis(10));
         let requirements = plan.requirements(ExecutionMode::Sync).unwrap();
         let passive = requirements
             .inspect(&registry(&t), &candidate(), &Selection::default(), None)
@@ -2498,13 +2516,72 @@ fn setup_scope_case(
 ) -> (Arc<Trace>, BoundedScopeCapturePlan, CancellationFlag) {
     let [case, pending, millis, ..] = row;
     let clock = Arc::new(TestClock::default());
-    let plan = bounded_scope_plan(clock.clone());
+    let plan = if case == "fractional" {
+        let options = WorkflowOptions::with_clock(
+            Duration::from_secs(1),
+            Duration::from_secs(1),
+            clock.clone(),
+        )
+        .unwrap();
+        let capture = ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap();
+        BoundedScopeCapturePlan::new(
+            capture,
+            Duration::from_micros(20_250),
+            Duration::from_micros(10_125),
+        )
+        .unwrap()
+    } else {
+        bounded_scope_plan(clock.clone())
+    };
     let t = Arc::new(Trace::default());
     t.not_ready
         .store(pending.parse().unwrap(), Ordering::Release);
     t.invalid_status
         .store(case.starts_with("malformed-"), Ordering::Release);
     let cancellation = stop();
+    let weak = Arc::downgrade(&t);
+    let time = clock.clone();
+    *t.on_catalog.lock().unwrap() = Some(Arc::new(move || {
+        let n = calls(&weak.upgrade().unwrap()).len();
+        match (case, n) {
+            ("expired-first", 1) | ("expired-admission", 2) => {
+                time.nanos.store(20_000_000, Ordering::Release)
+            }
+            ("expired-sliver", 2) if time.nanos.load(Ordering::Acquire) < 19_500_000 => {
+                time.nanos.store(19_500_000, Ordering::Release)
+            }
+            ("expired-outer", 2) => time.nanos.store(1_000_000_000, Ordering::Release),
+            _ => {}
+        }
+    }));
+    let weak_clock = Arc::downgrade(&clock);
+    let token = cancellation.clone();
+    *clock.on_delay.lock().unwrap() = Some(Arc::new(move || {
+        let time = weak_clock.upgrade().unwrap();
+        match case {
+            "cancel-delay" => token.cancel(),
+            "cancel-tail" if time.delays.load(Ordering::Acquire) == 2 => token.cancel(),
+            "frozen-tail" if time.delays.load(Ordering::Acquire) == 2 => {
+                time.nanos.store(19_000_000, Ordering::Release)
+            }
+            "frozen-delay" => time.nanos.store(0, Ordering::Release),
+            "regressed-delay" => time.nanos.store(8_000_000, Ordering::Release),
+            "expired-precheck" => {
+                // Delay postcondition, loop decision, then poll admission.
+                let reads = AtomicUsize::new(0);
+                let weak = Arc::downgrade(&time);
+                *time.on_read.lock().unwrap() = Some(Arc::new(move || {
+                    if reads.fetch_add(1, Ordering::AcqRel) == 2 {
+                        weak.upgrade()
+                            .unwrap()
+                            .nanos
+                            .store(20_000_000, Ordering::Release);
+                    }
+                }));
+            }
+            _ => {}
+        }
+    }));
     let token = cancellation.clone();
     let weak = Arc::downgrade(&t);
     *t.hook.lock().unwrap() = Some(Arc::new(move |request| {
@@ -2515,7 +2592,28 @@ fn setup_scope_case(
                 Ordering::Release,
             );
         }
+        if calls(&t).len() == 3 && matches!(request, CatalogRequest::OscilloscopePollSingle) {
+            match case {
+                "last-sliver" => {
+                    clock.nanos.fetch_add(2_000_000, Ordering::AcqRel);
+                }
+                "edge-second" => clock.nanos.store(20_000_000, Ordering::Release),
+                "late-second" | "late-second-pending" => {
+                    clock.nanos.store(21_000_000, Ordering::Release)
+                }
+                _ => {}
+            }
+        }
         match (case, request) {
+            ("expired-outer", CatalogRequest::OscilloscopeSingle) => {
+                clock.nanos.store(985_000_000, Ordering::Release)
+            }
+            ("last-sliver" | "expired-sliver", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                assert_eq!(clock.nanos.load(Ordering::Acquire), 20_000_000)
+            }
+            ("fractional", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                assert_eq!(clock.nanos.load(Ordering::Acquire), 20_250_000)
+            }
             ("timeout-poll", CatalogRequest::OscilloscopePollSingle)
             | ("timeout-abort", CatalogRequest::OscilloscopeAbortAcquisition) => {
                 *t.error_kind.lock().unwrap() = Some(ErrorKind::Timeout)
@@ -2544,10 +2642,32 @@ fn assert_scope_case(row: [&str; 7], t: &Trace, report: WorkflowReport<ScopeAcqu
         expected,
         "{case}"
     );
+    let denied: Vec<_> = report
+        .dispatches
+        .iter()
+        .filter(|d| d.deadline_before_dispatch)
+        .collect();
+    assert_eq!(
+        denied.len(),
+        usize::from(case.starts_with("expired-")),
+        "{case}"
+    );
+    if let Some(d) = denied.first() {
+        assert_eq!(d.operation, CatalogOperation::OscilloscopePollSingle);
+        assert_eq!(d.disposition, DispatchDisposition::NeverDispatched);
+        assert_eq!(d.backend_started, Some(false));
+        assert_eq!(
+            d.runtime_admission_attempted,
+            Some(case != "expired-precheck"),
+            "{case}"
+        );
+        assert!(d.provider_terminal && !d.value_validated);
+    }
     assert_eq!(
         report
             .dispatches
             .iter()
+            .filter(|d| !d.deadline_before_dispatch)
             .map(|d| d.operation)
             .collect::<Vec<_>>(),
         calls(t),
@@ -2565,7 +2685,7 @@ fn assert_scope_case(row: [&str; 7], t: &Trace, report: WorkflowReport<ScopeAcqu
         assert!(report
             .dispatches
             .iter()
-            .all(|d| d.value_validated && d.provider_terminal));
+            .all(|d| (d.deadline_before_dispatch || d.value_validated) && d.provider_terminal));
         match report.require_complete().unwrap() {
             ScopeAcquisition::Captured(group) => {
                 assert_eq!(result, "Captured");
@@ -2580,7 +2700,12 @@ fn assert_scope_case(row: [&str; 7], t: &Trace, report: WorkflowReport<ScopeAcqu
             ClientHealth::Quarantined,
             "{case}"
         );
-        if termination == "Failed" {
+        if result == "InvalidPlan" {
+            assert_eq!(
+                report.primary_failure.unwrap().code,
+                WorkflowErrorCode::InvalidPlan
+            );
+        } else if termination == "Failed" {
             let kind = report.primary_failure.unwrap().driver.unwrap().kind;
             assert_eq!(format!("{kind:?}"), result, "{case}");
         }
@@ -2602,5 +2727,26 @@ fn bounded_scope_transcripts_sync() {
                 Ok(ScopeAcquisition::Captured(_))
             ));
         }
+    }
+}
+
+#[test]
+fn bounded_scope_default_clock_respects_fractional_delays() {
+    let clock = MonotonicWorkflowClock::new();
+    let token = WorkflowCancellation::explicit(stop());
+    for duration in [Duration::from_micros(1_875), Duration::from_micros(500)] {
+        let before = clock.now();
+        clock.delay(duration, &token).unwrap();
+        assert!(clock.now() - before >= duration);
+        #[cfg(feature = "async")]
+        tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let before = clock.now();
+                clock.delay_async(duration, token.clone()).await.unwrap();
+                assert!(clock.now() - before >= duration);
+            });
     }
 }

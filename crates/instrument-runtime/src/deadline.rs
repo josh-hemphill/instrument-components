@@ -51,6 +51,16 @@ impl InvocationDeadline {
         self.admission = Some(admission);
         self
     }
+    pub(crate) fn admit_poll(&mut self) -> Result<bool> {
+        let decision = self.finish_preparing(CatalogRequest::OscilloscopePollSingle);
+        if decision.expired {
+            debug_assert!(!decision.denied);
+            return Ok(false);
+        }
+        decision.request.map(|_| true)
+    }
+
+    #[cfg(feature = "async")]
     pub(crate) fn prepare(&mut self, request: CatalogRequest) -> DeadlineDecision {
         self.evaluate(request, false)
     }

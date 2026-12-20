@@ -25,11 +25,18 @@ public sealed class InvocationDeadline
         _clock = clock; _origin = origin; _duration = duration; _lastObserved = lastObserved; _admission = admission;
     }
     internal readonly record struct Decision(CatalogRequest? Request, Exception? Failure, bool Expired, TimeSpan Observed = default);
-    internal Decision Prepare(CatalogRequest request)
+    internal bool AdmitPoll(OscilloscopePollSingleRequest request)
+    {
+        var decision = Prepare(request, checkMetadataBeforeClock: true);
+        if (decision.Expired) return false;
+        if (decision.Failure is { } failure) throw failure;
+        return true;
+    }
+    internal Decision Prepare(CatalogRequest request, bool checkMetadataBeforeClock = false)
     {
         if (Interlocked.CompareExchange(ref _used, 1, 0) != 0)
             return new(null, new DriverException(DriverErrorKind.InvalidArgument, "An invocation deadline ticket can be consumed only once."), false);
-        return Evaluate(request, _lastObserved);
+        return Evaluate(request, _lastObserved, checkMetadataBeforeClock);
     }
     internal Decision Recheck(Decision prepared, bool checkMetadataBeforeClock = false)
     {

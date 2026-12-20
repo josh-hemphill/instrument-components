@@ -145,6 +145,25 @@ malformed reply, wire timeout or lost acknowledgement is a fault. Neither operat
 is a generic device clear. A cancelled or late reply cannot retire the reservation
 or authorize a capture. Re-arm explicitly for each new acquisition.
 
+### Timing of the owned bounded workflow
+
+The poll window starts when the workflow accepts Single. The first poll must
+start before both the window and the workflow deadline. A validated reply at
+the window edge is timely only while the outer budget remains. After a pending
+reply the host waits one interval, capped by the remaining window. Another
+exchange requires at least one full interval left at admission, including
+time spent queued or obtaining the catalog capability. A short tail is spent
+waiting off the bus. For a 20 ms window and 10 ms interval, a pending status
+at 9 ms leads to a wait until 19 ms and then a final 1 ms wait before stop.
+
+Only an accepted pending reply and proof that no later poll reached the
+provider permit the verified stop path. An admission deadline may therefore
+leave an undispatched attempt in a successful report. A late result from any
+started exchange, even a pending result, is a fault. The workflow never
+interprets a transport timeout as pending. The outer budget and cancellation
+continue to apply while waiting, stopping and fetching. The host cannot
+interrupt admitted provider work or prove when an electrical trigger occurred.
+
 ### Manual applicability and qualification boundary
 
 The reviewed example is the two-channel TDS1002 with the commissioned TDS2CMA.
