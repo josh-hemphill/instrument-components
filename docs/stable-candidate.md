@@ -327,3 +327,35 @@ rerun in a fresh directory. Discard incomplete outputs. The separate
 `SHA256SUMS` for the executable and follow its README for the demo.
 These checks cover offline message replay. They do not certify hardware,
 VISA, publication or the ordinary preview build.
+
+### Verify the SDK source with pinned drivers
+
+The independent `pinned-source` job runs the five driver consumers against
+the checked-out SDK on Linux and Windows x64 with .NET 8 and 10. It uses
+the same five revisions as the package rehearsal, with their original
+preview declarations. This catches source integration failures that a
+package-only run can miss. The existing manual CI job still accepts
+explicit sibling revisions.
+
+Use a clean checkout, Git, Python 3.12+, stable Rust, .NET SDKs 8 and 10,
+native AOT build tools and network access for Git and restore. On Linux
+install clang and zlib development headers. From the repository root in Bash
+use a fresh external directory per run.
+
+```bash
+python3 -B validation/rehearsal/test_pinned_source.py -v
+export RUNNER_TEMP="$(mktemp -d)" GITHUB_SHA="$(git rev-parse HEAD)" FRAMEWORK=net8.0
+python3 -B validation/rehearsal/pinned_source.py
+```
+
+Repeat with a new directory and `FRAMEWORK=net10.0`. Expect three unit
+tests and 20 successful commands recorded in `src-proof/execution.json`.
+Each Rust mode (default and async) covers 3,236 cases. Native AOT covers
+the same cases across four frontends. Unused Cargo patches for unrelated
+drivers are expected. Check the metadata for local Rust paths and the
+native identities for project references. Require matching `pins.json`
+and `src-proof/passed.json` for each cell. Review logs and native outputs
+in the corresponding `pinned-source-<os>-<framework>` artifact. On failure
+inspect the last available log, correct the inputs and rerun from scratch.
+This gate exercises synthetic traffic. It does not verify published archives,
+linked VISA, physical hardware or release provenance.
