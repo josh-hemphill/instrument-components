@@ -288,6 +288,22 @@ jobs:
           python validation/rehearsal/produce.py "$RUNNER_TEMP/build" --stable "$RUNNER_TEMP/feed" "$RUNNER_TEMP/root" "$SDK_SHA"
           echo "digest=$(sha256sum "$RUNNER_TEMP/build/candidate.tar.gz" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
           echo "root=$(sha256sum "$RUNNER_TEMP/root/integrity.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - name: Test each packaged Rust driver independently
+        run: |
+          set -eu
+          rustup toolchain install 1.85.0 --profile minimal
+          python validation/rehearsal/test_vendor_rust.py -v
+          python validation/rehearsal/vendor_rust.py "$RUNNER_TEMP/build" "$GITHUB_SHA" "$RUNNER_TEMP/vendor-rust"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-vendor-rust
+          path: |
+            ${{ runner.temp }}/vendor-rust/*.json
+            ${{ runner.temp }}/vendor-rust/logs/*.log
+            ${{ runner.temp }}/vendor-rust/home/config.toml
+            ${{ runner.temp }}/vendor-rust/*/validation/rust/Cargo.*
+          if-no-files-found: ${{ job.status == 'success' && 'error' || 'warn' }}
       - uses: actions/upload-artifact@v4
         with:
           name: stable-five
