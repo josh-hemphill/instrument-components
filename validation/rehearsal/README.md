@@ -73,3 +73,45 @@ Native AOT runs twice, each with four frontends. Each execution must report
 Siglent (134) and Tektronix (702), plus the combined registration checks.
 Repeated runs and frontends exercise the same cases. A passing example
 alone is insufficient. A failed composition can leave partial logs.
+
+## Composition with the stable SDK and root packages
+
+The Stable SDK rehearsal workflow waits for all four SDK consumers. Its
+Linux producer uses the same run's SDK feed and Linux net8.0 root artifact.
+It copies 16 SDK and five root archives after checking their recorded
+hashes, candidate commit, framework and integrity receipt. Only the ten
+vendor packages are built here. The SDK inventory digest comes from the
+SDK producer. The bundle producer computes the root receipt digest after
+download. This assumes trusted jobs and artifact storage.
+
+For a local Linux run, start at the repository root with the prerequisites
+in [the stable candidate guide](../../docs/stable-candidate.md), Git,
+Rust stable with Clippy, Python 3.12+, .NET 8 and 10 and Native AOT build
+tools. Use a fresh external directory and five sibling repositories
+containing the pinned commits. Omit `--siblings ..` to fetch those pins.
+
+```bash
+set -eu
+work=$(mktemp -d)
+python3 validation/rehearsal/test_rehearsal.py -v
+python3 validation/stable-sdk/rehearse.py produce "$work/sdk"
+feed="$work/sdk/feed"
+sdk=$(cat "$work/sdk/digest")
+python3 validation/stable-sdk/rehearse.py consume "$work/net8.0" --framework net8.0 --feed "$feed" --digest "$sdk"
+root="$work/net8.0/root"
+python3 validation/rehearsal/produce.py "$work/build" --siblings .. --stable "$feed" "$root" "$sdk"
+bundle="$work/build/candidate.tar.gz"
+digest=$(sha256sum "$bundle" | cut -d' ' -f1)
+receipt=$(sha256sum "$root/integrity.json" | cut -d' ' -f1)
+for framework in net8.0 net10.0; do
+  python3 validation/rehearsal/consume.py "$bundle" "$digest" "$work/cell-$framework" "$framework" --stable "$sdk" "$receipt"
+done
+```
+
+Check the same four hosted cells and outputs described above. Require
+identical `proof/shared.json` values linking the 21 archive hashes and
+both input digests to the reviewed commit. The composition exercises 13
+packages per ecosystem. Core, VISA and OpenTAP archives travel in the
+bundle but their execution checks remain in the upstream root jobs.
+On any mismatch keep the logs and repeat from fresh inputs. This synthetic
+run supplies no independent vendor approval or hardware qualification.
