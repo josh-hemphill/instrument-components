@@ -294,3 +294,36 @@ locks, assets, DLLs, native binaries, execution records and final proofs.
 On failure inspect the job log and available diagnostics, correct the
 first mismatch and rerun in a fresh directory. A changed producer needs
 a fresh bundle and matching digests.
+
+### Offline mock CLI against stable candidates
+
+The Stable SDK rehearsal runs `mock-candidate` on Linux and Windows x64.
+It uses the same five-vendor bundle as composition and the same Git revision
+as the producer. Use Python 3.12, Rust 1.85.0, the .NET 10 SDK and a fresh
+external path. Use the trusted producer's bundle, bundle SHA-256, SDK inventory
+SHA-256, root integrity SHA-256 and full source commit, in that order.
+
+```bash
+python3 -B validation/rehearsal/test_mock_candidate.py -v
+python3 -B validation/rehearsal/mock_candidate.py "$bundle" "$digest" "$sdk" "$root" "$revision" "$work"
+```
+
+The runner checks all 31 packages before extracting the mock source from Git.
+It changes five Cargo pins in the copy, keeps the preview lock separately,
+and uses an exact TestKit package reference for the .NET parity project.
+It generates a fresh offline Cargo lock and checks five first-party crates,
+including two test dependencies. Six Rust tests run frozen. The copied
+executable runs eight process tests on Linux. Windows skips only the POSIX
+pipe saturation case. The parity build checks three first-party NuGet
+archives and DLLs after locked restore. The four fixtures and a byte boundary
+case must pass. Cargo uses the bundled directory source. NuGet can contact
+external sources for third-party dependencies.
+
+Inspect `mock-evidence-<os>` for the phase logs, execution record, source
+archive, configurations, locks, restore assets, DLLs and final proof. On
+failure inspect the last available log, correct the input or environment and
+rerun in a fresh directory. Discard incomplete outputs. The separate
+`synthetic-mock-<os>` artifact is for rehearsal only. Extract it, verify
+`SHA256SUMS` for the executable and follow its README for the demo.
+These checks cover offline message replay. They do not certify hardware,
+VISA, publication or the ordinary preview build.
