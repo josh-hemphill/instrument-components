@@ -62,3 +62,37 @@ current project layout. Conditional builds, resolved transitive dependencies,
 package bytes, native consumer execution and registry delivery require
 separate checks. No command creates a tag, enables stable publishing,
 approves a release or provides hardware evidence.
+
+## Build and execute a stable SDK candidate
+
+Run from the trusted candidate checkout itself. The producer reads its own
+source tree. Without `--stable-candidate` it still requires preview versions.
+Both channels validate the SDK and helpers before creating build output.
+Use a clean tree with coordinated declarations, including the workspace,
+facades, Python wheel and feed, synthetic providers, Rust locks, consumer
+projects and versioned SDK documentation URLs. The flag never rewrites them.
+
+Use a native Linux or Windows x64 host with Python 3.12+, pip, Git, stable
+Rust with Clippy, .NET 8 and 10, Native AOT build prerequisites and access
+to the external dependency feeds. In Bash on Linux run
+
+```bash
+set -eu
+work=$(mktemp -d)
+python3 tools/validate-driver-sdk.py --stable-candidate --framework net8.0 --artifacts "$work/sdk"
+python3 tools/validate-driver-sdk.py --stable-candidate --framework net10.0 --artifacts "$work/sdk10"
+```
+
+On Windows use the same arguments with Python and fresh absolute paths
+outside the checkout. Retain the logs, validation.json, packages.json
+and platform.json. Require exit zero, both versions and stableCandidate
+true, native execution and the expected failing IL2026 and IL3050 probe.
+The 20 archive records include nine crates, nine NuGets, the tool wheel
+and the dependency bundle. The synthetic drivers are test fixtures.
+Separate builds need not yield identical bytes. Use the same reviewed
+producer archives for all canonical consumers.
+
+On failure keep the diagnostics and retry with new output paths. These
+commands do not request Linux runtime isolation. They do not authorize
+publication, generate vendor approvals or replace the hosted platform
+and canonical package checks.

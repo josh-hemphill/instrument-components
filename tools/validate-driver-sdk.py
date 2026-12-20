@@ -49,17 +49,51 @@ def core_only_manifests(version, framework):
             '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>'+framework+'</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include="InstrumentComponents.Runtime" Version="[@SDK_VERSION@]"/><PackageReference Include="InstrumentComponents.Scpi" Version="[@SDK_VERSION@]"/></ItemGroup></Project>'.replace("@SDK_VERSION@", version))
 
 
+def package_versions():
+    packages = {}
+    for release in (SDK_RELEASE, HELPERS_RELEASE):
+        for key in ('rustPackages', 'nugetPackages'):
+            for name in release[key]:
+                packages[name] = release['version']
+    for name in ('instrument-components', 'instrument-synthetic-driver',
+                 'InstrumentComponents', 'InstrumentComponents.SyntheticDriver'):
+        packages[name] = SDK_VERSION
+    return packages
+
+
+def check_inventory(inventory):
+    versions = package_versions()
+    expected = {name: (f'{name}-{version}.crate' if name.startswith('instrument-')
+                       else f'{name}.{version}.nupkg') for name, version in versions.items()}
+    expected['instrument-driver-tools'] = f'instrument_driver_tools-{PYTHON_VERSION}-py3-none-any.whl'
+    expected['cargo-dependencies'] = 'cargo-dependencies.tar.gz'
+    for row in inventory:
+        name = row['package']
+        if expected.pop(name, None) != Path(row['archive']).name:
+            raise ValueError('Unexpected SDK archive: ' + name)
+    if expected:
+        raise ValueError('Missing SDK archives: ' + ', '.join(sorted(expected)))
+
+
 def main():
-    # Validate the exact declarations used below before building any artifacts.
     import runpy
-    runpy.run_path(str(ROOT/'tools/validate-sdk-release.py'))['validate'](ROOT)
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument('--stable-candidate', action='store_true',
+                        help='Require stable SDK and helper declarations for a local package proof')
     parser.add_argument('--artifacts', type=Path)
     parser.add_argument('--framework', choices=['net8.0', 'net10.0'], default='net8.0')
     parser.add_argument('--cpp-compiler')
     parser.add_argument('--isolate-runtime', action='store_true')
     parser.add_argument('--isolation-sudo', action='store_true', help='Run only Linux bubblewrap through sudo (hosted CI namespace policy)')
     args = parser.parse_args()
+    # Fail before creating outputs or invoking any build tools.
+    for name in ('sdk', 'helpers'):
+        validate = runpy.run_path(str(ROOT / f'tools/validate-{name}-release.py'))['validate']
+        try:
+            validate(ROOT, stable_candidate=args.stable_candidate)
+        except (ValueError, KeyError, OSError, ET.ParseError) as error:
+            parser.error(f'{name} declarations: {error}')
+    versions = package_versions()
     windows = platform.system() == 'Windows'
     if platform.machine().lower() not in ['x86_64', 'amd64'] or platform.system() not in ['Windows', 'Linux']:
         parser.error('Native x64 Linux or Windows required; cross-publication is not execution evidence')
@@ -141,7 +175,10 @@ def main():
         run('pack-'+name, ['cargo', 'package', '--offline', '--locked', '--allow-dirty', '--no-verify', '--manifest-path', source/'Cargo.toml'], source, cargo_env)
         archive = work/'cargo-target/package'/f'{name}-{version}.crate'
         with tarfile.open(archive) as packed:
-            check_rust_pins(tomllib.loads(packed.extractfile(f'{name}-{version}/Cargo.toml').read().decode('utf-8')))
+            manifest = tomllib.loads(packed.extractfile(f'{name}-{version}/Cargo.toml').read().decode('utf-8'))
+            if manifest['package']['name'] != name or manifest['package']['version'] != versions[name]:
+                raise ValueError('Packed crate identity mismatch: ' + name)
+            check_rust_pins(manifest)
             for entry in packed.getmembers():
                 if registry not in (registry/entry.name).resolve().parents or entry.issym() or entry.islnk(): raise RuntimeError('Invalid archive path')
             packed.extractall(registry, filter='data')
@@ -187,6 +224,8 @@ def main():
     for archive in sorted(feed.glob('*.nupkg')):
         with zipfile.ZipFile(archive) as packed:
             metadata=ET.fromstring(packed.read(next(n for n in packed.namelist() if n.endswith('.nuspec')))); name=metadata.find('.//{*}id').text
+            if metadata.findtext('.//{*}version') != versions[name]:
+                raise ValueError('Packed NuGet version mismatch: ' + name)
             dependencies={d.attrib['id'] for d in metadata.findall('.//{*}dependency')}
             if dependencies != expected[name]:raise RuntimeError(f'Unexpected {name} dependencies: {dependencies}')
             ranges={d.attrib['id']:d.attrib['version'] for d in metadata.findall('.//{*}dependency')}
@@ -249,8 +288,9 @@ def main():
     names={n.split('/')[0] for n in json.loads((core_dotnet/'obj/project.assets.json').read_text())['libraries']}
     if not core_names.issubset(names) or any(n not in core_names and not n.startswith('Microsoft.') for n in names):raise RuntimeError('Unexpected core closure: '+str(names))
     for archive in python_feed.glob('instrument_driver_tools-*.whl'):inventory.append(dict(package='instrument-driver-tools',archive=str(archive),sha256=hashlib.sha256(archive.read_bytes()).hexdigest()))
+    check_inventory(inventory)
     (work/'packages.json').write_text(json.dumps(inventory,indent=2)+'\n')
-    (work/'platform.json').write_text(json.dumps(dict(rid=rid,framework=args.framework,nativeExecuted=True,isolationExecuted=args.isolate_runtime,binary=str(binary),sha256=hashlib.sha256(binary.read_bytes()).hexdigest()),indent=2)+'\n')
+    (work/'platform.json').write_text(json.dumps(dict(sdkVersion=SDK_VERSION,helpersVersion=HELPERS_VERSION,stableCandidate=args.stable_candidate,rid=rid,framework=args.framework,nativeExecuted=True,isolationExecuted=args.isolate_runtime,binary=str(binary),sha256=hashlib.sha256(binary.read_bytes()).hexdigest()),indent=2)+'\n')
     print(f'PASS {rid}/{args.framework}: installed tool, packed default/async SDK/TestKit, generated consumers, core closure, native AOT and warning gate. Isolation={args.isolate_runtime}',flush=True)
 
 
