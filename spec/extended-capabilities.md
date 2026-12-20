@@ -153,18 +153,35 @@ the window edge is timely only while the outer budget remains. After a pending
 reply the host waits one interval, capped by the remaining window. Another
 exchange requires at least one full interval left in both the poll window
 and the workflow budget at admission, including time spent queued or
-obtaining the catalog capability. A short tail is spent
-waiting off the bus. If the workflow deadline comes first, the workflow
-reports Deadline with the pending acquisition unresolved and no stop or
-fetch. For a 20 ms window and 10 ms interval, a pending status
-at 9 ms leads to a wait until 19 ms and then a final 1 ms wait before stop.
+obtaining the catalog capability. The host waits out a short tail off the bus.
+
+The last accepted pending reply can precede the end of the window by nearly
+two intervals, or longer if scheduling or admission is delayed. With a 20 ms
+window and 10 ms interval, a pending reply at 1 ms leaves only 9 ms when the
+host wakes at 11 ms. Even if the scope is ready by then, the host skips the
+next poll and requests stop at 20 ms. `PendingAborted` establishes the last
+observed status and verified stop. A trigger could have arrived between them.
+Never infer a missed trigger or a DUT verdict from this result alone.
+
+Allow at least the required response time plus two intervals for polling,
+with additional margin for status exchanges, queuing and scheduling. The
+workflow timeout must also cover arming and the complete stop verification
+or fetch. The effective window ends at the earlier of the requested end
+and the workflow deadline. If they coincide or the workflow expires first,
+a still-pending acquisition has no time left for verified stop. The workflow
+reports `Deadline` and quarantines the client without stopping or fetching.
 
 Only an accepted pending reply and proof that no later poll reached the
 provider permit the verified stop path. An admission deadline may therefore
-leave an undispatched attempt in a successful report. A late result from any
-started exchange, even a pending result, is a fault. The workflow never
-interprets a transport timeout as pending. The outer budget and cancellation
-continue to apply while waiting, stopping and fetching. The host cannot
+leave an undispatched attempt in a successful report. Cancellation observed
+before poll dispatch leaves the acquisition pending and the client quarantined.
+If cancellation coincides with expiry at admission, the receipt still proves
+expiry before dispatch. Cancellation prevents the subsequent stop.
+
+A late result from any started exchange, even a pending result, is a fault.
+The workflow never interprets a transport timeout as pending. The outer
+budget and cancellation continue to apply while waiting, stopping and
+fetching. The host cannot
 interrupt admitted provider work or prove when an electrical trigger occurred.
 
 ### Manual applicability and qualification boundary

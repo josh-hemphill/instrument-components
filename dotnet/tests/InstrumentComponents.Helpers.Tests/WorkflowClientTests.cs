@@ -125,6 +125,17 @@ public sealed class WorkflowClientTests
     }
 
     [Fact]
+    public void BoundedScopePlanLimitsPollCountIncludingFractionalIntervals()
+    {
+        var capture = new ScopeCapturePlan([1], [1], new(TimeSpan.FromSeconds(1001)));
+        var interval = TimeSpan.FromMilliseconds(1);
+        var window = interval * 1_000_000;
+        _ = new BoundedScopeCapturePlan(capture, window, interval);
+        var error = Assert.Throws<WorkflowException>(() => new BoundedScopeCapturePlan(capture, window + TimeSpan.FromTicks(1), interval));
+        Assert.Equal(WorkflowErrorCode.InvalidPlan, error.Code);
+    }
+
+    [Fact]
     public async Task BoundedScopeDefaultClockRespectsFractionalDelays()
     {
         var clock = MonotonicWorkflowClock.Instance;
@@ -164,6 +175,13 @@ public sealed class WorkflowClientTests
         {
             switch (scenario, backend.Calls.Count)
             {
+                case ("cancel-admission", 2):
+                    stop.Cancel();
+                    break;
+                case ("expired-cancel-admission", 2):
+                    clock.Current = TimeSpan.FromMilliseconds(20);
+                    stop.Cancel();
+                    break;
                 case ("expired-first", 1):
                 case ("expired-admission", 2):
                     clock.Current = TimeSpan.FromMilliseconds(20);
@@ -185,6 +203,10 @@ public sealed class WorkflowClientTests
             delays++;
             switch (scenario)
             {
+                case "ready-in-tail" when delays == 1:
+                    Assert.Equal(TimeSpan.FromMilliseconds(11), clock.Current);
+                    backend.NotReadyCount = 0;
+                    break;
                 case "cancel-delay":
                 case "cancel-tail" when delays == 2: stop.Cancel(); break;
                 case "frozen-tail" when delays == 2: clock.Current = TimeSpan.FromMilliseconds(19); break;
@@ -219,6 +241,10 @@ public sealed class WorkflowClientTests
             {
                 case (_, OscilloscopeSingleRequest) when scenario.Contains("outer", StringComparison.Ordinal):
                     clock.Current = TimeSpan.FromMilliseconds(int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+                case ("ready-in-tail", OscilloscopeAbortAcquisitionRequest):
+                    Assert.Equal(0, backend.NotReadyCount);
+                    Assert.Equal(TimeSpan.FromMilliseconds(20), clock.Current);
                     break;
                 case ("expired-sliver", OscilloscopeAbortAcquisitionRequest):
                 case ("last-sliver", OscilloscopeAbortAcquisitionRequest):
@@ -265,18 +291,27 @@ public sealed class WorkflowClientTests
     private static void CheckScopeTranscript(string[] fields, Backend backend, WorkflowReport<ScopeAcquisition> report)
     {
         Assert.Equal(fields[6].Split(',').Select(name => "Oscilloscope" + name), backend.Calls.Select(op => op.ToString()));
-        var denied = report.Dispatches.Where(d => d.DeadlineBeforeDispatch);
-        if (fields[0].StartsWith("expired-", StringComparison.Ordinal))
+        var expired = fields[0].StartsWith("expired-", StringComparison.Ordinal);
+        var denied = report.Dispatches.Where(d => d.Disposition == DispatchDisposition.NeverDispatched);
+        if (expired || fields[0] == "cancel-admission")
         {
             var receipt = Assert.Single(denied);
             Assert.Equal(CatalogOperation.OscilloscopePollSingle, receipt.Operation);
-            Assert.Equal(DispatchDisposition.NeverDispatched, receipt.Disposition);
-            Assert.False(receipt.BackendStarted);
-            Assert.Equal(!fields[0].StartsWith("expired-precheck", StringComparison.Ordinal), receipt.RuntimeAdmissionAttempted);
+            Assert.Equal(expired, receipt.DeadlineBeforeDispatch);
+            Assert.Equal(fields[3] == "Cancelled", receipt.CallerCancellation);
+            Assert.False(receipt.RuntimeRecoveryRequired);
+            Assert.NotEqual(true, receipt.BackendStarted);
+            if (expired)
+            {
+                Assert.False(receipt.BackendStarted);
+                Assert.Equal(!fields[0].StartsWith("expired-precheck", StringComparison.Ordinal), receipt.RuntimeAdmissionAttempted);
+            }
             Assert.True(receipt.ProviderTerminal && !receipt.ValueValidated);
         }
         else Assert.Empty(denied);
-        Assert.Equal(backend.Calls, report.Dispatches.Where(d => !d.DeadlineBeforeDispatch).Select(d => d.Operation));
+        var dispatched = report.Dispatches.Where(d => d.Disposition != DispatchDisposition.NeverDispatched);
+        Assert.All(dispatched, d => Assert.False(d.DeadlineBeforeDispatch));
+        Assert.Equal(backend.Calls, dispatched.Select(d => d.Operation));
         Assert.Equal(fields[3], report.Termination.ToString());
         Assert.Equal(fields[5], report.FinalState.Backend.ToString());
         Assert.Null(report.PartialPrefix);

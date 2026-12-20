@@ -133,21 +133,32 @@ allow for arming and verified abort or fetch. Provider work can overrun a host
 deadline. Respect the reported client health and recovery requirements.
 
 Choose an interval longer than the worst status exchange measured on the
-commissioned interface, with margin for scheduling. Budget for arming before
-the first poll and for stopping or fetching after the window. The interval
-controls when another exchange can start. It cannot shorten an exchange
-already in progress.
+commissioned interface, with margin for scheduling. The interval cannot
+shorten an exchange already in progress. Allow at least the required
+response time plus two intervals for the window, with extra margin for
+provider and queue delays. The overall timeout must also cover arming
+and the complete stop verification or fetch.
 
 The first poll must start before the window closes. A validated reply exactly
 at the window edge is accepted while the outer budget remains. After a pending
 reply, wait one interval and start another exchange only if at least one full
 interval remains in both budgets at provider admission. Wait out any shorter
-tail without a bus lease. If the workflow budget expires first, report the
-deadline with the pending acquisition unresolved. Otherwise request verified
-stop under the remaining workflow budget. A refused poll
-can appear in the dispatch journal as never dispatched. A late reply from an
-admitted exchange is a fault. Fractional delays may round up on the system
-clock. A custom clock must advance monotonically through the requested delay.
+tail without a bus lease. If the remaining workflow budget caps the window,
+a still-pending acquisition reaches the deadline without time for verified
+stop. The client is quarantined. Otherwise the host requests verified stop
+under the remaining workflow budget.
+
+A refused poll can appear in the dispatch journal as never dispatched.
+If cancellation coincides with expiry at provider admission, the journal
+records expiry before dispatch and cancellation prevents the stop.
+A late reply from an admitted exchange is a fault. Fractional delays may
+round up on the system clock. A custom clock must advance monotonically
+through the requested delay.
+
+The final pending reply can precede the end of the window by nearly two
+intervals, or longer with scheduling or admission delays. A trigger can
+arrive after that observation and be discarded by the stop. Never treat
+`PendingAborted` alone as proof of a missed trigger.
 
 A completed report contains either `ScopeAcquisition::Captured` or
 `ScopeAcquisition::PendingAborted`. The latter requires both a pending reply

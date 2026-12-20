@@ -2505,6 +2505,19 @@ fn bounded_scope_requires_poll_and_verified_abort_before_arm_and_preserves_legac
         .is_err());
     }
 }
+#[test]
+fn bounded_scope_plan_limits_poll_count_including_fractional_intervals() {
+    let options = WorkflowOptions::new(Duration::from_secs(1001)).unwrap();
+    let capture = ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap();
+    let interval = Duration::from_millis(1);
+    let window = interval * 1_000_000;
+    assert!(BoundedScopeCapturePlan::new(capture.clone(), window, interval).is_ok());
+    let over = window + Duration::from_nanos(1);
+    assert!(matches!(
+        BoundedScopeCapturePlan::new(capture, over, interval),
+        Err(e) if e.code == WorkflowErrorCode::InvalidPlan
+    ));
+}
 fn scope_cases() -> impl Iterator<Item = [&'static str; 7]> {
     include_str!("data/scope-acquisition.tsv")
         .lines()
@@ -2551,9 +2564,15 @@ fn setup_scope_case(
     let cancellation = stop();
     let weak = Arc::downgrade(&t);
     let time = clock.clone();
+    let token = cancellation.clone();
     *t.on_catalog.lock().unwrap() = Some(Arc::new(move || {
         let n = calls(&weak.upgrade().unwrap()).len();
         match (case, n) {
+            ("cancel-admission", 2) => token.cancel(),
+            ("expired-cancel-admission", 2) => {
+                time.nanos.store(20_000_000, Ordering::Release);
+                token.cancel();
+            }
             ("expired-first", 1) | ("expired-admission", 2) => {
                 time.nanos.store(20_000_000, Ordering::Release)
             }
@@ -2566,10 +2585,18 @@ fn setup_scope_case(
         }
     }));
     let weak_clock = Arc::downgrade(&clock);
+    let weak = Arc::downgrade(&t);
     let token = cancellation.clone();
     *clock.on_delay.lock().unwrap() = Some(Arc::new(move || {
         let time = weak_clock.upgrade().unwrap();
         match case {
+            "ready-in-tail" if time.delays.load(Ordering::Acquire) == 1 => {
+                assert_eq!(time.nanos.load(Ordering::Acquire), 11_000_000);
+                weak.upgrade()
+                    .unwrap()
+                    .not_ready
+                    .store(0, Ordering::Release);
+            }
             "cancel-delay" => token.cancel(),
             "cancel-tail" if time.delays.load(Ordering::Acquire) == 2 => token.cancel(),
             "frozen-tail" if time.delays.load(Ordering::Acquire) == 2 => {
@@ -2631,6 +2658,10 @@ fn setup_scope_case(
                     Ordering::Release,
                 )
             }
+            ("ready-in-tail", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                assert_eq!(t.not_ready.load(Ordering::Acquire), 0);
+                assert_eq!(clock.nanos.load(Ordering::Acquire), 20_000_000);
+            }
             ("last-sliver" | "expired-sliver", CatalogRequest::OscilloscopeAbortAcquisition) => {
                 assert_eq!(clock.nanos.load(Ordering::Acquire), 20_000_000)
             }
@@ -2665,33 +2696,42 @@ fn assert_scope_case(row: [&str; 7], t: &Trace, report: WorkflowReport<ScopeAcqu
         expected,
         "{case}"
     );
+    let expired = case.starts_with("expired-");
     let denied: Vec<_> = report
         .dispatches
         .iter()
-        .filter(|d| d.deadline_before_dispatch)
+        .filter(|d| d.disposition == DispatchDisposition::NeverDispatched)
         .collect();
     assert_eq!(
         denied.len(),
-        usize::from(case.starts_with("expired-")),
+        usize::from(expired || case == "cancel-admission"),
         "{case}"
     );
     if let Some(d) = denied.first() {
         assert_eq!(d.operation, CatalogOperation::OscilloscopePollSingle);
-        assert_eq!(d.disposition, DispatchDisposition::NeverDispatched);
-        assert_eq!(d.backend_started, Some(false));
-        assert_eq!(
-            d.runtime_admission_attempted,
-            Some(!case.starts_with("expired-precheck")),
-            "{case}"
-        );
+        assert_eq!(d.deadline_before_dispatch, expired, "{case}");
+        assert_eq!(d.caller_cancellation, termination == "Cancelled", "{case}");
+        assert_ne!(d.runtime_recovery_required, Some(true), "{case}");
+        assert_ne!(d.backend_started, Some(true), "{case}");
+        if expired {
+            assert_eq!(d.backend_started, Some(false));
+            assert_eq!(
+                d.runtime_admission_attempted,
+                Some(!case.starts_with("expired-precheck")),
+                "{case}"
+            );
+        }
         assert!(d.provider_terminal && !d.value_validated);
     }
     assert_eq!(
         report
             .dispatches
             .iter()
-            .filter(|d| !d.deadline_before_dispatch)
-            .map(|d| d.operation)
+            .filter(|d| d.disposition != DispatchDisposition::NeverDispatched)
+            .map(|d| {
+                assert!(!d.deadline_before_dispatch);
+                d.operation
+            })
             .collect::<Vec<_>>(),
         calls(t),
         "{case}"

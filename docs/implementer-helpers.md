@@ -54,11 +54,13 @@ Keep the blocking recipe for those packages. In a matched source build,
 `BoundedScopeCapturePlan` requires both polling and verified abort alongside
 Single and CaptureWaveform. Reject unknown capabilities before programming.
 The last pending status plus a verified stop yields `PendingAborted`, without
-measurement or DUT verdict. Review the [operation contract](../spec/extended-capabilities.md#owned-single-acquisition-control)
+measurement or DUT verdict. The scope can still trigger between the last
+observation and stop. Review the [operation contract](../spec/extended-capabilities.md#owned-single-acquisition-control)
 and the [Rust](../crates/instrument-workflows/README.md#optional-bounded-scope-capture)
 or [.NET](../dotnet/src/InstrumentComponents.Workflows/README.md#optional-bounded-scope-capture)
-example. Rust callers with exhaustive matches on the catalog enums must
-handle the two added variants when rebuilding.
+example. When rebuilding Rust consumers, update exhaustive matches on
+the catalog enums and handle the new `ScopePoll` and `ScopeAbort` variants
+of `instrument_workflows::CatalogLifecycleRole`.
 
 ## Own the complete lifecycle
 

@@ -91,17 +91,25 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
         try { await _gate.WaitAsync(ct).ConfigureAwait(false); }
         finally { Interlocked.Decrement(ref _state.Waiting); }
     }
-    private async ValueTask<T> Run<T>(Operation operation, Func<IAsyncDeviceBackend, CancellationToken, ValueTask<T>> action, CancellationToken ct)
+    private async ValueTask<T> Run<T>(Operation operation, Func<IAsyncDeviceBackend, CancellationToken, ValueTask<T>> action,
+        CancellationToken ct, bool boundedPoll = false)
     {
+        void CheckBeforeDispatch()
+        {
+            if (!boundedPoll) ct.ThrowIfCancellationRequested();
+            else if (ct.IsCancellationRequested) throw CatalogInvocation.PollCancelled();
+        }
+
         using var shadow = CatalogInvocationFrame.Shadow();
-        Reentry(); _state.Check(); ct.ThrowIfCancellationRequested();
+        Reentry(); _state.Check(); CheckBeforeDispatch();
         using var wait = ProviderInvocationContext.BeginWait(this);
-        await Enter(ct).ConfigureAwait(false);
+        try { await Enter(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (boundedPoll) { throw CatalogInvocation.PollCancelled(); }
         Owner? owner = null;
         using var providerContext = ProviderInvocationContext.Enter(this);
         try
         {
-            _state.Check(); ct.ThrowIfCancellationRequested();
+            _state.Check(); CheckBeforeDispatch();
             if (RecoveryRequired && !DeviceHandle.ExplicitRecovery(operation)) throw Error(DriverErrorKind.SessionNeedsRecovery, "Recovery required.");
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, "Operation unavailable.");
             owner = new(this, Context.Value); Context.Value = owner; Volatile.Write(ref _state.Active, 1);
@@ -110,6 +118,8 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
                 ValueTask<T> operationTask;
                 using (CatalogInvocationFrame.ShadowSynchronous()) operationTask = action(_backend!, ct);
                 var result = await ProviderAwait.Observe(operationTask);
+                // Preserve a proven refusal even when cancellation races expiry.
+                if (boundedPoll && result is null) return result;
                 ct.ThrowIfCancellationRequested();
                 if (DeviceHandle.ExplicitRecovery(operation)) Volatile.Write(ref _state.Recovery, 0);
                 return result;
@@ -124,13 +134,15 @@ public sealed class NativeDeviceHandle : IAsyncDisposable, Drivers.Catalog.IAsyn
         }, cancellationToken).ConfigureAwait(false);
     }
     /// <summary>One bounded PollSingle. Null proves expiry before the catalog call.
+    /// Expiry at admission takes precedence over concurrent cancellation.
+    /// Earlier cancellation throws a DriverException with kind CancelledBeforeDispatch.
     /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
     public ValueTask<Drivers.Catalog.CatalogReply?> TryPollSingleBeforeAsync(InvocationDeadline deadline, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(deadline);
         var request = new Drivers.Catalog.OscilloscopePollSingleRequest();
         return Run<Drivers.Catalog.CatalogReply?>(Drivers.Catalog.CatalogOperations.Runtime(request.Operation),
-            (backend, ct) => CatalogInvocation.InvokeAsync(backend, request, ct, deadline), cancellationToken);
+            (backend, ct) => CatalogInvocation.InvokeAsync(backend, request, ct, deadline), cancellationToken, boundedPoll: true);
     }
     public ValueTask<Measurement> MeasureVoltageDcAsync(double? range = null, CancellationToken cancellationToken = default)
     {

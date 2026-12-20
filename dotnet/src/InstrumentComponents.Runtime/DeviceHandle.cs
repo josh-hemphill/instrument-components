@@ -61,7 +61,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         finally { Interlocked.Decrement(ref _waiting); }
     }
 
-    internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action)
+    internal T Run<T>(Operation operation, Func<IDeviceBackend, T> action, bool boundedPoll = false)
     {
         using var shadow = CatalogInvocationFrame.ShadowSynchronous();
         CheckLifecycle();
@@ -75,7 +75,15 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             if (!Operations.Contains(operation)) throw Error(DriverErrorKind.UnsupportedOperation, operation.ToString());
             Volatile.Write(ref _operationThread, Environment.CurrentManagedThreadId);
             using var providerContext = ProviderInvocationContext.Enter(this);
-            try { var result=action(_backend!);InvocationCancellation.Check(true);if(ExplicitRecovery(operation))_needsRecovery=false;return result; }
+            try
+            {
+                var result = action(_backend!);
+                // Preserve a proven refusal even when cancellation races expiry.
+                if (boundedPoll && result is null) return result;
+                InvocationCancellation.Check(true);
+                if (ExplicitRecovery(operation)) _needsRecovery = false;
+                return result;
+            }
             catch (Exception ex)
             {
                 try { if(ex is not DriverException { Kind: DriverErrorKind.CancelledBeforeDispatch }) InvocationCancellation.Check(true); }
@@ -99,6 +107,8 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
         using var scope=InvocationCancellation.Enter(cancellationToken);InvocationCancellation.Check(false);return Invoke(request);
     }
     /// <summary>One bounded PollSingle. Null proves expiry before the catalog call.
+    /// Expiry at admission takes precedence over concurrent cancellation.
+    /// Earlier cancellation throws a DriverException with kind CancelledBeforeDispatch.
     /// Admission includes waiting and capability lookup. The caller must check reply time.</summary>
     public Drivers.Catalog.CatalogReply? TryPollSingleBefore(InvocationDeadline deadline, CancellationToken cancellationToken = default)
     {
@@ -112,7 +122,7 @@ public sealed class DeviceHandle : IDisposable, Drivers.Catalog.ICatalogExecutor
             if (!deadline.AdmitPoll(request)) return null;
             InvocationCancellation.Check(false);
             return CatalogInvocation.Invoke(catalog, request);
-        });
+        }, boundedPoll: true);
     }
     public DmmView Dmm => new(this);
     public PowerSupplyView Psu => new(this);

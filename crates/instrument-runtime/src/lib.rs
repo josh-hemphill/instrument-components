@@ -630,6 +630,14 @@ impl DeviceHandle {
         operation: Operation,
         f: impl FnOnce(&mut dyn DeviceBackend) -> Result<T>,
     ) -> Result<T> {
+        self.run_with_admission(operation, f, |_| true)
+    }
+    fn run_with_admission<T>(
+        &self,
+        operation: Operation,
+        f: impl FnOnce(&mut dyn DeviceBackend) -> Result<T>,
+        dispatched: impl FnOnce(&T) -> bool,
+    ) -> Result<T> {
         #[cfg(feature = "async")]
         let _shadow = attachment::AmbientScope::shadow();
         self.lifecycle()?;
@@ -659,11 +667,14 @@ impl DeviceHandle {
             "provider invocation panicked",
         )
         .and_then(|value| value);
-        let result = if matches!(&result,Err(e)if e.kind==ErrorKind::CancelledBeforeDispatch) {
-            result
-        } else {
-            instrument_api::cancellation::check(true).and(result)
-        };
+        // An admission refusal is terminal. A concurrent stop cannot turn it
+        // into a cancellation after dispatch or require provider recovery.
+        match &result {
+            Ok(value) if !dispatched(value) => return result,
+            Err(e) if e.kind == ErrorKind::CancelledBeforeDispatch => return result,
+            _ => {}
+        }
+        let result = instrument_api::cancellation::check(true).and(result);
         if result.is_ok() && explicit_recovery(operation) {
             session.needs_recovery = false;
         }
@@ -952,6 +963,8 @@ pub(crate) fn explicit_recovery(operation: Operation) -> bool {
 
 impl DeviceHandle {
     /// One bounded PollSingle. None proves expiry before the catalog call.
+    /// Expiry at admission takes precedence over concurrent cancellation.
+    /// Earlier cancellation returns CancelledBeforeDispatch without recovery.
     /// Admission includes handle waiting and capability lookup. An admitted call
     /// always drains and still requires a caller-side reply deadline check.
     pub fn try_poll_single_before(
@@ -959,21 +972,25 @@ impl DeviceHandle {
         mut deadline: InvocationDeadline,
     ) -> Result<Option<CatalogReply>> {
         let request = CatalogRequest::OscilloscopePollSingle;
-        self.run(Operation::Catalog(request.operation()), |b| {
-            let catalog = b.catalog().ok_or_else(|| {
-                error(
-                    ErrorKind::DriverContractViolation,
-                    "catalog accessor removed",
-                )
-            })?;
-            if !deadline.admit_poll()? {
-                return Ok(None);
-            }
-            instrument_api::cancellation::check(false)?;
-            let reply = catalog.invoke(request.clone())?;
-            reply.validate(&request)?;
-            Ok(Some(reply))
-        })
+        self.run_with_admission(
+            Operation::Catalog(request.operation()),
+            |b| {
+                let catalog = b.catalog().ok_or_else(|| {
+                    error(
+                        ErrorKind::DriverContractViolation,
+                        "catalog accessor removed",
+                    )
+                })?;
+                if !deadline.admit_poll()? {
+                    return Ok(None);
+                }
+                instrument_api::cancellation::check(false)?;
+                let reply = catalog.invoke(request.clone())?;
+                reply.validate(&request)?;
+                Ok(Some(reply))
+            },
+            Option::is_some,
+        )
     }
 
     /// Cancellation is cooperative; a synchronous transfer retains ownership until it drains.

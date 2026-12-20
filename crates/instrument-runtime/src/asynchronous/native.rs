@@ -1173,14 +1173,19 @@ impl NativeDeviceHandle {
         result
     }
     /// One bounded PollSingle. None proves expiry after obtaining the handle
-    /// but before calling the catalog. The caller must also check reply time.
+    /// but before calling the catalog. Expiry at admission takes precedence
+    /// over concurrent cancellation. Earlier cancellation returns
+    /// CancelledBeforeDispatch. The caller must also check reply time.
     pub async fn try_poll_single_before(
         &self,
         mut deadline: InvocationDeadline,
     ) -> Result<Option<CatalogReply>> {
+        instrument_api::cancellation::check(false)?;
         let request = CatalogRequest::OscilloscopePollSingle;
         self.run(Operation::Catalog(request.operation()), move |b| {
             Box::pin(async move {
+                // The stop may have arrived while waiting for the handle.
+                instrument_api::cancellation::check(false)?;
                 let catalog = b.catalog().ok_or_else(|| {
                     error(
                         ErrorKind::DriverContractViolation,

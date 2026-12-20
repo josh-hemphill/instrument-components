@@ -12,6 +12,7 @@ malformed-abort	2	0	Failed	DriverContractViolation	Unknown	Single,PollSingle,Pol
 timeout-abort	2	0	Failed	Timeout	Unknown	Single,PollSingle,PollSingle,AbortAcquisition
 late-abort	2	0	Deadline	-	Unknown	Single,PollSingle,PollSingle,AbortAcquisition
 cancel-abort	2	0	Cancelled	-	Unknown	Single,PollSingle,PollSingle,AbortAcquisition
+ready-in-tail	2	1	Complete	PendingAborted	None	Single,PollSingle,AbortAcquisition
 last-sliver	1	9	Complete	PendingAborted	None	Single,PollSingle,AbortAcquisition
 fractional	2	0	Complete	PendingAborted	None	Single,PollSingle,PollSingle,AbortAcquisition
 edge-second	1	0	Complete	Captured	None	Single,PollSingle,PollSingle,CaptureWaveform
@@ -20,6 +21,8 @@ late-second-pending	2	0	Deadline	-	Unknown	Single,PollSingle,PollSingle
 expired-first	0	0	Deadline	-	ScopePending	Single
 expired-precheck	1	0	Complete	PendingAborted	None	Single,PollSingle,AbortAcquisition
 expired-precheck-workflow	1	0	Deadline	-	ScopePending	Single,PollSingle
+cancel-admission	1	0	Cancelled	-	ScopePending	Single,PollSingle
+expired-cancel-admission	1	0	Cancelled	-	ScopePending	Single,PollSingle
 expired-admission	1	0	Complete	PendingAborted	None	Single,PollSingle,AbortAcquisition
 outer-sliver	1	985	Deadline	-	ScopePending	Single,PollSingle
 outer-equal	1	980	Complete	Captured	None	Single,PollSingle,PollSingle,CaptureWaveform

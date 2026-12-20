@@ -31,6 +31,9 @@ internal static class CatalogInvocation
         }
         return Copy(reply, request);
     }
+    internal static DriverException PollCancelled()
+        => new(DriverErrorKind.CancelledBeforeDispatch, "Poll cancelled before provider dispatch.");
+
     internal static async ValueTask<CatalogReply?> InvokeAsync(IAsyncDeviceBackend backend,
         CatalogRequest request, CancellationToken cancellationToken, InvocationDeadline? pollDeadline = null)
     {
@@ -44,7 +47,7 @@ internal static class CatalogInvocation
             if (pollDeadline is not null)
             {
                 if (!pollDeadline.AdmitPoll((OscilloscopePollSingleRequest)request)) return null;
-                cancellationToken.ThrowIfCancellationRequested();
+                if (cancellationToken.IsCancellationRequested) throw PollCancelled();
             }
             operation = catalog.InvokeAsync(request, cancellationToken);
         }
