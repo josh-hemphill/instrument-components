@@ -224,3 +224,34 @@ counters. Inspect the first failed command or mismatched report and
 repeat in a fresh directory after correction. Regenerate the producer
 receipt for any changed commit. These are managed source tests. They
 do not qualify installed packages, Native AOT or physical devices.
+
+### Check each Rust driver independently
+
+On Linux, use Python 3.12+, rustup with Rust 1.85.0 and a C linker.
+Run from the repository root immediately after the stable five-vendor
+producer. Keep its trusted build directory, including the staged vendor
+sources and unpacked payload. Set `build` to that directory and `out` to
+a fresh external path. Use the same checkout and commit as the producer.
+
+```bash
+set -eu
+python3 -B validation/rehearsal/test_vendor_rust.py -v
+python3 -B validation/rehearsal/vendor_rust.py "$build" "$(git rev-parse HEAD)" "$out"
+```
+
+Each standalone consumer resolves its own driver, API, Runtime, Scpi
+and TestKit from the local registry. The gate compares the five stable
+pins and Cargo checksums with the verified inventory, then runs the
+default and async release builds with frozen locks. Require 15 successful
+phases and the exact case totals in each mode. Keithley contributes 297,
+Keysight 1,900, Rigol 203, Siglent 134 and Tektronix 702, totaling 3,236.
+
+Keep the `stable-vendor-rust` logs, manifests, locks, `home/config.toml`,
+execution record and final proof with the same run's bundle. The upload
+retains available diagnostics on failure. Failures before staging may
+leave only the job log. On failure, inspect the
+first failing phase or binding, correct the producer or consumer and
+repeat in a fresh directory. These synthetic Linux checks exercise
+standalone package dependencies. Production SDK approval, vendor
+publication, cross-platform composition and physical qualification
+remain separate.
