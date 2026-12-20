@@ -31,12 +31,12 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inspect_package(package):
+def inspect_package(package, version=VERSION):
     with zipfile.ZipFile(package) as archive:
         require(sorted(archive.namelist()) == sorted(DLLS + [META]), "archive roster")
         root = ET.fromstring(archive.read(META))
         require(root.tag.split("}")[-1] == "Package" and
-                root.get("Name") == PLUGIN and root.get("Version") == VERSION, "package identity")
+                root.get("Name") == PLUGIN and root.get("Version") == version, "package identity")
         paths = [item.attrib["Path"] for item in root.findall("{*}Files/{*}File")]
         require(sorted(paths) == sorted(DLLS), "manifest roster")
         return {name: hashlib.sha256(archive.read(name)).hexdigest() for name in DLLS}
@@ -117,11 +117,14 @@ def external(app, name):
     return app / dll
 
 
-def compose(out, env):
-    app = out / "external"
+def compose(out, env, *, supplied=None, app=None):
+    app = app or out / "external"
     app.mkdir()
     inputs = {Path(name).stem: out / "runtime" / name for name in DLLS}
-    inputs.update({name: external(app, name) for name in EXTERNAL})
+    if supplied is None:
+        supplied = {name: external(app, name) for name in EXTERNAL}
+    require(set(supplied) == set(EXTERNAL), "external roster")
+    inputs.update(supplied)
     (app / "inputs.json").write_text(json.dumps(inputs, default=str))
     project = ET.fromstring("""<Project Sdk="Microsoft.NET.Sdk">
       <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework>
@@ -146,6 +149,7 @@ def compose(out, env):
             "missing managed result")
     require(sha(app / "bin/Release/net8.0/OpenTap.dll") == engine(Path(env["NUGET_PACKAGES"])),
             "second host engine")
+    return host.stdout
 
 
 def main(runtime, work):
