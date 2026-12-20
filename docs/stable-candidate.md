@@ -194,3 +194,31 @@ Keep the candidate, lock, compiler logs, command records, test logs and
 success proof together. For a failure, inspect the first failing phase,
 fix the staged inputs or environment, and repeat with a new output path.
 A changed commit needs a matching new SDK producer run.
+
+### Test the staged .NET workspace
+
+Run from the repository root with Git, Python 3.12+, .NET SDK 10, both
+.NET 8 and 10 runtimes and NuGet access. Keep the same commit and SDK
+producer directory used above. Use a short external path on Windows.
+
+```bash
+set -eu
+python3 -B validation/stable-sdk/test_managed_workspace.py -v
+python3 -B validation/stable-sdk/managed_workspace.py "$work/sdk/feed/candidate.json" "$work/managed"
+```
+
+Linux and Windows jobs compare a fresh Git archive after version
+substitution with the SDK candidate receipt, then build the Release
+solution. The five solution test projects run on .NET 8. Helpers is
+outside the solution and runs separately on both .NET 8 and 10. Every
+test command excludes the Hardware category, and the runner removes
+`INSTRUMENT_RESOURCE`. The OpenTAP plan uses the neutral mock device.
+
+Require seven nonempty passing TRX reports with no skipped results,
+the mock plan success marker and a final proof before five-vendor
+packaging. Retain the stable-managed artifacts for both operating systems.
+Check each report against its framework, assembly, result identities and
+counters. Inspect the first failed command or mismatched report and
+repeat in a fresh directory after correction. Regenerate the producer
+receipt for any changed commit. These are managed source tests. They
+do not qualify installed packages, Native AOT or physical devices.
