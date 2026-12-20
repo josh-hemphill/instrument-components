@@ -10,6 +10,8 @@ on:
       - 'tools/validate-opentap-release.py'
       - 'validation/root-packages/**'
       - 'validation/opentap-release/**'
+      - 'validation/neutral/OpaqueDevice.cs'
+      - 'spec/opentap-guidance-coverage.json'
       - 'dotnet/src/InstrumentComponents.OpenTap/package.xml'
       - 'tools/validate-driver-sdk.py'
       - 'tools/validate-canonical-sdk.py'
@@ -127,6 +129,7 @@ jobs:
             ${{ runner.temp }}/sdk/root/*.log
             ${{ runner.temp }}/sdk/root/packages/*
             ${{ runner.temp }}/sdk/root/consumer-artifacts/**
+            ${{ runner.temp }}/sdk/root/consumer-inputs/**
             ${{ runner.temp }}/sdk/root/*-consumer/Cargo.lock
             ${{ runner.temp }}/sdk/root/visa-sdk-provider/rust/Cargo.lock
             ${{ runner.temp }}/sdk/root/visa-sdk-provider/*.json
@@ -134,5 +137,6 @@ jobs:
             ${{ runner.temp }}/sdk/root/visa-sdk-provider/native/VisaDriverProof*
             ${{ runner.temp }}/sdk/root/tap/*.TapPackage
             ${{ runner.temp }}/sdk/root/installed-*/*.json
+            ${{ runner.temp }}/sdk/root/installed-*/dependencies/**
             ${{ runner.temp }}/sdk/root/installed-*/*.log
           if-no-files-found: error

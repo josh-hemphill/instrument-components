@@ -58,7 +58,8 @@ class Integrity(unittest.TestCase):
     def test_install(self):
         expected = {n + '.dll': hashlib.sha256(n.encode()).hexdigest() for n in root.DLL_PACKAGES}
         rows = [dict(identity=n + ', Version=1', sha256=expected[n + '.dll']) for n in root.DLL_PACKAGES]
-        proof = dict(framework='net8.0', hostOpenTapPackageVersion='9.32.2',
+        proof = dict(hardwareValidated=False, nativeAotClaim=False,
+                     framework='net8.0', hostOpenTapPackageVersion='9.32.2',
                      packageSha256='digest', installedDllSha256=expected,
                      consumer=dict(loadedAssemblies=rows))
 
@@ -67,7 +68,8 @@ class Integrity(unittest.TestCase):
 
         check()
         check(consumer=dict(loadedAssemblies=[r for r in rows if not r['identity'].startswith('InstrumentComponents,')]))
-        for changes in [dict(packageSha256='bad'), dict(installedDllSha256={}), dict(framework='net10.0'),
+        for changes in [dict(hardwareValidated=True), dict(nativeAotClaim=True),
+                        dict(packageSha256='bad'), dict(installedDllSha256={}), dict(framework='net10.0'),
                         dict(hostOpenTapPackageVersion='9.35.0')]:
             with self.assertRaisesRegex(ValueError, 'Installed'):
                 check(**changes)

@@ -114,6 +114,8 @@ def check_package(path, version, expected):
 
 
 def check_install(proof, framework, host, digest, expected):
+    if proof.get('hardwareValidated') is not False or proof.get('nativeAotClaim') is not False:
+        raise ValueError('Installed proof must exclude hardware and Native AOT claims')
     if (proof['framework'], proof['hostOpenTapPackageVersion'], proof['packageSha256'],
             proof['installedDllSha256']) != (framework, host, digest, expected):
         raise ValueError('Installed package binding mismatch')
