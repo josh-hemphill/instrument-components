@@ -5,6 +5,14 @@ on:
     paths:
       - '.github/workflows/stable-sdk.yml'
       - 'validation/stable-sdk/**'
+      - 'tools/validate-root-packages.py'
+      - 'tools/validate-visa-driver-sdk.py'
+      - 'tools/validate-opentap-release.py'
+      - 'validation/root-packages/**'
+      - 'validation/opentap-release/**'
+      - 'validation/neutral/OpaqueDevice.cs'
+      - 'spec/opentap-guidance-coverage.json'
+      - 'dotnet/src/InstrumentComponents.OpenTap/package.xml'
       - 'tools/validate-driver-sdk.py'
       - 'tools/validate-canonical-sdk.py'
       - 'tools/driver-tools/src/instrument_driver_tools/feeds.py'
@@ -34,6 +42,7 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev bubblewrap
       - run: python validation/stable-sdk/test_rehearse.py -v
+      - run: python validation/stable-sdk/test_root_packages.py -v
       - id: pack
         run: |
           python validation/stable-sdk/rehearse.py produce "$RUNNER_TEMP/sdk" --isolation-sudo
@@ -110,4 +119,24 @@ jobs:
             ${{ runner.temp }}/sdk/proof/*.log
             ${{ runner.temp }}/sdk/proof/*.lock
             ${{ runner.temp }}/sdk/proof/native/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-root-${{ matrix.os }}-${{ matrix.framework }}
+          path: |
+            ${{ runner.temp }}/sdk/root/*.json
+            ${{ runner.temp }}/sdk/root/*.log
+            ${{ runner.temp }}/sdk/root/packages/*
+            ${{ runner.temp }}/sdk/root/consumer-artifacts/**
+            ${{ runner.temp }}/sdk/root/consumer-inputs/**
+            ${{ runner.temp }}/sdk/root/*-consumer/Cargo.lock
+            ${{ runner.temp }}/sdk/root/visa-sdk-provider/rust/Cargo.lock
+            ${{ runner.temp }}/sdk/root/visa-sdk-provider/*.json
+            ${{ runner.temp }}/sdk/root/visa-sdk-provider/*.log
+            ${{ runner.temp }}/sdk/root/visa-sdk-provider/native/VisaDriverProof*
+            ${{ runner.temp }}/sdk/root/tap/*.TapPackage
+            ${{ runner.temp }}/sdk/root/installed-*/*.json
+            ${{ runner.temp }}/sdk/root/installed-*/dependencies/**
+            ${{ runner.temp }}/sdk/root/installed-*/*.log
           if-no-files-found: error

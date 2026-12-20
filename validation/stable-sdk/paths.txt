@@ -35,3 +35,6 @@ validation/scpi/rust-tests/Cargo.toml
 validation/helpers/rust-consumer/Cargo.toml
 validation/driver-sdk/dotnet-consumer/AotConsumer.csproj
 validation/driver-sdk/dotnet-provider/InstrumentComponents.SyntheticDriver.csproj
+validation/root-packages/visa-driver-sdk/rust/Cargo.toml
+validation/root-packages/visa-driver-sdk/rust/Cargo.lock
+dotnet/src/InstrumentComponents.OpenTap/package.xml
