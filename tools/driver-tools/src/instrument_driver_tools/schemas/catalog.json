@@ -2661,6 +2661,22 @@
       "parameters": [],
       "result": "spectrum_time_trace",
       "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopePollSingle",
+      "kind": "Oscilloscope",
+      "method": "poll_single",
+      "parameters": [],
+      "result": "boolean",
+      "unit": "Unknown"
+    },
+    {
+      "id": "OscilloscopeAbortAcquisition",
+      "kind": "Oscilloscope",
+      "method": "abort_acquisition",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown"
     }
   ],
   "removedStructuralSymbols": [

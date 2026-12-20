@@ -163,6 +163,21 @@ internal static class RecipeEngine
         var series = new ObservationSeries(unit, Array.AsReadOnly(accepted.ToArray()));
         return Finish(recipeId, session, series, failure, cleanup, token, primaryCallerStopped: primaryCallerStopped);
     }
+    private static async Task FetchChannels(RecipeSession session, ScopeCapturePlan plan, List<ChannelCapture> captures, CancellationToken token)
+    {
+        int total = 0;
+        foreach (var channel in plan.Channels)
+        {
+            var waveform = (await session.Invoke(new OscilloscopeCaptureWaveformRequest(channel)).ConfigureAwait(false)).IntoCalibratedWaveform();
+            if (plan.HostDeclaredRepresentation is { } representation && waveform.Representation != representation)
+                throw new WorkflowException(WorkflowErrorCode.MetadataMismatch, "Captured representation differs from host preconfiguration declaration.");
+            total = checked(total + waveform.Volts.Count);
+            if (total > plan.MaxTotalVoltageValues) throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Capture exceeds accepted voltage-value bound.");
+            session.Budget.Check(token);
+            captures.Add(new(channel, waveform));
+        }
+        session.Budget.Check(token);
+    }
     internal static async Task<WorkflowReport<ScopeCaptureGroup>> Capture(RecipeSession session, ScopeCapturePlan plan, CancellationToken token)
     {
         var recipeId = Guid.NewGuid(); var captures = new List<ChannelCapture>(); Exception? failure = null; bool? primaryCallerStopped = null;
@@ -170,22 +185,71 @@ internal static class RecipeEngine
         {
             (await session.Invoke(new OscilloscopeSingleRequest()).ConfigureAwait(false)).IntoUnit();
             (await session.Invoke(new OscilloscopeWaitSingleRequest()).ConfigureAwait(false)).IntoUnit();
-            int total = 0;
-            foreach (var channel in plan.Channels)
-            {
-                var waveform = (await session.Invoke(new OscilloscopeCaptureWaveformRequest(channel)).ConfigureAwait(false)).IntoCalibratedWaveform();
-                if (plan.HostDeclaredRepresentation is { } representation && waveform.Representation != representation)
-                    throw new WorkflowException(WorkflowErrorCode.MetadataMismatch, "Captured representation differs from host preconfiguration declaration.");
-                total = checked(total + waveform.Volts.Count);
-                if (total > plan.MaxTotalVoltageValues) throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Capture exceeds accepted voltage-value bound.");
-                session.Budget.Check(token);
-                captures.Add(new(channel, waveform));
-            }
-            session.Budget.Check(token);
+            await FetchChannels(session, plan, captures, token).ConfigureAwait(false);
         }
         catch (Exception error) { failure = error; primaryCallerStopped = StopAtFailure(error, session, token); }
         return Finish(recipeId, session, new ScopeCaptureGroup(Array.AsReadOnly(captures.ToArray())), failure, [], token, primaryCallerStopped: primaryCallerStopped);
     }
+    private static async ValueTask WaitScope(RecipeSession session, TimeSpan start, TimeSpan delay)
+    {
+        await session.Delay(delay).ConfigureAwait(false);
+        if (session.Budget.Elapsed < start + delay)
+            throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Scope delay ended before the next poll was allowed.");
+    }
+    internal static async Task<WorkflowReport<ScopeAcquisition>> CaptureBounded(
+        RecipeSession session, BoundedScopeCapturePlan plan, CancellationToken token)
+    {
+        var recipeId = Guid.NewGuid();
+        ScopeAcquisition? outcome = null;
+        Exception? failure = null;
+        try
+        {
+            (await session.Invoke(new OscilloscopeSingleRequest()).ConfigureAwait(false)).IntoUnit();
+            var deadline = session.Budget.BeginScopeWindow(plan.PollWindow);
+            var pending = false;
+            while (true)
+            {
+                bool ready;
+                try { ready = (await session.Invoke(new OscilloscopePollSingleRequest()).ConfigureAwait(false)).IntoBoolean(); }
+                catch (WorkflowException error) when (pending && error.Code == WorkflowErrorCode.Deadline &&
+                    session.FailedAttempt(error) is { Operation: CatalogOperation.OscilloscopePollSingle,
+                        Disposition: DispatchDisposition.NeverDispatched, DeadlineBeforeDispatch: true,
+                        BackendStarted: false, ValueValidated: false, ProviderTerminal: true, RuntimeRecoveryRequired: false })
+                {
+                    break;
+                }
+                var elapsed = session.Budget.SampledElapsed;
+                if (ready)
+                {
+                    var captures = new List<ChannelCapture>();
+                    await FetchChannels(session, plan.Capture, captures, token).ConfigureAwait(false);
+                    outcome = new ScopeAcquisition.Captured(new(Array.AsReadOnly(captures.ToArray())));
+                    break;
+                }
+
+                pending = true;
+                session.Budget.RequirePollInterval(deadline, plan.PollInterval);
+                var remaining = deadline - elapsed;
+                var delay = remaining < plan.PollInterval ? remaining : plan.PollInterval;
+                if (delay > TimeSpan.Zero)
+                    await WaitScope(session, elapsed, delay).ConfigureAwait(false);
+                if (deadline - session.Budget.SampledElapsed < plan.PollInterval) break;
+            }
+            if (outcome is null)
+            {
+                // A pending observation with no later dispatch. Finish any short
+                // tail off the bus, then use the outer workflow budget for stop.
+                session.Budget.Check(token);
+                var now = session.Budget.SampledElapsed;
+                if (now < deadline) await WaitScope(session, now, deadline - now).ConfigureAwait(false);
+                (await session.Invoke(new OscilloscopeAbortAcquisitionRequest()).ConfigureAwait(false)).IntoUnit();
+                outcome = new ScopeAcquisition.PendingAborted();
+            }
+        }
+        catch (Exception error) { failure = error; }
+        return Finish(recipeId, session, outcome, failure, [], token, allowPartialData: false);
+    }
+
     internal static async Task<WorkflowReport<ZeroSpanCapture>> ZeroSpan(RecipeSession session, ZeroSpanPlan plan, CancellationToken token)
     {
         var recipeId = Guid.NewGuid(); ZeroSpanCapture? capture = null, rejected = null; Exception? failure = null; bool? primaryCallerStopped = null;

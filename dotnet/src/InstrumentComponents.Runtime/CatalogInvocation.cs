@@ -31,8 +31,11 @@ internal static class CatalogInvocation
         }
         return Copy(reply, request);
     }
-    internal static async ValueTask<CatalogReply> InvokeAsync(IAsyncDeviceBackend backend,
-        CatalogRequest request, CancellationToken cancellationToken)
+    internal static DriverException ScopeCancelled()
+        => new(DriverErrorKind.CancelledBeforeDispatch, "Scope operation cancelled before provider dispatch.");
+
+    internal static async ValueTask<ScopeDispatch> InvokeAsync(IAsyncDeviceBackend backend,
+        CatalogRequest request, CancellationToken cancellationToken, InvocationDeadline? scopeDeadline = null)
     {
         using var shadow = CatalogInvocationFrame.Shadow();
         ValueTask<CatalogReply> operation;
@@ -41,11 +44,12 @@ internal static class CatalogInvocation
             IAsyncCatalogBackend catalog;
             try { catalog = DeviceHandle.Capability(backend.Catalog); }
             catch (Exception failure) { throw Contract("Catalog capability accessor failed.", failure); }
+            if (scopeDeadline?.ScopeRefusal(request, cancellationToken) is { } refusal) return refusal;
             operation = catalog.InvokeAsync(request, cancellationToken);
         }
         var reply = await ProviderAwait.Observe(operation);
         using var projection = CatalogInvocationFrame.ShadowSynchronous();
-        return Copy(reply, request);
+        return new ScopeDispatch(Copy(reply, request));
     }
     private static CatalogReply Copy(CatalogReply reply, CatalogRequest request)
     {

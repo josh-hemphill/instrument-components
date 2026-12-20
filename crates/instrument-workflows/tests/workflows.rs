@@ -18,8 +18,11 @@ struct Trace {
     opens: AtomicUsize,
     fail: AtomicBool,
     error_kind: Mutex<Option<ErrorKind>>,
+    on_catalog: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     on_open: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     not_ready: AtomicUsize,
+    invalid_status: AtomicBool,
+    omitted_operation: Mutex<Option<Operation>>,
     settings: Mutex<Settings>,
     #[cfg(feature = "async")]
     native_pending: AtomicBool,
@@ -52,6 +55,12 @@ fn ops() -> BTreeSet<Operation> {
 }
 struct Backend(Arc<Trace>);
 impl Backend {
+    fn catalog_lookup(&self) {
+        let hook = self.0.on_catalog.lock().unwrap().clone();
+        if let Some(hook) = hook {
+            hook();
+        }
+    }
     fn reply(&self, request: CatalogRequest) -> Result<CatalogReply> {
         self.0.calls.lock().unwrap().push(request.clone());
         let hook = self.0.hook.lock().unwrap().clone();
@@ -84,7 +93,19 @@ impl Backend {
                     envelope_bin_duration_s: None,
                 }))
             }
-            CatalogRequest::SpectrumAnalyzerReadSweepComplete { .. } => {
+            CatalogRequest::OscilloscopeAbortAcquisition
+                if self.0.invalid_status.load(Ordering::Acquire) =>
+            {
+                return Ok(CatalogReply::Boolean(true))
+            }
+            CatalogRequest::OscilloscopePollSingle
+                if self.0.invalid_status.load(Ordering::Acquire)
+                    && self.0.not_ready.load(Ordering::Acquire) == 0 =>
+            {
+                return Ok(CatalogReply::Unit)
+            }
+            CatalogRequest::OscilloscopePollSingle
+            | CatalogRequest::SpectrumAnalyzerReadSweepComplete { .. } => {
                 let mut n = self.0.not_ready.load(Ordering::Acquire);
                 while n > 0 {
                     match self.0.not_ready.compare_exchange(
@@ -149,9 +170,14 @@ impl CatalogBackend for Backend {
 }
 impl DeviceBackend for Backend {
     fn operations(&self) -> BTreeSet<Operation> {
-        ops()
+        let mut available = ops();
+        if let Some(missing) = *self.0.omitted_operation.lock().unwrap() {
+            available.remove(&missing);
+        }
+        available
     }
     fn catalog(&mut self) -> Option<&mut dyn CatalogBackend> {
+        self.catalog_lookup();
         Some(self)
     }
     fn close(&mut self) -> Result<()> {
@@ -171,6 +197,7 @@ impl WorkerBackend for Backend {
         ops()
     }
     fn catalog(&mut self) -> Option<&mut dyn LocalCatalogBackend> {
+        self.catalog_lookup();
         Some(self)
     }
     fn close(&mut self) -> Result<()> {
@@ -203,6 +230,7 @@ impl AsyncDeviceBackend for Backend {
         ops()
     }
     fn catalog(&mut self) -> Option<&mut dyn AsyncCatalogBackend> {
+        self.catalog_lookup();
         Some(self)
     }
     fn close(&mut self) -> Result<()> {
@@ -690,6 +718,104 @@ mod asynchronous {
         future.poll(&mut Context::from_waker(waker))
     }
     #[test]
+    fn bounded_scope_transcripts_async() {
+        runtime(true).block_on(async {
+            for worker in [false, true] {
+                for row in scope_cases() {
+                    let (t, plan, stop) = setup_scope_case(row);
+                    let client = open_async(&t, worker).await;
+                    let report = client.capture_channels_bounded(&plan, stop).await.unwrap();
+                    assert_scope_case(row, &t, report);
+                    client.close(false).await.unwrap();
+                }
+            }
+        });
+    }
+    #[test]
+    fn owned_scope_admission_after_catalog_lookup_async() {
+        runtime(true).block_on(async {
+            for worker in [true, false] {
+                for case in ScopeAdmissionCase::cases() {
+                    let (trace, options, token) = case.setup();
+                    let client = open_async(&trace, worker).await;
+                    if case.recipe {
+                        case.check_report(
+                            client
+                                .capture_channels_bounded(&case.plan(options), token)
+                                .await
+                                .unwrap(),
+                        );
+                    } else {
+                        let owner = client
+                            .reserve(BoundedScopeCapturePlan::REQUIRED_OPERATIONS, options, token)
+                            .unwrap();
+                        let scope = owner.as_oscilloscope();
+                        scope.single().await.unwrap();
+                        case.check_failure(owner.try_invoke(case.request()).await.unwrap_err());
+                        assert_eq!(
+                            scope.capture_waveform(1).await.unwrap_err().kind,
+                            ErrorKind::UnsupportedOperation
+                        );
+                    }
+                    case.check(&trace, client.snapshot());
+                    client.close(false).await.unwrap();
+                }
+            }
+        });
+    }
+    #[test]
+    fn owned_scope_poll_in_async_and_worker_modes() {
+        for worker in [false, true] {
+            runtime(true).block_on(async {
+                for mode in ["abort", "ready", "malformed"] {
+                    let t = Arc::new(Trace::default());
+                    t.not_ready.store(1, Ordering::Release);
+                    let c = open_async(&t, worker).await;
+                    {
+                        let owner = c
+                            .reserve(
+                                [
+                                    CatalogOperation::OscilloscopeSingle,
+                                    CatalogOperation::OscilloscopePollSingle,
+                                    CatalogOperation::OscilloscopeAbortAcquisition,
+                                    CatalogOperation::OscilloscopeCaptureWaveform,
+                                ],
+                                options(),
+                                stop(),
+                            )
+                            .unwrap();
+                        let scope = owner.as_oscilloscope();
+                        scope.single().await.unwrap();
+                        assert!(!scope.poll_single().await.unwrap());
+                        assert!(scope.capture_waveform(1).await.is_err());
+                        assert_eq!(calls(&t).len(), 2);
+                        if mode == "malformed" {
+                            t.invalid_status.store(true, Ordering::Release);
+                            assert!(scope.poll_single().await.is_err());
+                            assert!(scope.capture_waveform(1).await.is_err());
+                            assert!(owner.complete().is_err());
+                            assert_eq!(calls(&t).len(), 3);
+                            assert_eq!(c.snapshot().health, ClientHealth::Quarantined);
+                        } else {
+                            if mode == "abort" {
+                                scope.abort_acquisition().await.unwrap();
+                                assert!(scope.capture_waveform(1).await.is_err());
+                                assert_eq!(calls(&t).len(), 3);
+                            } else {
+                                assert!(scope.poll_single().await.unwrap());
+                                scope.capture_waveform(1).await.unwrap();
+                                assert_eq!(calls(&t).len(), 4);
+                            }
+                            owner.complete().unwrap();
+                            assert_eq!(c.snapshot().backend, BackendOwnership::None);
+                        }
+                    }
+                    c.close(false).await.unwrap();
+                }
+            });
+        }
+    }
+    #[test]
     fn finite_recipes_execute_in_worker_and_native_and_close_resources() {
         for worker in [false, true] {
             runtime(true).block_on(async {
@@ -911,6 +1037,7 @@ mod asynchronous {
 struct TestClock {
     nanos: std::sync::atomic::AtomicU64,
     delays: AtomicUsize,
+    on_delay: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
     on_read: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
 }
 impl WorkflowClock for TestClock {
@@ -926,6 +1053,10 @@ impl WorkflowClock for TestClock {
         self.delays.fetch_add(1, Ordering::AcqRel);
         self.nanos
             .fetch_add(duration.as_nanos() as u64, Ordering::AcqRel);
+        let hook = self.on_delay.lock().unwrap().clone();
+        if let Some(hook) = hook {
+            hook();
+        }
         Ok(())
     }
     #[cfg(feature = "async")]
@@ -2291,4 +2422,678 @@ fn shared_forward_origin_expires_before_native_and_worker_admission() {
             client.close(false).await.unwrap();
         }
     });
+}
+
+#[derive(Clone, Copy, Debug)]
+struct ScopeAdmissionCase {
+    operation: CatalogOperation,
+    recipe: bool,
+    cancel: bool,
+    expire: bool,
+}
+impl ScopeAdmissionCase {
+    fn cases() -> impl Iterator<Item = Self> {
+        use CatalogOperation::*;
+        [
+            (OscilloscopePollSingle, false),
+            (OscilloscopeAbortAcquisition, false),
+            (OscilloscopeAbortAcquisition, true),
+        ]
+        .into_iter()
+        .flat_map(|(operation, recipe)| {
+            [(true, false), (false, true), (true, true)]
+                .into_iter()
+                .map(move |(cancel, expire)| Self {
+                    operation,
+                    recipe,
+                    cancel,
+                    expire,
+                })
+        })
+    }
+    fn setup(self) -> (Arc<Trace>, WorkflowOptions, CancellationFlag) {
+        let trace = Arc::new(Trace::default());
+        let clock = Arc::new(TestClock::default());
+        clock.nanos.store(500_000_000, Ordering::Release);
+        let options = WorkflowOptions::with_clock(
+            Duration::from_secs(1),
+            Duration::from_secs(1),
+            clock.clone(),
+        )
+        .unwrap()
+        .with_forward_origin(Duration::ZERO);
+        if self.recipe {
+            trace.not_ready.store(2, Ordering::Release);
+        }
+        let token = stop();
+        let signal = token.clone();
+        let weak = Arc::downgrade(&trace);
+        *trace.on_catalog.lock().unwrap() = Some(Arc::new(move || {
+            if calls(&weak.upgrade().unwrap()).len() != if self.recipe { 3 } else { 1 } {
+                return;
+            }
+            if self.expire {
+                clock.nanos.store(1_000_000_000, Ordering::Release);
+            }
+            if self.cancel {
+                signal.cancel();
+            }
+        }));
+        (trace, options, token)
+    }
+    fn plan(self, options: WorkflowOptions) -> BoundedScopeCapturePlan {
+        let capture = ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap();
+        BoundedScopeCapturePlan::new(
+            capture,
+            Duration::from_millis(20),
+            Duration::from_millis(10),
+        )
+        .unwrap()
+    }
+    fn request(self) -> CatalogRequest {
+        if self.operation == CatalogOperation::OscilloscopePollSingle {
+            CatalogRequest::OscilloscopePollSingle
+        } else {
+            CatalogRequest::OscilloscopeAbortAcquisition
+        }
+    }
+    fn check_report(self, report: WorkflowReport<ScopeAcquisition>) {
+        assert!(report.completed_value.is_none());
+        assert_eq!(
+            report.termination,
+            if self.expire {
+                WorkflowTermination::Deadline
+            } else {
+                WorkflowTermination::Cancelled
+            },
+            "{self:?}"
+        );
+    }
+    fn check_failure(self, error: WorkflowError) {
+        if self.expire {
+            assert_eq!(error.code, WorkflowErrorCode::Deadline, "{self:?}");
+        } else {
+            assert_eq!(
+                error.driver.unwrap().kind,
+                ErrorKind::CancelledBeforeDispatch,
+                "{self:?}"
+            );
+        }
+    }
+    fn check(self, trace: &Trace, snapshot: ClientSnapshot) {
+        use CatalogOperation::*;
+        let expected = if self.recipe {
+            vec![
+                OscilloscopeSingle,
+                OscilloscopePollSingle,
+                OscilloscopePollSingle,
+            ]
+        } else {
+            vec![OscilloscopeSingle]
+        };
+        assert_eq!(calls(trace), expected, "{self:?}");
+        assert_eq!(snapshot.health, ClientHealth::Quarantined);
+        assert_eq!(snapshot.backend, BackendOwnership::ScopePending);
+        let receipt = snapshot.last_dispatch.unwrap();
+        assert_eq!(receipt.operation, self.operation);
+        assert_eq!(receipt.disposition, DispatchDisposition::NeverDispatched);
+        assert_eq!(receipt.deadline_before_dispatch, self.expire);
+        assert_eq!(receipt.caller_cancellation, self.cancel);
+        assert!(receipt.provider_terminal && !receipt.value_validated);
+        assert_ne!(receipt.runtime_recovery_required, Some(true));
+        assert_eq!(receipt.runtime_admission_attempted, Some(true));
+        assert_eq!(receipt.backend_started, Some(false));
+        assert_eq!(
+            receipt.driver_reported_cancelled_before_dispatch,
+            Some(false)
+        );
+        assert!(receipt.actual_request.is_none());
+    }
+}
+#[test]
+fn owned_scope_admission_after_catalog_lookup_sync() {
+    for case in ScopeAdmissionCase::cases() {
+        let (trace, options, token) = case.setup();
+        let client = open(&trace);
+        if case.recipe {
+            case.check_report(
+                client
+                    .capture_channels_bounded(&case.plan(options), token)
+                    .unwrap(),
+            );
+        } else {
+            let owner = client
+                .reserve(
+                    BoundedScopeCapturePlan::REQUIRED_OPERATIONS,
+                    options,
+                    stop(),
+                )
+                .unwrap();
+            let scope = owner.as_oscilloscope();
+            scope.single().unwrap();
+            {
+                let _scope = token.enter();
+                case.check_failure(owner.try_invoke(case.request()).unwrap_err());
+            }
+            assert_eq!(
+                scope.capture_waveform(1).unwrap_err().kind,
+                ErrorKind::UnsupportedOperation
+            );
+        }
+        case.check(&trace, client.snapshot());
+    }
+}
+
+#[test]
+fn owned_scope_sync_honors_captured_and_call_time_ambient_stop() {
+    for captured in [false, true] {
+        let trace = Arc::new(Trace::default());
+        let client = open(&trace);
+        let ambient = stop();
+        let owner = {
+            let _scope = captured.then(|| ambient.enter());
+            client
+                .reserve(
+                    BoundedScopeCapturePlan::REQUIRED_OPERATIONS,
+                    options(),
+                    stop(),
+                )
+                .unwrap()
+        };
+        let scope = owner.as_oscilloscope();
+        scope.single().unwrap();
+        ambient.cancel();
+        {
+            let _scope = (!captured).then(|| ambient.enter());
+            assert_eq!(
+                scope.poll_single().unwrap_err().kind,
+                ErrorKind::CancelledBeforeDispatch
+            );
+            assert_eq!(
+                scope.abort_acquisition().unwrap_err().kind,
+                ErrorKind::CancelledBeforeDispatch
+            );
+        }
+        assert_eq!(owner.snapshot().health, ClientHealth::Reserved);
+        assert_eq!(owner.snapshot().backend, BackendOwnership::ScopePending);
+        assert!(scope.capture_waveform(1).is_err());
+        assert_eq!(owner.dispatches().len(), 1);
+        drop(owner);
+        assert_eq!(calls(&trace), [CatalogOperation::OscilloscopeSingle]);
+        assert_eq!(client.snapshot().health, ClientHealth::Quarantined);
+        assert_eq!(client.snapshot().backend, BackendOwnership::ScopePending);
+    }
+}
+
+#[test]
+fn owned_scope_sync_late_ambient_stop_quarantines_after_dispatch() {
+    for abort in [false, true] {
+        let trace = Arc::new(Trace::default());
+        let client = open(&trace);
+        let owner = client
+            .reserve(
+                BoundedScopeCapturePlan::REQUIRED_OPERATIONS,
+                options(),
+                stop(),
+            )
+            .unwrap();
+        let scope = owner.as_oscilloscope();
+        scope.single().unwrap();
+        let ambient = stop();
+        let signal = ambient.clone();
+        *trace.hook.lock().unwrap() = Some(Arc::new(move |_| signal.cancel()));
+        let failure = {
+            let _scope = ambient.enter();
+            if abort {
+                scope.abort_acquisition().unwrap_err()
+            } else {
+                scope.poll_single().unwrap_err()
+            }
+        };
+        assert_eq!(failure.kind, ErrorKind::Cancelled);
+        let receipt = owner.snapshot().last_dispatch.unwrap();
+        assert!(receipt.caller_cancellation && receipt.provider_terminal);
+        assert_eq!(
+            receipt.disposition,
+            DispatchDisposition::UncertainAfterDispatch
+        );
+        assert_eq!(owner.snapshot().health, ClientHealth::Quarantined);
+        assert_eq!(owner.snapshot().backend, BackendOwnership::Unknown);
+        assert!(scope.capture_waveform(1).is_err());
+        assert_eq!(calls(&trace).len(), 2);
+    }
+}
+
+#[test]
+fn owned_scope_poll_keeps_pending_until_ready_or_explicit_abort() {
+    for abort in [true, false] {
+        let t = Arc::new(Trace::default());
+        t.not_ready.store(2, Ordering::Release);
+        let c = open(&t);
+        let owner = c
+            .reserve(
+                [
+                    CatalogOperation::OscilloscopeSingle,
+                    CatalogOperation::OscilloscopePollSingle,
+                    CatalogOperation::OscilloscopeAbortAcquisition,
+                    CatalogOperation::OscilloscopeCaptureWaveform,
+                ],
+                options(),
+                stop(),
+            )
+            .unwrap();
+        let scope = owner.as_oscilloscope();
+        assert!(scope.poll_single().is_err());
+        assert!(scope.abort_acquisition().is_err());
+        assert_eq!(calls(&t).len(), 0);
+        scope.single().unwrap();
+        assert!(c.as_oscilloscope().poll_single().is_err());
+        assert!(c.as_oscilloscope().abort_acquisition().is_err());
+        assert!(owner.complete().is_err());
+        for _ in 0..2 {
+            assert!(!scope.poll_single().unwrap());
+            assert_eq!(c.snapshot().backend, BackendOwnership::ScopePending);
+            assert!(scope.capture_waveform(1).is_err());
+        }
+        assert_eq!(calls(&t).len(), 3);
+        if abort {
+            scope.abort_acquisition().unwrap();
+            assert_eq!(c.snapshot().backend, BackendOwnership::None);
+            assert!(scope.capture_waveform(1).is_err());
+            assert!(scope.poll_single().is_err());
+            assert_eq!(calls(&t).len(), 4);
+        } else {
+            assert!(scope.poll_single().unwrap());
+            assert_eq!(c.snapshot().backend, BackendOwnership::ScopeComplete);
+            assert!(scope.abort_acquisition().is_err());
+            assert!(owner.complete().is_err());
+            scope.capture_waveform(1).unwrap();
+            assert_eq!(calls(&t).len(), 5);
+        }
+        owner.complete().unwrap();
+        assert_eq!(c.snapshot().backend, BackendOwnership::None);
+    }
+}
+fn bounded_scope_plan(clock: Arc<TestClock>) -> BoundedScopeCapturePlan {
+    let options =
+        WorkflowOptions::with_clock(Duration::from_secs(1), Duration::from_secs(1), clock).unwrap();
+    let capture = ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap();
+    BoundedScopeCapturePlan::new(
+        capture,
+        Duration::from_millis(20),
+        Duration::from_millis(10),
+    )
+    .unwrap()
+}
+#[test]
+fn bounded_scope_requires_poll_and_verified_abort_before_arm_and_preserves_legacy_wait() {
+    for missing in [
+        CatalogOperation::OscilloscopePollSingle,
+        CatalogOperation::OscilloscopeAbortAcquisition,
+    ] {
+        let t = Arc::new(Trace::default());
+        *t.omitted_operation.lock().unwrap() = Some(missing.runtime_operation());
+        let plan = bounded_scope_plan(Arc::new(TestClock::default()));
+        assert_eq!(plan.capture().channels(), &[1]);
+        assert_eq!(plan.poll_window(), Duration::from_millis(20));
+        assert_eq!(plan.poll_interval(), Duration::from_millis(10));
+        let requirements = plan.requirements(ExecutionMode::Sync).unwrap();
+        let passive = requirements
+            .inspect(&registry(&t), &candidate(), &Selection::default(), None)
+            .unwrap();
+        assert!(passive.has_unknown());
+        assert_eq!(t.opens.load(Ordering::Acquire), 0);
+        let client = open(&t);
+        let facts = EndpointFacts {
+            operations: Some([(missing, true)].into()),
+            ..Default::default()
+        };
+        let opened = requirements.evaluate_opened(&client, Some(&facts)).unwrap();
+        assert!(opened.has_known_failure());
+        assert!(opened
+            .findings
+            .iter()
+            .any(|f| f.requirement == format!("Operation:{missing:?}")
+                && f.availability == RequirementAvailability::Unavailable));
+        let error = client
+            .capture_channels_bounded(&plan, stop())
+            .err()
+            .unwrap();
+        assert_eq!(error.driver.unwrap().kind, ErrorKind::UnsupportedOperation);
+        assert!(calls(&t).is_empty());
+        client
+            .capture_channels(&scope(), stop())
+            .unwrap()
+            .require_complete()
+            .unwrap();
+        assert_eq!(calls(&t)[1], CatalogOperation::OscilloscopeWaitSingle);
+    }
+    for (window, interval) in [(0, 0), (10, 0), (10, 11), (5000, 1)] {
+        assert!(BoundedScopeCapturePlan::new(
+            scope(),
+            Duration::from_millis(window),
+            Duration::from_millis(interval)
+        )
+        .is_err());
+    }
+}
+#[test]
+fn bounded_scope_plan_limits_poll_count_including_fractional_intervals() {
+    let options = WorkflowOptions::new(Duration::from_secs(1001)).unwrap();
+    let capture = ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap();
+    let interval = Duration::from_millis(1);
+    let window = interval * 1_000_000;
+    assert!(BoundedScopeCapturePlan::new(capture.clone(), window, interval).is_ok());
+    let over = window + Duration::from_nanos(1);
+    assert!(matches!(
+        BoundedScopeCapturePlan::new(capture, over, interval),
+        Err(e) if e.code == WorkflowErrorCode::InvalidPlan
+    ));
+}
+fn scope_cases() -> impl Iterator<Item = [&'static str; 7]> {
+    include_str!("data/scope-acquisition.tsv")
+        .lines()
+        .skip(1)
+        .map(|line| line.split('\t').collect::<Vec<_>>().try_into().unwrap())
+}
+fn setup_scope_case(
+    row: [&'static str; 7],
+) -> (Arc<Trace>, BoundedScopeCapturePlan, CancellationFlag) {
+    let [case, pending, millis, ..] = row;
+    let clock = Arc::new(TestClock::default());
+    let plan = if case == "fractional" {
+        let options = WorkflowOptions::with_clock(
+            Duration::from_secs(1),
+            Duration::from_secs(1),
+            clock.clone(),
+        )
+        .unwrap();
+        let capture = ScopeCapturePlan::new([1], [1], options, 100, None, None).unwrap();
+        BoundedScopeCapturePlan::new(
+            capture,
+            Duration::from_micros(20_250),
+            Duration::from_micros(10_125),
+        )
+        .unwrap()
+    } else if case.contains("outer") && case != "outer-sliver" {
+        // After Single at 980 ms, the 1 s workflow budget closes 5 ms
+        // earlier than the scope window.
+        let plan = bounded_scope_plan(clock.clone());
+        BoundedScopeCapturePlan::new(
+            plan.capture().clone(),
+            Duration::from_millis(25),
+            plan.poll_interval(),
+        )
+        .unwrap()
+    } else {
+        bounded_scope_plan(clock.clone())
+    };
+    let t = Arc::new(Trace::default());
+    t.not_ready
+        .store(pending.parse().unwrap(), Ordering::Release);
+    t.invalid_status
+        .store(case.starts_with("malformed-"), Ordering::Release);
+    let cancellation = stop();
+    let weak = Arc::downgrade(&t);
+    let time = clock.clone();
+    let token = cancellation.clone();
+    *t.on_catalog.lock().unwrap() = Some(Arc::new(move || {
+        let n = calls(&weak.upgrade().unwrap()).len();
+        match (case, n) {
+            ("cancel-admission", 2) => token.cancel(),
+            ("expired-cancel-admission", 2) => {
+                time.nanos.store(20_000_000, Ordering::Release);
+                token.cancel();
+            }
+            ("expired-first", 1) | ("expired-admission", 2) => {
+                time.nanos.store(20_000_000, Ordering::Release)
+            }
+            ("expired-sliver", 2) if time.nanos.load(Ordering::Acquire) < 19_500_000 => {
+                time.nanos.store(19_500_000, Ordering::Release)
+            }
+            ("expired-outer", 2) => time.nanos.store(1_000_000_000, Ordering::Release),
+            ("expired-outer-tick", 2) => time.nanos.store(990_000_001, Ordering::Release),
+            _ => {}
+        }
+    }));
+    let weak_clock = Arc::downgrade(&clock);
+    let weak = Arc::downgrade(&t);
+    let token = cancellation.clone();
+    *clock.on_delay.lock().unwrap() = Some(Arc::new(move || {
+        let time = weak_clock.upgrade().unwrap();
+        match case {
+            "ready-in-tail" if time.delays.load(Ordering::Acquire) == 1 => {
+                assert_eq!(time.nanos.load(Ordering::Acquire), 11_000_000);
+                weak.upgrade()
+                    .unwrap()
+                    .not_ready
+                    .store(0, Ordering::Release);
+            }
+            "cancel-delay" => token.cancel(),
+            "cancel-tail" if time.delays.load(Ordering::Acquire) == 2 => token.cancel(),
+            "frozen-tail" if time.delays.load(Ordering::Acquire) == 2 => {
+                time.nanos.store(19_000_000, Ordering::Release)
+            }
+            "frozen-delay" => time.nanos.store(0, Ordering::Release),
+            "regressed-delay" => time.nanos.store(8_000_000, Ordering::Release),
+            "expired-precheck" | "expired-precheck-workflow" => {
+                // Delay postcondition, loop decision, then poll admission.
+                let reads = AtomicUsize::new(0);
+                let weak = Arc::downgrade(&time);
+                *time.on_read.lock().unwrap() = Some(Arc::new(move || {
+                    if reads.fetch_add(1, Ordering::AcqRel) == 2 {
+                        let deadline = if case == "expired-precheck" {
+                            20_000_000
+                        } else {
+                            1_000_000_000
+                        };
+                        weak.upgrade()
+                            .unwrap()
+                            .nanos
+                            .store(deadline, Ordering::Release);
+                    }
+                }));
+            }
+            _ => {}
+        }
+    }));
+    let token = cancellation.clone();
+    let weak = Arc::downgrade(&t);
+    *t.hook.lock().unwrap() = Some(Arc::new(move |request| {
+        let t = weak.upgrade().unwrap();
+        if matches!(request, CatalogRequest::OscilloscopePollSingle) && calls(&t).len() == 2 {
+            clock.nanos.store(
+                millis.parse::<u64>().unwrap() * 1_000_000,
+                Ordering::Release,
+            );
+        }
+        if calls(&t).len() == 3 && matches!(request, CatalogRequest::OscilloscopePollSingle) {
+            match case {
+                "last-sliver" => {
+                    clock.nanos.fetch_add(2_000_000, Ordering::AcqRel);
+                }
+                "outer-sliver" => {
+                    clock.nanos.fetch_add(6_000_000, Ordering::AcqRel);
+                }
+                "outer-late" => clock.nanos.store(1_000_000_000, Ordering::Release),
+                "edge-second" => clock.nanos.store(20_000_000, Ordering::Release),
+                "late-second" | "late-second-pending" => {
+                    clock.nanos.store(21_000_000, Ordering::Release)
+                }
+                _ => {}
+            }
+        }
+        match (case, request) {
+            (name, CatalogRequest::OscilloscopeSingle) if name.contains("outer") => {
+                clock.nanos.store(
+                    millis.parse::<u64>().unwrap() * 1_000_000,
+                    Ordering::Release,
+                )
+            }
+            ("ready-in-tail", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                assert_eq!(t.not_ready.load(Ordering::Acquire), 0);
+                assert_eq!(clock.nanos.load(Ordering::Acquire), 20_000_000);
+            }
+            ("last-sliver" | "expired-sliver", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                assert_eq!(clock.nanos.load(Ordering::Acquire), 20_000_000)
+            }
+            ("fractional", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                assert_eq!(clock.nanos.load(Ordering::Acquire), 20_250_000)
+            }
+            ("timeout-poll", CatalogRequest::OscilloscopePollSingle)
+            | ("timeout-abort", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                *t.error_kind.lock().unwrap() = Some(ErrorKind::Timeout)
+            }
+            ("cancel-poll", CatalogRequest::OscilloscopePollSingle)
+            | ("cancel-abort", CatalogRequest::OscilloscopeAbortAcquisition) => token.cancel(),
+            ("late-abort", CatalogRequest::OscilloscopeAbortAcquisition) => {
+                clock.nanos.store(1_000_000_000, Ordering::Release)
+            }
+            _ => {}
+        }
+    }));
+    (t, plan, cancellation)
+}
+fn assert_scope_case(row: [&str; 7], t: &Trace, report: WorkflowReport<ScopeAcquisition>) {
+    let [case, _, _, termination, result, backend, operations] = row;
+    let expected = operations
+        .split(',')
+        .map(|op| format!("Oscilloscope{op}"))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        calls(t)
+            .iter()
+            .map(|op| format!("{op:?}"))
+            .collect::<Vec<_>>(),
+        expected,
+        "{case}"
+    );
+    let expired = case.starts_with("expired-");
+    let denied: Vec<_> = report
+        .dispatches
+        .iter()
+        .filter(|d| d.disposition == DispatchDisposition::NeverDispatched)
+        .collect();
+    assert_eq!(
+        denied.len(),
+        usize::from(expired || case == "cancel-admission"),
+        "{case}"
+    );
+    if let Some(d) = denied.first() {
+        assert_eq!(d.operation, CatalogOperation::OscilloscopePollSingle);
+        assert_eq!(d.deadline_before_dispatch, expired, "{case}");
+        assert_eq!(d.caller_cancellation, termination == "Cancelled", "{case}");
+        assert_ne!(d.runtime_recovery_required, Some(true), "{case}");
+        assert_ne!(d.backend_started, Some(true), "{case}");
+        if expired {
+            assert_eq!(d.backend_started, Some(false));
+            assert_eq!(
+                d.runtime_admission_attempted,
+                Some(!case.starts_with("expired-precheck")),
+                "{case}"
+            );
+        }
+        assert!(d.provider_terminal && !d.value_validated);
+    }
+    assert_eq!(
+        report
+            .dispatches
+            .iter()
+            .filter(|d| d.disposition != DispatchDisposition::NeverDispatched)
+            .map(|d| {
+                assert!(!d.deadline_before_dispatch);
+                d.operation
+            })
+            .collect::<Vec<_>>(),
+        calls(t),
+        "{case}"
+    );
+    assert_eq!(format!("{:?}", report.termination), termination, "{case}");
+    assert_eq!(
+        format!("{:?}", report.final_state.backend),
+        backend,
+        "{case}"
+    );
+    assert!(report.partial_prefix.is_none());
+    if termination == "Complete" {
+        assert_eq!(report.final_state.health, ClientHealth::Idle);
+        assert!(report
+            .dispatches
+            .iter()
+            .all(|d| (d.deadline_before_dispatch || d.value_validated) && d.provider_terminal));
+        match report.require_complete().unwrap() {
+            ScopeAcquisition::Captured(group) => {
+                assert_eq!(result, "Captured");
+                assert_eq!(group.channels[0].channel, 1);
+            }
+            ScopeAcquisition::PendingAborted => assert_eq!(result, "PendingAborted"),
+        }
+    } else {
+        assert!(report.completed_value.is_none());
+        assert_eq!(
+            report.final_state.health,
+            ClientHealth::Quarantined,
+            "{case}"
+        );
+        if result == "InvalidPlan" {
+            assert_eq!(
+                report.primary_failure.unwrap().code,
+                WorkflowErrorCode::InvalidPlan
+            );
+        } else if termination == "Failed" {
+            let kind = report.primary_failure.unwrap().driver.unwrap().kind;
+            assert_eq!(format!("{kind:?}"), result, "{case}");
+        }
+    }
+}
+#[test]
+fn bounded_scope_transcripts_sync() {
+    for row in scope_cases() {
+        let (t, plan, stop) = setup_scope_case(row);
+        let client = open(&t);
+        let report = client.capture_channels_bounded(&plan, stop).unwrap();
+        assert_scope_case(row, &t, report);
+        if row[0] == "pending" {
+            let next = client
+                .capture_channels_bounded(&plan, CancellationFlag::default())
+                .unwrap();
+            assert!(matches!(
+                next.require_complete(),
+                Ok(ScopeAcquisition::Captured(_))
+            ));
+        }
+    }
+}
+
+#[test]
+fn bounded_scope_default_clock_respects_fractional_delays() {
+    let clock = MonotonicWorkflowClock::new();
+    let token = WorkflowCancellation::explicit(stop());
+    for duration in [Duration::from_micros(1_875), Duration::from_micros(500)] {
+        let before = clock.now();
+        clock.delay(duration, &token).unwrap();
+        assert!(clock.now() - before >= duration);
+        #[cfg(feature = "async")]
+        tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap()
+            .block_on(async {
+                let before = clock.now();
+                clock.delay_async(duration, token.clone()).await.unwrap();
+                assert!(clock.now() - before >= duration);
+            });
+    }
+}
+
+#[test]
+fn bounded_scope_sync_records_ambient_cancellation_during_admission() {
+    for case in ["cancel-admission", "expired-cancel-admission"] {
+        let row = scope_cases().find(|row| row[0] == case).unwrap();
+        let (trace, plan, ambient) = setup_scope_case(row);
+        let client = open(&trace);
+        let _ambient = ambient.enter();
+        let report = client.capture_channels_bounded(&plan, stop()).unwrap();
+        assert_scope_case(row, &trace, report);
+    }
 }

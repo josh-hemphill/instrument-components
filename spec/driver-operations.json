@@ -3516,6 +3516,32 @@
         "symbol": "fetch_completed_time_trace",
         "line": 1
       }
+    },
+    {
+      "id": "OscilloscopePollSingle",
+      "kind": "Oscilloscope",
+      "method": "poll_single",
+      "parameters": [],
+      "result": "boolean",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/extended-capabilities.md",
+        "symbol": "OscilloscopePollSingle",
+        "line": 129
+      }
+    },
+    {
+      "id": "OscilloscopeAbortAcquisition",
+      "kind": "Oscilloscope",
+      "method": "abort_acquisition",
+      "parameters": [],
+      "result": "unit",
+      "unit": "Unknown",
+      "source": {
+        "path": "spec/extended-capabilities.md",
+        "symbol": "OscilloscopeAbortAcquisition",
+        "line": 130
+      }
     }
   ],
   "removedStructuralSymbols": [

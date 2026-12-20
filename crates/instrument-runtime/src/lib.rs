@@ -15,11 +15,9 @@ pub use attachment::{
     CatalogInvocationAttachment, CatalogInvocationFence, CatalogInvocationFrame,
     CatalogInvocationRegistrar,
 };
-#[cfg(feature = "async")]
 mod deadline;
 mod invocation;
 mod timing;
-#[cfg(feature = "async")]
 pub use deadline::{InvocationAdmission, InvocationClock, InvocationDeadline};
 pub use timing::whole_readiness_milliseconds;
 /// Per-caller metadata wait edge; dropping it does not request or cancel close.
@@ -632,6 +630,14 @@ impl DeviceHandle {
         operation: Operation,
         f: impl FnOnce(&mut dyn DeviceBackend) -> Result<T>,
     ) -> Result<T> {
+        self.run_with_admission(operation, f, |_| true)
+    }
+    fn run_with_admission<T>(
+        &self,
+        operation: Operation,
+        f: impl FnOnce(&mut dyn DeviceBackend) -> Result<T>,
+        dispatched: impl FnOnce(&T) -> bool,
+    ) -> Result<T> {
         #[cfg(feature = "async")]
         let _shadow = attachment::AmbientScope::shadow();
         self.lifecycle()?;
@@ -661,11 +667,14 @@ impl DeviceHandle {
             "provider invocation panicked",
         )
         .and_then(|value| value);
-        let result = if matches!(&result,Err(e)if e.kind==ErrorKind::CancelledBeforeDispatch) {
-            result
-        } else {
-            instrument_api::cancellation::check(true).and(result)
-        };
+        // An admission refusal is terminal. A concurrent stop cannot turn it
+        // into a cancellation after dispatch or require provider recovery.
+        match &result {
+            Ok(value) if !dispatched(value) => return result,
+            Err(e) if e.kind == ErrorKind::CancelledBeforeDispatch => return result,
+            _ => {}
+        }
+        let result = instrument_api::cancellation::check(true).and(result);
         if result.is_ok() && explicit_recovery(operation) {
             session.needs_recovery = false;
         }
@@ -952,7 +961,77 @@ pub(crate) fn explicit_recovery(operation: Operation) -> bool {
     )
 }
 
+/// A validated scope reply or proof that the runtime refused the call after
+/// catalog lookup. Errors returned by the provider remain ordinary errors.
+#[derive(Debug)]
+pub enum ScopeDispatch {
+    Reply(CatalogReply),
+    Expired,
+    Cancelled(DriverError),
+}
+impl ScopeDispatch {
+    fn check_request(request: &CatalogRequest) -> Result<()> {
+        match request {
+            CatalogRequest::OscilloscopePollSingle
+            | CatalogRequest::OscilloscopeAbortAcquisition => Ok(()),
+            _ => Err(error(
+                ErrorKind::InvalidArgument,
+                "expected PollSingle or AbortAcquisition",
+            )),
+        }
+    }
+    fn into_poll_result(self) -> Result<Option<CatalogReply>> {
+        match self {
+            Self::Reply(reply) => Ok(Some(reply)),
+            Self::Expired => Ok(None),
+            Self::Cancelled(error) => Err(error),
+        }
+    }
+}
+
 impl DeviceHandle {
+    /// One bounded PollSingle. None proves expiry before the catalog call.
+    /// Expiry at admission takes precedence over concurrent cancellation.
+    /// Earlier cancellation returns CancelledBeforeDispatch without recovery.
+    /// Admission includes handle waiting and capability lookup. An admitted call
+    /// always drains and still requires a caller-side reply deadline check.
+    pub fn try_poll_single_before(
+        &self,
+        deadline: InvocationDeadline,
+    ) -> Result<Option<CatalogReply>> {
+        self.try_scope_before(CatalogRequest::OscilloscopePollSingle, deadline)?
+            .into_poll_result()
+    }
+
+    /// Admit only PollSingle or AbortAcquisition. Expiry wins over cancellation
+    /// at final admission. Earlier cancellation returns CancelledBeforeDispatch.
+    /// The caller owns the acquisition and must still check reply time.
+    pub fn try_scope_before(
+        &self,
+        request: CatalogRequest,
+        mut deadline: InvocationDeadline,
+    ) -> Result<ScopeDispatch> {
+        ScopeDispatch::check_request(&request)?;
+        self.run_with_admission(
+            Operation::Catalog(request.operation()),
+            |b| {
+                let catalog = b.catalog().ok_or_else(|| {
+                    error(
+                        ErrorKind::DriverContractViolation,
+                        "catalog accessor removed",
+                    )
+                })?;
+                if let Some(refusal) = deadline.scope_refusal(&request)? {
+                    return Ok(refusal);
+                }
+                let reply = catalog.invoke(request.clone())?;
+                reply.validate(&request)?;
+                Ok(ScopeDispatch::Reply(reply))
+            },
+            |outcome| matches!(outcome, ScopeDispatch::Reply(_)),
+        )
+    }
+
     /// Cancellation is cooperative; a synchronous transfer retains ownership until it drains.
     pub fn invoke_cancellable(
         &self,

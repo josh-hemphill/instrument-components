@@ -9,7 +9,8 @@ use instrument_api::{
     Candidate, ConnectionOwnership, DriverError, ErrorKind, ExecutionMode, Operation,
 };
 use instrument_runtime::{
-    DeviceHandle, DriverRegistry, RegistrationSnapshot, ResourceReleaseSnapshot, Selection,
+    DeviceHandle, DriverRegistry, RegistrationSnapshot, ResourceReleaseSnapshot, ScopeDispatch,
+    Selection,
 };
 use std::{collections::BTreeSet, sync::Arc};
 
@@ -88,6 +89,9 @@ impl Outcome {
                 budget.check(stop)?;
             } else {
                 budget.check_after_dispatch(stop)?;
+                if self.permit.role == CatalogLifecycleRole::ScopePoll {
+                    budget.check_scope_reply()?;
+                }
             }
         } else if stop.is_cancelled() {
             return Err(DriverError::new(
@@ -105,17 +109,50 @@ impl Outcome {
             .ok_or_else(|| err(WorkflowErrorCode::Incomplete, "missing validated reply"))
     }
 }
-fn local(mut permit: Permit, failure: WorkflowError, stop: &CancellationFlag) -> Outcome {
+fn caller_cancelled(permit: &Permit, stop: &CancellationFlag) -> bool {
+    stop.is_cancelled()
+        || permit.check_ambient
+            && crate::budget::host_call(|| cancellation::capture().is_cancelled()).unwrap_or(false)
+}
+fn scope_outcome(
+    permit: Permit,
+    request: CatalogRequest,
+    result: instrument_api::Result<ScopeDispatch>,
+    recovery: Option<bool>,
+    stop: &CancellationFlag,
+) -> Outcome {
+    let failure = match result {
+        Ok(ScopeDispatch::Expired) => err(
+            WorkflowErrorCode::Deadline,
+            "scope operation expired at provider admission",
+        ),
+        Ok(ScopeDispatch::Cancelled(error)) => WorkflowError::from(error).with_caller_stop(true),
+        Ok(ScopeDispatch::Reply(reply)) => {
+            return opaque(permit, request, Ok(reply), recovery, stop)
+        }
+        Err(error) => return opaque(permit, request, Err(error), recovery, stop),
+    };
+    undispatched(permit, failure, stop, true)
+}
+fn local(permit: Permit, failure: WorkflowError, stop: &CancellationFlag) -> Outcome {
+    undispatched(permit, failure, stop, false)
+}
+fn undispatched(
+    mut permit: Permit,
+    failure: WorkflowError,
+    stop: &CancellationFlag,
+    runtime_attempted: bool,
+) -> Outcome {
     let receipt = DispatchReceipt {
         operation: permit.operation,
         disposition: DispatchDisposition::NeverDispatched,
         value_validated: false,
         provider_terminal: true,
         runtime_recovery_required: None,
-        caller_cancellation: stop.is_cancelled(),
+        caller_cancellation: caller_cancelled(&permit, stop),
         runtime_generation: None,
         job_id: None,
-        runtime_admission_attempted: Some(false),
+        runtime_admission_attempted: Some(runtime_attempted),
         backend_started: Some(false),
         driver_reported_cancelled_before_dispatch: Some(false),
         deadline_before_dispatch: failure.code == WorkflowErrorCode::Deadline,
@@ -153,10 +190,7 @@ fn opaque(
         value_validated: result.is_ok(),
         provider_terminal: true,
         runtime_recovery_required: recovery,
-        caller_cancellation: stop.is_cancelled()
-            || permit.check_ambient
-                && crate::budget::host_call(|| cancellation::capture().is_cancelled())
-                    .unwrap_or(false),
+        caller_cancellation: caller_cancelled(&permit, stop),
         runtime_generation: None,
         job_id: None,
         runtime_admission_attempted: None,
@@ -285,7 +319,7 @@ impl SyncDeviceClient {
         permit.dependencies = dependencies.to_vec();
         let prepared = (|| {
             if let Some(budget) = budget {
-                budget.check(stop)?;
+                budget.check_admission(&request, stop)?;
                 request = budget.readiness(request.clone())?;
             }
             if stop.is_cancelled() {
@@ -313,7 +347,16 @@ impl SyncDeviceClient {
             let _scope = cancellation::Scope::enter(Arc::new(move || {
                 flag.is_cancelled() || outer.is_cancelled()
             }));
-            CatalogExecutor::invoke(&self.handle, request.clone())
+            if let Some(budget) = budget.filter(|b| b.scope_limit(&request).is_some()) {
+                let ticket = match budget.deadline(&request) {
+                    Ok(ticket) => ticket,
+                    Err(failure) => return Ok(local(permit, failure, stop)),
+                };
+                let result = self.handle.try_scope_before(request.clone(), ticket);
+                return Ok(scope_outcome(permit, request, result, None, stop));
+            } else {
+                CatalogExecutor::invoke(&self.handle, request.clone())
+            }
         };
         // Opaque sync/native errors cannot reconstruct hidden commits.
         permit.finished = false;
@@ -545,7 +588,7 @@ mod asynchronous {
             permit.dependencies = dependencies.to_vec();
             let prepared = (|| {
                 if let Some(budget) = budget {
-                    budget.check(stop)?;
+                    budget.check_admission(&request, stop)?;
                     if !matches!(self.handle, AsyncHandle::Worker(_)) {
                         request = budget.readiness(request.clone())?;
                     }
@@ -565,8 +608,25 @@ mod asynchronous {
             let (future, join): (
                 Pin<Box<dyn Future<Output = Raw> + Send + '_>>,
                 Option<instrument_runtime::CloseJoinGuard>,
-            ) = match &self.handle {
-                AsyncHandle::Native(h) => {
+            ) = match (
+                &self.handle,
+                budget.filter(|b| b.scope_limit(&request).is_some()),
+            ) {
+                (AsyncHandle::Native(h), Some(scope_budget)) => {
+                    let ticket = match scope_budget.deadline(&request) {
+                        Ok(ticket) => ticket,
+                        Err(failure) => return Ok(local(permit, failure, stop)),
+                    };
+                    let future = StopScoped {
+                        future: Some(Box::pin(h.try_scope_before(request.clone(), ticket))),
+                        stop: stop.clone(),
+                    };
+                    (
+                        Box::pin(async move { Raw::Scope(future.await, h.recovery_required()) }),
+                        None,
+                    )
+                }
+                (AsyncHandle::Native(h), None) => {
                     let future = StopScoped {
                         future: Some(h.invoke_async(request.clone())),
                         stop: stop.clone(),
@@ -576,12 +636,12 @@ mod asynchronous {
                         None,
                     )
                 }
-                AsyncHandle::Worker(h) => {
+                (AsyncHandle::Worker(h), _) => {
                     let join = match h.begin_close_join() {
                         Ok(join) => join,
                         Err(failure) => return Ok(local(permit, failure.into(), stop)),
                     };
-                    let deadline = match budget.map(|b| b.deadline()).transpose() {
+                    let deadline = match budget.map(|b| b.deadline(&request)).transpose() {
                         Ok(deadline) => deadline
                             .map(|deadline| deadline.with_admission(Arc::new(permit.admission()))),
                         Err(failure) => return Ok(local(permit, failure, stop)),
@@ -665,6 +725,7 @@ mod asynchronous {
                 sub_owner: None,
                 dependencies: Vec::new(),
                 check_ambient: false,
+                scope_transition: None,
                 finished: false,
             };
             let outcome = worker_outcome(permit, Ok(terminal), &CancellationFlag::default());
@@ -692,19 +753,19 @@ mod asynchronous {
             })
         }
     }
-    struct StopScoped<'a> {
-        future: Option<DriverFuture<'a, CatalogReply>>,
+    struct StopScoped<'a, T> {
+        future: Option<DriverFuture<'a, T>>,
         stop: CancellationFlag,
     }
-    impl Future for StopScoped<'_> {
-        type Output = instrument_api::Result<CatalogReply>;
+    impl<T> Future for StopScoped<'_, T> {
+        type Output = instrument_api::Result<T>;
         fn poll(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Self::Output> {
             let flag = self.stop.clone();
             let _scope = cancellation::Scope::enter(Arc::new(move || flag.is_cancelled()));
             self.future.as_mut().unwrap().as_mut().poll(cx)
         }
     }
-    impl Drop for StopScoped<'_> {
+    impl<T> Drop for StopScoped<'_, T> {
         fn drop(&mut self) {
             let flag = self.stop.clone();
             let _scope = cancellation::Scope::enter(Arc::new(move || flag.is_cancelled()));
@@ -712,6 +773,7 @@ mod asynchronous {
         }
     }
     enum Raw {
+        Scope(instrument_api::Result<ScopeDispatch>, bool),
         Opaque(instrument_api::Result<CatalogReply>, bool),
         Worker(instrument_api::Result<WorkerInvocationReceipt<CatalogReply>>),
     }
@@ -743,6 +805,13 @@ mod asynchronous {
             } else {
                 match raw {
                     Raw::Opaque(result, recovery) => opaque(
+                        permit,
+                        self.request.clone(),
+                        result,
+                        Some(recovery),
+                        &self.stop,
+                    ),
+                    Raw::Scope(result, recovery) => scope_outcome(
                         permit,
                         self.request.clone(),
                         result,

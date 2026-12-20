@@ -32,8 +32,9 @@ public sealed class WorkflowClientTests
         internal SpectrumAmplitudeUnit AmplitudeUnit = SpectrumAmplitudeUnit.Dbm;
         internal IReadOnlySet<Operation> EffectiveOperations { get; init; } = Enum.GetValues<CatalogOperation>().Select(CatalogOperations.Runtime).ToFrozenSet();
         public IReadOnlySet<Operation> Operations => EffectiveOperations;
-        ICatalogBackend IDeviceBackend.Catalog => this;
-        IAsyncCatalogBackend IAsyncDeviceBackend.Catalog => this;
+        internal Action? OnCatalog;
+        ICatalogBackend IDeviceBackend.Catalog { get { OnCatalog?.Invoke(); return this; } }
+        IAsyncCatalogBackend IAsyncDeviceBackend.Catalog { get { OnCatalog?.Invoke(); return this; } }
         public CatalogReply Invoke(CatalogRequest request)
         {
             lock (Calls) Calls.Add(request.Operation);
@@ -48,6 +49,7 @@ public sealed class WorkflowClientTests
                 case OscilloscopeCaptureWaveformRequest r:
                     return new CatalogReply.Waveform(new([0, 1], WrongWaveform ? [0, 1, 2, 3] : [r.Channel, r.Channel + 1], WrongWaveform ? WaveformRepresentation.MinMaxEnvelope : WaveformRepresentation.Samples,
                         WrongWaveform ? 1 : null));
+                case OscilloscopePollSingleRequest:
                 case SpectrumAnalyzerReadSweepCompleteRequest:
                     return new CatalogReply.State(NotReadyCount-- <= 0);
                 case SpectrumAnalyzerFetchCompletedTimeTraceRequest:
@@ -80,6 +82,552 @@ public sealed class WorkflowClientTests
     private static Task<AsyncDeviceClient> OpenAsync(Backend backend, bool worker)
         => worker ? AsyncDeviceClient.OpenWorkerAsync(new([new Factory(backend)]), Candidate, Selection)
             : AsyncDeviceClient.OpenNativeAsync(new([new Factory(backend)]), Candidate, Selection);
+    private static BoundedScopeCapturePlan BoundedScope(Clock clock) =>
+        new(new([1], [1], new(TimeSpan.FromSeconds(1), clock: clock)), TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(10));
+
+    [Theory]
+    [InlineData(CatalogOperation.OscilloscopePollSingle)]
+    [InlineData(CatalogOperation.OscilloscopeAbortAcquisition)]
+    public void BoundedScopeRequiresBothCapabilitiesBeforeArmAndPreservesLegacyWait(CatalogOperation missing)
+    {
+        var backend = new Backend
+        {
+            EffectiveOperations = Enum.GetValues<CatalogOperation>().Where(op => op != missing)
+                .Select(CatalogOperations.Runtime).ToFrozenSet(),
+        };
+        var factory = new Factory(backend, broadEnvelope: true);
+        var registry = new DriverRegistry([factory]);
+        var plan = BoundedScope(new Clock());
+        var requirements = plan.Requirements(ExecutionMode.Sync);
+        var passive = requirements.Inspect(registry, Candidate, Selection);
+        Assert.True(passive.HasUnknown);
+        Assert.Equal(0, factory.Opens);
+        using var client = SyncDeviceClient.Open(registry, Candidate, Selection);
+        var opened = requirements.EvaluateOpened(client, new EndpointFacts(operations: [KeyValuePair.Create(missing, true)]));
+        Assert.True(opened.HasKnownFailure);
+        Assert.Contains(opened.Findings, f => f.Requirement == $"Operation:{missing}" && f.Availability == RequirementAvailability.Unavailable);
+        var refused = Assert.Throws<DriverException>(() => client.CaptureChannelsBounded(plan));
+        Assert.Equal(DriverErrorKind.UnsupportedOperation, refused.Kind);
+        Assert.Empty(backend.Calls);
+        client.CaptureChannels(plan.Capture).RequireComplete();
+        Assert.Equal(CatalogOperation.OscilloscopeWaitSingle, backend.Calls[1]);
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(10, 0)]
+    [InlineData(10, 11)]
+    [InlineData(1000, 1)]
+    public void BoundedScopeRejectsInvalidWindows(int window, int interval)
+    {
+        var capture = BoundedScope(new Clock()).Capture;
+        Assert.Throws<WorkflowException>(() => new BoundedScopeCapturePlan(capture, TimeSpan.FromMilliseconds(window), TimeSpan.FromMilliseconds(interval)));
+    }
+
+    [Fact]
+    public void BoundedScopePlanLimitsPollCountIncludingFractionalIntervals()
+    {
+        var capture = new ScopeCapturePlan([1], [1], new(TimeSpan.FromSeconds(1001)));
+        var interval = TimeSpan.FromMilliseconds(1);
+        var window = interval * 1_000_000;
+        _ = new BoundedScopeCapturePlan(capture, window, interval);
+        var error = Assert.Throws<WorkflowException>(() => new BoundedScopeCapturePlan(capture, window + TimeSpan.FromTicks(1), interval));
+        Assert.Equal(WorkflowErrorCode.InvalidPlan, error.Code);
+    }
+
+    [Fact]
+    public async Task BoundedScopeDefaultClockRespectsFractionalDelays()
+    {
+        var clock = MonotonicWorkflowClock.Instance;
+        foreach (var delay in new[] { TimeSpan.FromMicroseconds(1875), TimeSpan.FromMicroseconds(500) })
+        {
+            var before = clock.Now;
+            clock.Delay(delay, default);
+            Assert.True(clock.Now - before >= delay);
+            before = clock.Now;
+            await clock.DelayAsync(delay, default);
+            Assert.True(clock.Now - before >= delay);
+        }
+    }
+
+    public static IEnumerable<object[]> ScopeCases()
+    {
+        foreach (var row in File.ReadLines(Path.Combine(AppContext.BaseDirectory, "scope-acquisition.tsv")).Skip(1))
+            foreach (var mode in new[] { ExecutionMode.Sync, ExecutionMode.NativeAsync, ExecutionMode.WorkerAsync })
+                yield return [mode, row];
+    }
+
+    [Theory]
+    [MemberData(nameof(ScopeCases))]
+    public Task BoundedScopeTranscripts(ExecutionMode mode, string row)
+        => RunScopeTranscript(mode, row, ambient: false);
+
+    [Theory]
+    [InlineData("cancel-admission")]
+    [InlineData("expired-cancel-admission")]
+    public Task BoundedScopeSyncRecordsAmbientCancellationDuringAdmission(string scenario)
+    {
+        var row = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "scope-acquisition.tsv"))
+            .Single(line => line.StartsWith(scenario + "\t", StringComparison.Ordinal));
+        return RunScopeTranscript(ExecutionMode.Sync, row, ambient: true);
+    }
+
+    private static async Task RunScopeTranscript(ExecutionMode mode, string row, bool ambient)
+    {
+        var fields = row.Split('\t');
+        var scenario = fields[0];
+        var backend = new Backend { NotReadyCount = int.Parse(fields[1], System.Globalization.CultureInfo.InvariantCulture) };
+        var clock = new Clock();
+        using var stop = new CancellationTokenSource();
+        var plan = BoundedScope(clock);
+        if (scenario == "fractional")
+            plan = new(plan.Capture, TimeSpan.FromMicroseconds(20250), TimeSpan.FromMicroseconds(10125));
+        if (scenario.Contains("outer", StringComparison.Ordinal) && scenario != "outer-sliver")
+            plan = new(plan.Capture, TimeSpan.FromMilliseconds(25), plan.PollInterval);
+        backend.OnCatalog = () =>
+        {
+            switch (scenario, backend.Calls.Count)
+            {
+                case ("cancel-admission", 2):
+                    stop.Cancel();
+                    break;
+                case ("expired-cancel-admission", 2):
+                    clock.Current = TimeSpan.FromMilliseconds(20);
+                    stop.Cancel();
+                    break;
+                case ("expired-first", 1):
+                case ("expired-admission", 2):
+                    clock.Current = TimeSpan.FromMilliseconds(20);
+                    break;
+                case ("expired-sliver", 2) when clock.Current < TimeSpan.FromMicroseconds(19500):
+                    clock.Current = TimeSpan.FromMicroseconds(19500);
+                    break;
+                case ("expired-outer-tick", 2):
+                    clock.Current = TimeSpan.FromMilliseconds(990) + TimeSpan.FromTicks(1);
+                    break;
+                case ("expired-outer", 2):
+                    clock.Current = TimeSpan.FromSeconds(1);
+                    break;
+            }
+        };
+        int delays = 0;
+        clock.OnDelay = () =>
+        {
+            delays++;
+            switch (scenario)
+            {
+                case "ready-in-tail" when delays == 1:
+                    Assert.Equal(TimeSpan.FromMilliseconds(11), clock.Current);
+                    backend.NotReadyCount = 0;
+                    break;
+                case "cancel-delay":
+                case "cancel-tail" when delays == 2: stop.Cancel(); break;
+                case "frozen-tail" when delays == 2: clock.Current = TimeSpan.FromMilliseconds(19); break;
+                case "frozen-delay": clock.Current = TimeSpan.Zero; break;
+                case "regressed-delay": clock.Current = TimeSpan.FromMilliseconds(8); break;
+                case "expired-precheck":
+                case "expired-precheck-workflow":
+                    // Delay postcondition, loop decision, then poll admission.
+                    int reads = 0;
+                    var expiry = TimeSpan.FromMilliseconds(scenario == "expired-precheck" ? 20 : 1000);
+                    clock.OnRead = () => { if (++reads == 3) clock.Current = expiry; };
+                    break;
+            }
+        };
+        backend.Result = request =>
+        {
+            if (request is OscilloscopePollSingleRequest && backend.Calls.Count == 2)
+                clock.Current = TimeSpan.FromMilliseconds(int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture));
+            if (request is OscilloscopePollSingleRequest && backend.Calls.Count == 3)
+            {
+                switch (scenario)
+                {
+                    case "last-sliver": clock.Current += TimeSpan.FromMilliseconds(2); break;
+                    case "outer-sliver": clock.Current += TimeSpan.FromMilliseconds(6); break;
+                    case "outer-late": clock.Current = TimeSpan.FromSeconds(1); break;
+                    case "edge-second": clock.Current = TimeSpan.FromMilliseconds(20); break;
+                    case "late-second":
+                    case "late-second-pending": clock.Current = TimeSpan.FromMilliseconds(21); break;
+                }
+            }
+            switch (scenario, request)
+            {
+                case (_, OscilloscopeSingleRequest) when scenario.Contains("outer", StringComparison.Ordinal):
+                    clock.Current = TimeSpan.FromMilliseconds(int.Parse(fields[2], System.Globalization.CultureInfo.InvariantCulture));
+                    break;
+                case ("ready-in-tail", OscilloscopeAbortAcquisitionRequest):
+                    Assert.Equal(0, backend.NotReadyCount);
+                    Assert.Equal(TimeSpan.FromMilliseconds(20), clock.Current);
+                    break;
+                case ("expired-sliver", OscilloscopeAbortAcquisitionRequest):
+                case ("last-sliver", OscilloscopeAbortAcquisitionRequest):
+                    Assert.Equal(TimeSpan.FromMilliseconds(20), clock.Current);
+                    break;
+                case ("fractional", OscilloscopeAbortAcquisitionRequest):
+                    Assert.Equal(TimeSpan.FromMicroseconds(20250), clock.Current);
+                    break;
+                case ("malformed-poll", OscilloscopePollSingleRequest):
+                    return new CatalogReply.Empty();
+                case ("malformed-abort", OscilloscopeAbortAcquisitionRequest):
+                    return new CatalogReply.State(true);
+                case ("timeout-poll", OscilloscopePollSingleRequest):
+                case ("timeout-abort", OscilloscopeAbortAcquisitionRequest):
+                    throw new DriverException(DriverErrorKind.Timeout, "Synthetic transport timeout");
+                case ("cancel-poll", OscilloscopePollSingleRequest):
+                case ("cancel-abort", OscilloscopeAbortAcquisitionRequest):
+                    stop.Cancel();
+                    break;
+                case ("late-abort", OscilloscopeAbortAcquisitionRequest):
+                    clock.Current = TimeSpan.FromSeconds(1);
+                    break;
+            }
+            return null;
+        };
+
+        WorkflowReport<ScopeAcquisition> report;
+        if (mode == ExecutionMode.Sync)
+        {
+            using var client = Open(backend);
+            using var scope = ambient ? InvocationCancellation.Enter(stop.Token) : null;
+            report = client.CaptureChannelsBounded(plan, ambient ? default : stop.Token);
+            CheckScopeTranscript(fields, backend, report);
+            if (scenario == "pending")
+                Assert.IsType<ScopeAcquisition.Captured>(client.CaptureChannelsBounded(plan).RequireComplete());
+        }
+        else
+        {
+            await using var client = await OpenAsync(backend, mode == ExecutionMode.WorkerAsync);
+            report = await client.CaptureChannelsBoundedAsync(plan, stop.Token);
+            CheckScopeTranscript(fields, backend, report);
+        }
+    }
+
+    private static void CheckScopeTranscript(string[] fields, Backend backend, WorkflowReport<ScopeAcquisition> report)
+    {
+        Assert.Equal(fields[6].Split(',').Select(name => "Oscilloscope" + name), backend.Calls.Select(op => op.ToString()));
+        var expired = fields[0].StartsWith("expired-", StringComparison.Ordinal);
+        var denied = report.Dispatches.Where(d => d.Disposition == DispatchDisposition.NeverDispatched);
+        if (expired || fields[0] == "cancel-admission")
+        {
+            var receipt = Assert.Single(denied);
+            Assert.Equal(CatalogOperation.OscilloscopePollSingle, receipt.Operation);
+            Assert.Equal(expired, receipt.DeadlineBeforeDispatch);
+            Assert.Equal(fields[3] == "Cancelled", receipt.CallerCancellation);
+            Assert.False(receipt.RuntimeRecoveryRequired);
+            Assert.NotEqual(true, receipt.BackendStarted);
+            if (expired)
+            {
+                Assert.False(receipt.BackendStarted);
+                Assert.Equal(!fields[0].StartsWith("expired-precheck", StringComparison.Ordinal), receipt.RuntimeAdmissionAttempted);
+            }
+            Assert.True(receipt.ProviderTerminal && !receipt.ValueValidated);
+        }
+        else Assert.Empty(denied);
+        var dispatched = report.Dispatches.Where(d => d.Disposition != DispatchDisposition.NeverDispatched);
+        Assert.All(dispatched, d => Assert.False(d.DeadlineBeforeDispatch));
+        Assert.Equal(backend.Calls, dispatched.Select(d => d.Operation));
+        Assert.Equal(fields[3], report.Termination.ToString());
+        Assert.Equal(fields[5], report.FinalState.Backend.ToString());
+        Assert.Null(report.PartialPrefix);
+        if (report.Termination == WorkflowTermination.Complete)
+        {
+            Assert.Equal(ClientHealth.Idle, report.FinalState.Health);
+            Assert.All(report.Dispatches, d => Assert.True((d.DeadlineBeforeDispatch || d.ValueValidated) && d.ProviderTerminal));
+            if (fields[4] == "Captured")
+            {
+                var capture = Assert.IsType<ScopeAcquisition.Captured>(report.RequireComplete());
+                Assert.Equal(1u, Assert.Single(capture.Group.Channels).Channel);
+            }
+            else
+            {
+                Assert.Equal("PendingAborted", fields[4]);
+                Assert.IsType<ScopeAcquisition.PendingAborted>(report.RequireComplete());
+            }
+        }
+        else
+        {
+            Assert.Null(report.CompletedValue);
+            Assert.Equal(ClientHealth.Quarantined, report.FinalState.Health);
+            if (fields[4] == "InvalidPlan")
+                Assert.Equal(WorkflowErrorCode.InvalidPlan, Assert.IsType<WorkflowException>(report.PrimaryFailure).Code);
+            else if (report.Termination == WorkflowTermination.Failed)
+                Assert.Equal(fields[4], Assert.IsType<DriverException>(report.PrimaryFailure).Kind.ToString());
+        }
+    }
+
+    public static IEnumerable<object[]> ScopeAdmissionCases()
+    {
+        foreach (var mode in new[] { ExecutionMode.Sync, ExecutionMode.NativeAsync, ExecutionMode.WorkerAsync })
+            foreach (var operation in new[] { "poll", "abort", "recipe-abort" })
+                foreach (var (cancel, expire) in new[] { (true, false), (false, true), (true, true) })
+                    yield return [mode, operation, cancel, expire];
+    }
+
+    [Theory]
+    [MemberData(nameof(ScopeAdmissionCases))]
+    public async Task OwnedScopeAdmissionAfterCatalogLookup(ExecutionMode mode, string operation, bool cancel, bool expire)
+    {
+        bool recipe = operation == "recipe-abort";
+        CatalogRequest request = operation == "poll" ? new OscilloscopePollSingleRequest() : new OscilloscopeAbortAcquisitionRequest();
+        var backend = new Backend { NotReadyCount = recipe ? 2 : 0 };
+        var clock = new Clock { Current = TimeSpan.FromMilliseconds(500) };
+        var options = new WorkflowOptions(TimeSpan.FromSeconds(1), clock: clock).WithForwardOrigin(TimeSpan.Zero);
+        var plan = new BoundedScopeCapturePlan(new([1], [1], options), TimeSpan.FromMilliseconds(20), TimeSpan.FromMilliseconds(10));
+        using var stop = new CancellationTokenSource();
+        backend.OnCatalog = () =>
+        {
+            if (backend.Calls.Count != (recipe ? 3 : 1)) return;
+            if (expire) clock.Current = TimeSpan.FromSeconds(1);
+            if (cancel) stop.Cancel();
+        };
+        using var sync = mode == ExecutionMode.Sync ? Open(backend) : null;
+        await using var asyncClient = sync is null ? await OpenAsync(backend, mode == ExecutionMode.WorkerAsync) : null;
+        if (recipe)
+        {
+            var report = sync is null ? await asyncClient!.CaptureChannelsBoundedAsync(plan, stop.Token)
+                : sync.CaptureChannelsBounded(plan, stop.Token);
+            Assert.Equal(expire ? WorkflowTermination.Deadline : WorkflowTermination.Cancelled, report.Termination);
+            Assert.Null(report.CompletedValue);
+        }
+        else if (sync is not null)
+        {
+            using var owner = sync.Reserve(BoundedScopeCapturePlan.RequiredOperations, options);
+            owner.AsOscilloscope().Single();
+            using (InvocationCancellation.Enter(stop.Token))
+                CheckFailure(Record.Exception(() => owner.Invoke(request)));
+            Assert.Equal(WorkflowErrorCode.UnsupportedLifecycle,
+                Assert.Throws<WorkflowException>(() => owner.AsOscilloscope().CaptureWaveform(1)).Code);
+        }
+        else
+        {
+            using var owner = asyncClient!.Reserve(BoundedScopeCapturePlan.RequiredOperations, options);
+            await owner.AsOscilloscope().SingleAsync();
+            CheckFailure(await Record.ExceptionAsync(() => owner.InvokeAsync(request, stop.Token)));
+            Assert.Equal(WorkflowErrorCode.UnsupportedLifecycle,
+                (await Assert.ThrowsAsync<WorkflowException>(() => owner.AsOscilloscope().CaptureWaveformAsync(1))).Code);
+        }
+
+        var snapshot = sync?.Snapshot ?? asyncClient!.Snapshot;
+        Assert.Equal(recipe ? [CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopePollSingle,
+            CatalogOperation.OscilloscopePollSingle] : [CatalogOperation.OscilloscopeSingle], backend.Calls);
+        Assert.Equal(ClientHealth.Quarantined, snapshot.Health);
+        Assert.Equal(BackendOwnership.ScopePending, snapshot.Backend);
+        var receipt = Assert.IsType<DispatchReceipt>(snapshot.LastDispatch);
+        Assert.Equal(request.Operation, receipt.Operation);
+        Assert.Equal(DispatchDisposition.NeverDispatched, receipt.Disposition);
+        Assert.Equal(expire, receipt.DeadlineBeforeDispatch);
+        Assert.Equal(cancel, receipt.CallerCancellation);
+        Assert.True(receipt.ProviderTerminal && !receipt.ValueValidated && !receipt.RuntimeRecoveryRequired);
+        Assert.True(receipt.RuntimeAdmissionAttempted);
+        Assert.False(receipt.BackendStarted);
+        Assert.False(receipt.DriverReportedCancelledBeforeDispatch);
+        Assert.Null(receipt.ActualRequest);
+
+        void CheckFailure(Exception? error)
+        {
+            if (expire) Assert.Equal(WorkflowErrorCode.Deadline, Assert.IsType<WorkflowException>(error).Code);
+            else Assert.Equal(DriverErrorKind.CancelledBeforeDispatch, Assert.IsType<DriverException>(error).Kind);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void OwnedScopeSyncHonorsCallTimeAmbientStop(bool abort, bool passToken)
+    {
+        var backend = new Backend();
+        using var client = Open(backend);
+        using var caller = new CancellationTokenSource();
+        using (var owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options()))
+        {
+            var scope = owner.AsOscilloscope();
+            scope.Single();
+            using (InvocationCancellation.Enter(new CancellationToken(true)))
+            {
+                Assert.ThrowsAny<OperationCanceledException>(() =>
+                {
+                    if (passToken)
+                        owner.Invoke(abort ? new OscilloscopeAbortAcquisitionRequest() : new OscilloscopePollSingleRequest(), caller.Token);
+                    else if (abort) scope.AbortAcquisition();
+                    else scope.PollSingle();
+                });
+                Assert.True(InvocationCancellation.Token.IsCancellationRequested);
+            }
+            Assert.Equal(ClientHealth.Reserved, owner.Snapshot.Health);
+            Assert.Equal(BackendOwnership.ScopePending, owner.Snapshot.Backend);
+            Assert.Equal(WorkflowErrorCode.UnsupportedLifecycle, Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(1)).Code);
+            Assert.Equal(CatalogOperation.OscilloscopeSingle, Assert.Single(owner.Dispatches).Operation);
+        }
+        Assert.Equal([CatalogOperation.OscilloscopeSingle], backend.Calls);
+        Assert.Equal(ClientHealth.Quarantined, client.Snapshot.Health);
+        Assert.Equal(BackendOwnership.ScopePending, client.Snapshot.Backend);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OwnedScopeSyncFreshCallerCannotReplaceReservationStop(bool capturedAmbient)
+    {
+        var backend = new Backend();
+        using var client = Open(backend);
+        using var stop = new CancellationTokenSource();
+        using var caller = new CancellationTokenSource();
+        DeviceReservation owner;
+        using (InvocationCancellation.Enter(capturedAmbient ? stop.Token : default))
+            owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options(), capturedAmbient ? default : stop.Token);
+        using (owner)
+        {
+            owner.AsOscilloscope().Single();
+            stop.Cancel();
+            Assert.ThrowsAny<OperationCanceledException>(() => owner.Invoke(new OscilloscopePollSingleRequest(), caller.Token));
+            Assert.ThrowsAny<OperationCanceledException>(() => owner.Invoke(new OscilloscopeAbortAcquisitionRequest(), caller.Token));
+            Assert.Equal(BackendOwnership.ScopePending, owner.Snapshot.Backend);
+        }
+        Assert.Equal([CatalogOperation.OscilloscopeSingle], backend.Calls);
+        Assert.Equal(ClientHealth.Quarantined, client.Snapshot.Health);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OwnedScopeSyncLateAmbientStopQuarantinesAfterDispatch(bool abort)
+    {
+        var backend = new Backend();
+        using var client = Open(backend);
+        using var owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options());
+        var scope = owner.AsOscilloscope();
+        scope.Single();
+        using var ambient = new CancellationTokenSource();
+        backend.Hook = _ => ambient.Cancel();
+        using (InvocationCancellation.Enter(ambient.Token))
+        {
+            var error = Assert.Throws<DriverException>(() =>
+            {
+                if (abort) scope.AbortAcquisition();
+                else scope.PollSingle();
+            });
+            Assert.Equal(DriverErrorKind.Cancelled, error.Kind);
+            Assert.Equal(ambient.Token, InvocationCancellation.Token);
+        }
+        var receipt = owner.Dispatches.Last();
+        Assert.True(receipt.CallerCancellation && receipt.ProviderTerminal);
+        Assert.Equal(DispatchDisposition.UncertainAfterDispatch, receipt.Disposition);
+        Assert.Equal(ClientHealth.Quarantined, owner.Snapshot.Health);
+        Assert.Equal(BackendOwnership.Unknown, owner.Snapshot.Backend);
+        Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(1));
+        Assert.Equal([CatalogOperation.OscilloscopeSingle,
+            abort ? CatalogOperation.OscilloscopeAbortAcquisition : CatalogOperation.OscilloscopePollSingle], backend.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OwnedScopeAsyncExplicitCancellationOnly(bool worker)
+    {
+        var backend = new Backend { NotReadyCount = 1 };
+        await using var client = await OpenAsync(backend, worker);
+        using var owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options());
+        var scope = owner.AsOscilloscope();
+        await scope.SingleAsync();
+        using (InvocationCancellation.Enter(new CancellationToken(true)))
+        {
+            Assert.False(await scope.PollSingleAsync());
+            await scope.AbortAcquisitionAsync();
+        }
+        owner.Complete();
+        Assert.Equal(ClientHealth.Idle, client.Snapshot.Health);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OwnedScopePollKeepsPendingUntilReadyOrExplicitAbort(bool abort)
+    {
+        var backend = new Backend { NotReadyCount = 2 };
+        using var c = Open(backend);
+        using var owner = c.Reserve([CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopePollSingle,
+            CatalogOperation.OscilloscopeAbortAcquisition, CatalogOperation.OscilloscopeCaptureWaveform], Options());
+        var scope = owner.AsOscilloscope();
+        Assert.Throws<WorkflowException>(() => scope.PollSingle());
+        Assert.Throws<WorkflowException>(() => scope.AbortAcquisition());
+        Assert.Empty(backend.Calls);
+        scope.Single();
+        Assert.Throws<WorkflowException>(() => c.AsOscilloscope().PollSingle());
+        Assert.Throws<WorkflowException>(() => c.AsOscilloscope().AbortAcquisition());
+        Assert.Throws<WorkflowException>(owner.Complete);
+        for (var i = 0; i < 2; i++)
+        {
+            Assert.False(scope.PollSingle());
+            Assert.Equal(BackendOwnership.ScopePending, c.Snapshot.Backend);
+            Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(1));
+        }
+        Assert.Equal(3, backend.Calls.Count);
+        if (abort)
+        {
+            scope.AbortAcquisition();
+            Assert.Equal(BackendOwnership.None, c.Snapshot.Backend);
+            Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(1));
+            Assert.Throws<WorkflowException>(() => scope.PollSingle());
+            Assert.Equal(4, backend.Calls.Count);
+        }
+        else
+        {
+            Assert.True(scope.PollSingle());
+            Assert.Equal(BackendOwnership.ScopeComplete, c.Snapshot.Backend);
+            Assert.Throws<WorkflowException>(() => scope.AbortAcquisition());
+            Assert.Throws<WorkflowException>(owner.Complete);
+            scope.CaptureWaveform(1);
+            Assert.Equal(5, backend.Calls.Count);
+        }
+        owner.Complete();
+        Assert.Equal(BackendOwnership.None, c.Snapshot.Backend);
+    }
+    [Theory]
+    [InlineData(false, "ready")]
+    [InlineData(true, "ready")]
+    [InlineData(false, "abort")]
+    [InlineData(true, "abort")]
+    [InlineData(false, "malformed")]
+    [InlineData(true, "malformed")]
+    public async Task OwnedScopePollAsyncAndWorkerModes(bool worker, string mode)
+    {
+        var backend = new Backend { NotReadyCount = 1 };
+        await using var c = await OpenAsync(backend, worker);
+        using var owner = c.Reserve([CatalogOperation.OscilloscopeSingle, CatalogOperation.OscilloscopePollSingle,
+            CatalogOperation.OscilloscopeAbortAcquisition, CatalogOperation.OscilloscopeCaptureWaveform], Options());
+        var scope = owner.AsOscilloscope();
+        await scope.SingleAsync();
+        Assert.False(await scope.PollSingleAsync());
+        await Assert.ThrowsAsync<WorkflowException>(() => scope.CaptureWaveformAsync(1));
+        Assert.Equal(2, backend.Calls.Count);
+        if (mode == "malformed")
+        {
+            backend.Result = request => request is OscilloscopePollSingleRequest ? new CatalogReply.Empty() : null;
+            var malformed = await Assert.ThrowsAsync<DriverException>(() => scope.PollSingleAsync());
+            Assert.Equal(DriverErrorKind.DriverContractViolation, malformed.Kind);
+            await Assert.ThrowsAsync<WorkflowException>(() => scope.CaptureWaveformAsync(1));
+            Assert.Throws<WorkflowException>(owner.Complete);
+            Assert.Equal(3, backend.Calls.Count);
+            Assert.Equal(ClientHealth.Quarantined, c.Snapshot.Health);
+            return;
+        }
+        if (mode == "abort")
+        {
+            await scope.AbortAcquisitionAsync();
+            await Assert.ThrowsAsync<WorkflowException>(() => scope.CaptureWaveformAsync(1));
+            Assert.Equal(3, backend.Calls.Count);
+        }
+        else
+        {
+            Assert.True(await scope.PollSingleAsync());
+            await scope.CaptureWaveformAsync(1);
+            Assert.Equal(4, backend.Calls.Count);
+        }
+        owner.Complete();
+        Assert.Equal(BackendOwnership.None, c.Snapshot.Backend);
+    }
     [Fact]
     public void OwningRolePolicyCoversEveryOperationAndUnknownRefuses()
     {

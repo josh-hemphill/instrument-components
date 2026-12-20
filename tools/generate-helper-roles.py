@@ -7,7 +7,7 @@ import subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ROLES = ['Atomic', 'Configuration', 'PollBegin', 'PollRead', 'PollEnd', 'ScopeSingle', 'ScopeWait', 'ScopeFetch',
-         'SweepSingle', 'SweepReady', 'SweepFetch', 'FreshTimeCapture', 'ExplicitRetirement', 'UnsupportedCrossCall']
+         'SweepSingle', 'SweepReady', 'SweepFetch', 'FreshTimeCapture', 'ExplicitRetirement', 'UnsupportedCrossCall', 'ScopePoll', 'ScopeAbort']
 
 def outputs():
     operations = json.loads((ROOT / 'spec/driver-operations.json').read_text())['operations']

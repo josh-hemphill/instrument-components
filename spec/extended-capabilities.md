@@ -123,3 +123,81 @@ The neutral catalog also includes `OscilloscopeSetTriggerHoldoff(seconds)` (posi
 The profile schema retains a curated static-operation allowlist and now includes bounded channel-selection operations and physical Percent, PowerLineCycle and Division declarations at flat and choice sites. Measured Count replies, owned WaitSingle/infinite Arm state and specialized calibrated/acquisition reply shapes require procedural backends; text profiles cannot fabricate these results. Shared procedural recovery also requires an unconditional first addressed-clear step, never a skipped predicate or a preceding text write. A static `SwitchChannelsAreClosed` plan requires an instrument-produced aggregate Boolean; a native per-channel CSV reply is not implicitly folded.
 
 Shared-board serialization and explicit Vpp/Vrms/dBm types were already present before this follow-up. New mixed-registry sync/native/worker tests demonstrate coordinator sharing and different-board progress. The coordinator is process-local and must be shared by host composition; it does not arbitrate another process or a front panel. New 33210/33220 select-then-program Vrms cases exercise persistent unit selection, observed amplitude/tolerance and preserved offset.
+
+## Owned single-acquisition control
+
+- `OscilloscopePollSingle` returns boolean. One bounded status exchange on the owned single acquisition. A false reply leaves the acquisition pending. Only a validated true permits a fetch.
+- `OscilloscopeAbortAcquisition` returns unit. Stop the owned pending single acquisition. Verify stop and invalidate the pending epoch before returning success. Do not authorize a fetch.
+
+Both operations are optional, procedural and parameterless. Their advertised support
+must describe a driver that retains ownership across calls. Static profiles cannot
+supply the required evidence. An unknown descriptor or a host declaration alone
+cannot authorize the bounded workflow. Inspect both operations, then require the
+effective opened set including Single and CaptureWaveform before programming or
+arming. Existing blocking recipes still require WaitSingle and do not opt into polling.
+
+A status exchange must be short, release the board on return, and leave the same
+acquisition reserved while pending. Only a fresh, matching single sequence with
+verified count, event state, configuration and capture geometry can return true.
+An idle or stopped state alone cannot prove this. The driver must verify a stop
+and invalidate the acquisition before acknowledging AbortAcquisition. Any ambiguity,
+malformed reply, wire timeout or lost acknowledgement is a fault. Neither operation
+is a generic device clear. A cancelled or late reply cannot retire the reservation
+or authorize a capture. Re-arm explicitly for each new acquisition.
+
+### Timing of the owned bounded workflow
+
+The poll window starts when the workflow accepts Single. The first poll must
+start before both the window and the workflow deadline. A validated reply at
+the window edge is timely only while the outer budget remains. After a pending
+reply the host waits one interval, capped by the remaining window. Another
+exchange requires at least one full interval left in both the poll window
+and the workflow budget at admission, including time spent queued or
+obtaining the catalog capability. The host waits out a short tail off the bus.
+
+The last accepted pending reply can precede the end of the window by nearly
+two intervals, or longer if scheduling or admission is delayed. With a 20 ms
+window and 10 ms interval, a pending reply at 1 ms leaves only 9 ms when the
+host wakes at 11 ms. Even if the scope is ready by then, the host skips the
+next poll and requests stop at 20 ms. `PendingAborted` establishes the last
+observed status and verified stop. A trigger could have arrived between them.
+Never infer a missed trigger or a DUT verdict from this result alone.
+
+Allow at least the required response time plus two intervals for polling,
+with additional margin for status exchanges, queuing and scheduling. The
+workflow timeout must also cover arming and the complete stop verification
+or fetch. The effective window ends at the earlier of the requested end
+and the workflow deadline. If they coincide or the workflow expires first,
+a still-pending acquisition has no time left for verified stop. The workflow
+reports `Deadline` and quarantines the client without stopping or fetching.
+
+Only an accepted pending reply and proof that no later poll reached the
+provider permit the verified stop path. An admission deadline may therefore
+leave an undispatched attempt in a successful report. Cancellation observed
+before poll dispatch leaves the acquisition pending and the client quarantined.
+If cancellation coincides with expiry at admission, the receipt still proves
+expiry before dispatch and records caller cancellation. Cancellation prevents
+the subsequent stop. Synchronous polling observes both the ambient invocation
+and the explicit cancellation token. Pass cancellation explicitly for native
+async and worker workflows.
+
+A late result from any started exchange, even a pending result, is a fault.
+The workflow never interprets a transport timeout as pending. The outer
+budget and cancellation continue to apply while waiting, stopping and
+fetching. The host cannot
+interrupt admitted provider work or prove when an electrical trigger occurred.
+
+### Manual applicability and qualification boundary
+
+The reviewed example is the two-channel TDS1002 with the commissioned TDS2CMA.
+Identify the exact model and module using the [Tektronix user manual 071-1064-00](https://download.tek.com/manual/071106400.pdf)
+(PDF pages 20 and 145, SHA-256 `4367b631e30b285bf3810b65df3bbf4a484ec8ebf9b1cbade60a7f03441a66f3`).
+The [programmer manual 071-1075-04](https://download.tek.com/manual/071107504.pdf)
+(SHA-256 `659af48133a18ed9e0d5c3d16d5657a291edb15b3f71f69848473e9496d9d028`)
+distinguishes sequence completion from stop on printed pages 2-47 through 2-51
+(PDF 67–71). Pages 2-57 through 2-58, 2-170 and 3-13 (PDF 77–78, 190 and 299)
+describe status and demonstrate single-sequence polling. Reproduce these checks
+after verifying each digest, for example with `pdftotext -layout -f 299 -l 299 071107504.pdf -`.
+No device command, pulse trigger mode or physical capability is enabled here.
+Require separate driver qualification on the exact firmware, module, probe and
+controller, including the race between the last pending response and stop.

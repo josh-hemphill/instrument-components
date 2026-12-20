@@ -30,6 +30,14 @@ public sealed partial class SyncDeviceClient
         using var reservation = Reserve(RecipeEngine.ScopeRequirements, plan.Options, cancellationToken);
         return RecipeEngine.Blocking(RecipeEngine.Capture(new SyncRecipeSession(reservation), plan, cancellationToken));
     }
+    /// <summary>Require both polling and verified abort before arming. No automatic retries.</summary>
+    public WorkflowReport<ScopeAcquisition> CaptureChannelsBounded(BoundedScopeCapturePlan plan, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(InvocationCancellation.Token, cancellationToken);
+        using var reservation = Reserve(BoundedScopeCapturePlan.RequiredOperations, plan.Capture.Options, linked.Token);
+        return RecipeEngine.Blocking(RecipeEngine.CaptureBounded(new SyncRecipeSession(reservation), plan, linked.Token));
+    }
     public WorkflowReport<ZeroSpanCapture> CaptureZeroSpan(ZeroSpanPlan plan, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
@@ -58,6 +66,13 @@ public sealed partial class AsyncDeviceClient
         ArgumentNullException.ThrowIfNull(plan);
         using var reservation = Reserve(RecipeEngine.ScopeRequirements, plan.Options, cancellationToken);
         return await RecipeEngine.Capture(new AsyncRecipeSession(reservation), plan, cancellationToken).ConfigureAwait(false);
+    }
+    /// <summary>Require both polling and verified abort before arming. No automatic retries.</summary>
+    public async Task<WorkflowReport<ScopeAcquisition>> CaptureChannelsBoundedAsync(BoundedScopeCapturePlan plan, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        using var reservation = Reserve(BoundedScopeCapturePlan.RequiredOperations, plan.Capture.Options, cancellationToken);
+        return await RecipeEngine.CaptureBounded(new AsyncRecipeSession(reservation), plan, cancellationToken).ConfigureAwait(false);
     }
     public async Task<WorkflowReport<ZeroSpanCapture>> CaptureZeroSpanAsync(ZeroSpanPlan plan, CancellationToken cancellationToken = default)
     {

@@ -78,3 +78,31 @@ fn static_plans_cannot_fabricate_counts_or_owned_acquisition_state() {
         );
     }
 }
+
+#[test]
+fn acquisition_poll_and_verified_abort_require_procedural_backends() {
+    let rejected = [
+        (
+            CatalogOperation::OscilloscopePollSingle,
+            "READY?",
+            ResponseRole::Value,
+        ),
+        (
+            CatalogOperation::OscilloscopeAbortAcquisition,
+            "STOP",
+            ResponseRole::Write,
+        ),
+    ]
+    .map(|(operation, command, response)| {
+        let plan = Plan::new(
+            operation,
+            vec![Step {
+                command: command.into(),
+                response,
+                when: None,
+            }],
+        );
+        Profile::new("synthetic.status", None, None, vec![plan]).is_err()
+    });
+    assert_eq!(rejected, [true, true]);
+}

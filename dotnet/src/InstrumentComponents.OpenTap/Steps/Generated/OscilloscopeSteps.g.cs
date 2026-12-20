@@ -4,6 +4,19 @@ using OpenTap;
 
 namespace InstrumentComponents.OpenTap;
 
+[Display("Oscilloscope Abort Acquisition", Groups: ["Instrument Components", "Scope", "Typed Operations"], Description: "Stop and verify the pending single acquisition. Discard any pending trace and arm a new single acquisition before polling again.")]
+public sealed class OscilloscopeAbortAcquisitionStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        instrument.Scope.AbortAcquisition();
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
 [Display("Oscilloscope Autoset", Groups: ["Instrument Components", "Scope", "Typed Operations"], Description: "Run Autoset with caller-selected settle time. Settling is not an OPC completion guarantee.")]
 public sealed class OscilloscopeAutosetStep : InstrumentBoundStep<OscilloscopeInstrument>
 {
@@ -44,6 +57,21 @@ public sealed class OscilloscopeCaptureWaveformStep : InstrumentBoundStep<Oscill
             return;
 
         var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopeCaptureWaveformRequest(Channel);
+        var execution = instrument.ExecuteForResult(request);
+        CatalogResultPublisher.Publish(Results, execution);
+        UpgradeVerdict(Verdict.Pass);
+    }
+}
+
+[Display("Oscilloscope Poll Single", Groups: ["Instrument Components", "Scope", "Typed Operations"], Description: "Check once for completion of a previously armed single acquisition. False leaves it pending. True permits a subsequent guarded capture.")]
+public sealed class OscilloscopePollSingleStep : InstrumentBoundStep<OscilloscopeInstrument>
+{
+    public override void Run()
+    {
+        if (!TryGetInstrument(out var instrument))
+            return;
+
+        var request = new global::InstrumentComponents.Drivers.Catalog.OscilloscopePollSingleRequest();
         var execution = instrument.ExecuteForResult(request);
         CatalogResultPublisher.Publish(Results, execution);
         UpgradeVerdict(Verdict.Pass);
