@@ -69,6 +69,8 @@ class IdentityGuideTests(unittest.TestCase):
     def test_identity_contract(self):
         spec = q.ROOT / "spec"
         catalog = q.read(spec / "driver-operations.json")["operations"]
+        self.assertFalse(any("selftest" in op["id"].lower().replace("_", "") for op in catalog),
+                         "Review the identity guide before adding a self-test operation")
         identity, = [op for op in catalog if op["id"] == "QueryIdentity"]
         self.assertEqual((identity["kind"], identity["method"], identity["parameters"], identity["result"]),
                          ("Common", "query_identity", [], "identity"))

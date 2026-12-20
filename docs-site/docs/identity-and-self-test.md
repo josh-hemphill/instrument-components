@@ -42,8 +42,9 @@ and mode independently.
 
 ## Choose the registration
 
-The table covers the published Rust sync declarations. **Generic** and
-**Guarded** describe the parsers in the [reviewed sources](#evidence-boundaries).
+The table covers the published Rust sync declarations. **Generic** uses
+the profile parser in `instrument-scpi` 0.4.0-alpha.4. **Guarded** uses
+the model-specific parsers in the [reviewed vendor sources](#evidence-boundaries).
 **Unavailable** means that the registration omits `QueryIdentity`.
 
 | Vendor | Registration | Models | `QueryIdentity` |
