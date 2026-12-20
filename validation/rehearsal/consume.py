@@ -91,7 +91,7 @@ def verify_proof(proof, hashes, framework, revision):
         raise ValueError("Missing consumer package")
 
 
-def consume(bundle, digest, work, framework):
+def consume(bundle, digest, work, framework, stable=None):
     if sha(bundle) != digest:
         raise ValueError("Bundle digest mismatch")
     work.mkdir()
@@ -102,6 +102,12 @@ def consume(bundle, digest, work, framework):
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
     ).strip()
     hashes = verify(payload, revision)
+    if stable:
+        from stable_inputs import read, verify_shared
+
+        verify_shared(read(payload / "shared.json"), hashes, revision, *stable)
+    elif (payload / "shared.json").exists():
+        raise ValueError("Stable bundle requires SDK and root digests")
     nuget_config(payload / "NuGet.Config", payload / "packages")
     # The existing proof helper requires clean Git inputs. Only the disposable
     # sample is committed locally, never a release branch or tag.
@@ -146,6 +152,8 @@ def consume(bundle, digest, work, framework):
         if proof[key] != sha(path):
             raise ValueError("Execution hash differs: " + key)
     shutil.copy2(payload / "manifest.json", out / "manifest.json")
+    if stable:
+        shutil.copy2(payload / "shared.json", out / "shared.json")
     (out / "bundle.sha256").write_bytes(digest.encode("ascii") + b"\n")
     from composition import compose
 
@@ -158,5 +166,6 @@ if __name__ == "__main__":
     parser.add_argument("digest")
     parser.add_argument("work", type=Path)
     parser.add_argument("framework", choices=["net8.0", "net10.0"])
+    parser.add_argument("--stable", nargs=2, metavar=("SDK_DIGEST", "ROOT_DIGEST"))
     args = parser.parse_args()
-    consume(args.bundle, args.digest, args.work.resolve(), args.framework)
+    consume(args.bundle, args.digest, args.work.resolve(), args.framework, args.stable)

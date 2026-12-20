@@ -91,12 +91,17 @@ def stage(repo, rev, dest):
             )
 
 
-def produce(work, siblings):
+def produce(work, siblings, stable=None):
     work.mkdir()
     root = work / "sdk"
     revision = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
     ).strip()
+    shared = {}
+    if stable:
+        from stable_inputs import stable_inputs
+
+        shared = stable_inputs(*stable, revision)
     stage(ROOT, revision, root)
     for vendor, rev in VENDORS.items():
         name = "instrument-components-" + vendor
@@ -141,7 +146,10 @@ def produce(work, siblings):
         NUGET_HTTP_CACHE_PATH=str(work / "http"),
         DOTNET_CLI_HOME=str(work / "dotnet"),
     )
+    env.pop("InstrumentComponentsSourceRoot", None)
     for name, filename in inventory().items():
+        if name in shared:
+            shutil.copy2(shared[name], feed)
         if filename.endswith(".crate"):
             src = (
                 root
@@ -150,8 +158,9 @@ def produce(work, siblings):
                 if name in CRATES
                 else work / name.removeprefix("instrument-driver-")
             )
-            run(src, "cargo", "package", "--offline", "--no-verify", env=env)
-            shutil.copy2(target / "package" / filename, feed)
+            if name not in shared:
+                run(src, "cargo", "package", "--offline", "--no-verify", env=env)
+                shutil.copy2(target / "package" / filename, feed)
             with tarfile.open(feed / filename) as t:
                 t.extractall(registry, filter="data")
             folder = registry / Path(filename).stem
@@ -163,7 +172,7 @@ def produce(work, siblings):
             (folder / ".cargo-checksum.json").write_text(
                 json.dumps(dict(files=files, package=sha(feed / filename)))
             )
-        else:
+        elif name not in shared:
             project = (
                 root / "dotnet/src" / name
                 if name in NUGETS
@@ -200,6 +209,18 @@ def produce(work, siblings):
         packages={name: sha(feed / f) for name, f in inventory().items()},
     )
     (payload / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    if stable:
+        _, root_path, digest = stable
+        for name, path in shared.items():
+            if manifest["packages"][name] != sha(path):
+                raise ValueError("Shared archive changed: " + name)
+        receipt = dict(
+            sourceCommit=revision,
+            sdkInventorySha256=digest,
+            rootIntegritySha256=sha(root_path / "integrity.json"),
+            shared={name: sha(path) for name, path in shared.items()},
+        )
+        (payload / "shared.json").write_text(json.dumps(receipt, indent=2) + "\n")
     bundle = work / "candidate.tar.gz"
     with tarfile.open(bundle, "w:gz") as t:
         t.add(payload, arcname="payload")
@@ -210,5 +231,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("work", type=Path)
     parser.add_argument("--siblings", type=Path)
+    parser.add_argument("--stable", nargs=3, metavar=("FEED", "ROOT", "DIGEST"))
     args = parser.parse_args()
-    produce(args.work.resolve(), args.siblings.resolve() if args.siblings else None)
+    stable = None
+    if args.stable:
+        feed, root, digest = args.stable
+        stable = (Path(feed).resolve(), Path(root).resolve(), digest)
+    produce(args.work.resolve(), args.siblings.resolve() if args.siblings else None, stable)

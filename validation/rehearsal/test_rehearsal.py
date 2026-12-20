@@ -4,7 +4,8 @@ import unittest
 
 from composition import check_cases, COUNTS
 from consume import consume, verify_proof
-from produce import inventory
+from produce import inventory, sha
+from stable_inputs import SDK_PACKAGES, ROOT_PACKAGES, select, verify_shared
 
 
 class Rehearsal(unittest.TestCase):
@@ -39,6 +40,40 @@ class Rehearsal(unittest.TestCase):
             ):
                 with self.assertRaises(ValueError):
                     check_cases(bad, native)
+
+    def test_shared_inputs(self):
+        self.assertEqual((len(SDK_PACKAGES), len(ROOT_PACKAGES)), (16, 5))
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            rows = []
+            for name in ROOT_PACKAGES:
+                path = folder / inventory()[name]
+                path.write_bytes(name.encode())
+                rows.append(dict(package=name, file=path.name, sha256=sha(path)))
+            self.assertEqual(set(select(folder, rows, ROOT_PACKAGES, "file")), ROOT_PACKAGES)
+            for bad, error in [
+                (rows[:-1], "Incomplete"),
+                (rows + rows[:1], "repeated"),
+                ([dict(rows[0], file="wrong")] + rows[1:], "archive mismatch"),
+            ]:
+                with self.assertRaisesRegex(ValueError, error):
+                    select(folder, bad, ROOT_PACKAGES, "file")
+            path.write_bytes(b"changed")
+            with self.assertRaisesRegex(ValueError, "archive mismatch"):
+                select(folder, rows, ROOT_PACKAGES, "file")
+
+    def test_shared_receipt(self):
+        hashes = {n: "hash-" + n for n in inventory()}
+        shared = {n: hashes[n] for n in SDK_PACKAGES | ROOT_PACKAGES}
+        receipt = dict(sourceCommit="rev", sdkInventorySha256="sdk",
+                       rootIntegritySha256="root", shared=shared)
+        verify_shared(receipt, hashes, "rev", "sdk", "root")
+        for key in receipt:
+            with self.assertRaisesRegex(ValueError, "receipt mismatch"):
+                verify_shared({**receipt, key: None}, hashes, "rev", "sdk", "root")
+        for name in shared:
+            with self.assertRaisesRegex(ValueError, "receipt mismatch"):
+                verify_shared(receipt, {**hashes, name: "changed"}, "rev", "sdk", "root")
 
     def test_inventory(self):
         files = list(inventory().values())
