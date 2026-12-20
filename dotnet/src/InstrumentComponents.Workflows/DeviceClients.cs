@@ -180,7 +180,8 @@ internal sealed class ClientCore
     { public void Validate() => state.ProviderStarting(permit, dependencies, actorPending: true); }
     private InvocationResult Local(CatalogOperation operation, Exception failure, CancellationToken token)
         => new(null, failure, new(operation, DispatchDisposition.NeverDispatched, false, true, Transport.RecoveryRequired, token.IsCancellationRequested,
-            RuntimeAdmissionAttempted: false, BackendStarted: false, DriverReportedCancelledBeforeDispatch: false));
+            RuntimeAdmissionAttempted: false, BackendStarted: false, DriverReportedCancelledBeforeDispatch: false,
+            DeadlineBeforeDispatch: failure is WorkflowException { Code: WorkflowErrorCode.Deadline }));
     private (CatalogRequest Request, ClientState.Permit Permit) BeginReadiness(ClientState.Owner owner, Budget budget, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();

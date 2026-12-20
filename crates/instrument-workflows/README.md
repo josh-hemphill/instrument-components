@@ -132,6 +132,12 @@ The window starts after Single returns. Reserve a longer workflow timeout to
 allow for arming and verified abort or fetch. Provider work can overrun a host
 deadline. Respect the reported client health and recovery requirements.
 
+Choose an interval longer than the worst status exchange measured on the
+commissioned interface, with margin for scheduling. Budget for arming before
+the first poll and for stopping or fetching after the window. The interval
+controls when another exchange can start. It cannot shorten an exchange
+already in progress.
+
 The first poll must start before the window closes. A validated reply exactly
 at the window edge is accepted while the outer budget remains. After a pending
 reply, wait one interval and start another exchange only if at least one full

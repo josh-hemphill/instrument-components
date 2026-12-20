@@ -2577,16 +2577,21 @@ fn setup_scope_case(
             }
             "frozen-delay" => time.nanos.store(0, Ordering::Release),
             "regressed-delay" => time.nanos.store(8_000_000, Ordering::Release),
-            "expired-precheck" => {
+            "expired-precheck" | "expired-precheck-workflow" => {
                 // Delay postcondition, loop decision, then poll admission.
                 let reads = AtomicUsize::new(0);
                 let weak = Arc::downgrade(&time);
                 *time.on_read.lock().unwrap() = Some(Arc::new(move || {
                     if reads.fetch_add(1, Ordering::AcqRel) == 2 {
+                        let deadline = if case == "expired-precheck" {
+                            20_000_000
+                        } else {
+                            1_000_000_000
+                        };
                         weak.upgrade()
                             .unwrap()
                             .nanos
-                            .store(20_000_000, Ordering::Release);
+                            .store(deadline, Ordering::Release);
                     }
                 }));
             }
@@ -2676,7 +2681,7 @@ fn assert_scope_case(row: [&str; 7], t: &Trace, report: WorkflowReport<ScopeAcqu
         assert_eq!(d.backend_started, Some(false));
         assert_eq!(
             d.runtime_admission_attempted,
-            Some(case != "expired-precheck"),
+            Some(!case.starts_with("expired-precheck")),
             "{case}"
         );
         assert!(d.provider_terminal && !d.value_validated);

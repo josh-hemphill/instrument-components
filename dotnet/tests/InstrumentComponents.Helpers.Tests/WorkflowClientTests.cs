@@ -191,9 +191,11 @@ public sealed class WorkflowClientTests
                 case "frozen-delay": clock.Current = TimeSpan.Zero; break;
                 case "regressed-delay": clock.Current = TimeSpan.FromMilliseconds(8); break;
                 case "expired-precheck":
+                case "expired-precheck-workflow":
                     // Delay postcondition, loop decision, then poll admission.
                     int reads = 0;
-                    clock.OnRead = () => { if (++reads == 3) clock.Current = TimeSpan.FromMilliseconds(20); };
+                    var expiry = TimeSpan.FromMilliseconds(scenario == "expired-precheck" ? 20 : 1000);
+                    clock.OnRead = () => { if (++reads == 3) clock.Current = expiry; };
                     break;
             }
         };
@@ -270,7 +272,7 @@ public sealed class WorkflowClientTests
             Assert.Equal(CatalogOperation.OscilloscopePollSingle, receipt.Operation);
             Assert.Equal(DispatchDisposition.NeverDispatched, receipt.Disposition);
             Assert.False(receipt.BackendStarted);
-            Assert.Equal(fields[0] != "expired-precheck", receipt.RuntimeAdmissionAttempted);
+            Assert.Equal(!fields[0].StartsWith("expired-precheck", StringComparison.Ordinal), receipt.RuntimeAdmissionAttempted);
             Assert.True(receipt.ProviderTerminal && !receipt.ValueValidated);
         }
         else Assert.Empty(denied);
