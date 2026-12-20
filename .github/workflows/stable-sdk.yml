@@ -5,6 +5,10 @@ on:
     paths:
       - '.github/workflows/stable-sdk.yml'
       - 'validation/stable-sdk/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'crates/**'
+      - 'tools/qualification_logs.py'
       - 'validation/installed-driver/**'
       - 'validation/rehearsal/**'
       - 'tools/validate-root-packages.py'
@@ -65,6 +69,36 @@ jobs:
             ${{ runner.temp }}/sdk/proof/*.log
             ${{ runner.temp }}/sdk/proof/native/AotConsumer*
           if-no-files-found: error
+  rust-workspace:
+    needs: producer
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          rustup toolchain install 1.85.0 --profile minimal
+          rustup toolchain install 1.93.0 --profile minimal
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable-sdk-feed
+          path: ${{ runner.temp }}/feed
+      - run: python validation/stable-sdk/test_rust_workspace.py -v
+      - name: Check staged workspace and run non-VISA tests
+        run: python validation/stable-sdk/rust_workspace.py "$RUNNER_TEMP/feed/candidate.json" "$RUNNER_TEMP/workspace"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stable-rust-workspace
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/workspace/*.log
+            ${{ runner.temp }}/workspace/*.json
+            ${{ runner.temp }}/workspace/Cargo.lock
   consumer:
     needs: producer
     strategy:
@@ -175,7 +209,7 @@ jobs:
             ${{ runner.temp }}/external-host/external/obj/project.assets.json
           if-no-files-found: error
   five:
-    needs: [producer, consumer]
+    needs: [producer, consumer, rust-workspace]
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.bundle.outputs.digest }}

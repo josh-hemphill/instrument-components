@@ -165,3 +165,32 @@ On failure inspect the cell's root execution and provider logs and the
 relevant installed host logs. Keep each cell separate and rerun from fresh
 paths. Never replace a differing DLL with an independent rebuild or reuse
 a prior receipt. These synthetic checks use no real VISA provider or device.
+
+### Test the staged Rust workspace
+
+Use Linux x64, Git, Python 3.12 or newer and rustup. From the repository
+root, keep the SDK producer's `work` directory and the same checkout commit.
+Cargo may download locked third-party dependencies.
+
+```bash
+set -eu
+rustup toolchain install 1.85.0 --profile minimal
+rustup toolchain install 1.93.0 --profile minimal
+python3 -B validation/stable-sdk/test_rust_workspace.py -v
+python3 -B validation/stable-sdk/rust_workspace.py "$work/sdk/feed/candidate.json" "$work/workspace"
+```
+
+The Linux job reconstructs the candidate from Git and checks the producer
+commit and substitution hashes. Rust 1.85.0 runs locked workspace tests
+excluding instrument-visa, first without default features and then with
+all features. Each run must report passing tests with no failures, ignored,
+measured or filtered tests. Rust 1.93.0 checks all targets of all ten
+workspace packages with all features on the host platform. This checks
+staged source only. Linking against a real VISA runtime and testing a
+physical instrument remain separate.
+
+Require the stable-rust-workspace artifact before five-vendor packaging.
+Keep the candidate, lock, compiler logs, command records, test logs and
+success proof together. For a failure, inspect the first failing phase,
+fix the staged inputs or environment, and repeat with a new output path.
+A changed commit needs a matching new SDK producer run.
