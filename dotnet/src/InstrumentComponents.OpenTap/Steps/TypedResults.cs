@@ -44,6 +44,8 @@ public static class TypedResults
             _ => false,
         };
         if (!valid) throw Invalid();
+        // A pulse threshold is verified relative to the original width and error allowance.
+        if (id == CatalogOperation.OscilloscopeConfigurePulseWidthTrigger && request is null) throw Invalid();
         if (request is not null) { request.Validate(); if(request.Operation != id) throw Invalid(); reply.Validate(request); }
     }
     private static List<IParameter> Metadata(DeviceInstrument? instrument, string operation, CatalogRequest? request = null, OpenTapResultContext? context = null)

@@ -19,10 +19,13 @@ public sealed class PulseWidthTests
         var bounded = exact with { MaximumErrorSeconds = 0.25 };
         var loose = exact with { MaximumErrorSeconds = 3 };
         static CatalogReply Seconds(double value) => new CatalogReply.Numeric(new(value, Unit.Second));
+        var decimalEdge = Header with { MaximumErrorSeconds = 0.001 };
+        Seconds(0.011).Validate(decimalEdge);
         Seconds(1).Validate(exact);
         Seconds(0.75).Validate(bounded);
         Seconds(1.25).Validate(bounded);
         foreach (var (request, reply) in new (PulseRequest, CatalogReply)[] {
+            (decimalEdge, Seconds(0.009)), // Binary64 difference exceeds 0.001.
             (exact, Seconds(Math.BitIncrement(1))),
             (bounded, Seconds(Math.BitDecrement(0.75))),
             (bounded, Seconds(Math.BitIncrement(1.25))),
@@ -38,9 +41,11 @@ public sealed class PulseWidthTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ValueQueryCannotReplacePulseWidthVerification(bool choice)
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void ValueQueryCannotReplacePulseWidthVerification(bool choice, bool mapped)
     {
         var steps = new Step[] { new("setting? {source},{polarity},{condition},{width_seconds},{level_volts},{maximum_error_seconds}", ResponseRole.Value) };
         var tokens = new Dictionary<string, IReadOnlyDictionary<string, string>> {
@@ -49,8 +54,8 @@ public sealed class PulseWidthTests
             ["condition"] = new Dictionary<string,string> { ["LongerThan"] = "LongerThan" },
         };
         var plan = choice
-            ? new Plan(Header.Operation, [], Choices: [new PlanChoice(new Dictionary<string, bool>(), steps, tokens)])
-            : new Plan(Header.Operation, steps, tokens);
+            ? new Plan(Header.Operation, [], Choices: [new PlanChoice(new Dictionary<string, bool>(), steps, mapped ? tokens : null)])
+            : new Plan(Header.Operation, steps, mapped ? tokens : null);
         var error = Assert.Throws<DriverException>(() => new ScpiProfile("synthetic.static", null, null, [plan]));
         Assert.Equal(DriverErrorKind.DriverContractViolation, error.Kind);
         Assert.Contains("procedural backend", error.Message);

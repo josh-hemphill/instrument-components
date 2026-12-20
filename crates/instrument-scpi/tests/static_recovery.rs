@@ -109,7 +109,7 @@ fn acquisition_poll_and_verified_abort_require_procedural_backends() {
 
 #[test]
 fn pulse_width_requires_a_procedural_backend_even_with_a_value_query() {
-    for choice in [false, true] {
+    for (choice, mapped) in [(false, false), (false, true), (true, false), (true, true)] {
         let mut plan = Plan::new(
             CatalogOperation::OscilloscopeConfigurePulseWidthTrigger,
             vec![Step {
@@ -118,13 +118,15 @@ fn pulse_width_requires_a_procedural_backend_even_with_a_value_query() {
                 when: None,
             }],
         );
-        for (key, value) in [
-            ("source", "Channel1"),
-            ("polarity", "Positive"),
-            ("condition", "LongerThan"),
-        ] {
-            plan.tokens
-                .insert(key.into(), [(value.into(), value.into())].into());
+        if mapped {
+            for (key, value) in [
+                ("source", "Channel1"),
+                ("polarity", "Positive"),
+                ("condition", "LongerThan"),
+            ] {
+                plan.tokens
+                    .insert(key.into(), [(value.into(), value.into())].into());
+            }
         }
         if choice {
             plan.choices = vec![PlanChoice {

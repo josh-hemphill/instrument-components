@@ -219,7 +219,10 @@ arguments in Rust and C# are
 
 The operation returns the observed threshold as a Valid Second quantity. It
 must be finite, positive and within the inclusive absolute error of the request.
-Zero error requires exact equality. The error allowance applies only to the
+Zero error requires exact equality. Compare the absolute difference of the
+binary64 values without rounding or an extra epsilon. A nominal decimal
+boundary can fall outside the tolerance after conversion to binary64.
+The error allowance applies only to the
 setting readback. It never defines an equality band or changes the predicate.
 The returned value establishes neither a measured pulse length nor a trigger.
 

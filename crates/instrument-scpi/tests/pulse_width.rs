@@ -33,10 +33,15 @@ fn pulse_width_readback_is_positive_valid_seconds_with_inclusive_tolerance() {
     let exact = request(1., -0.5, 0.);
     let bounded = request(1., -0.5, 0.25);
     let loose = request(1., -0.5, 3.);
+    let decimal_edge = request(0.010, 0.5, 0.001);
+    CatalogReply::Quantity(seconds(0.011))
+        .validate(&decimal_edge)
+        .unwrap();
     for (r, v) in [(&exact, 1.), (&bounded, 0.75), (&bounded, 1.25)] {
         CatalogReply::Quantity(seconds(v)).validate(r).unwrap();
     }
     for (r, actual) in [
+        (&decimal_edge, seconds(0.009)), // Binary64 difference exceeds 0.001.
         (&exact, seconds(f64::from_bits(1_f64.to_bits() + 1))),
         (&bounded, seconds(f64::from_bits(0.75_f64.to_bits() - 1))),
         (&bounded, seconds(f64::from_bits(1.25_f64.to_bits() + 1))),

@@ -2530,11 +2530,13 @@ fn pulse_width_sequence_requires_all_effective_operations_before_configuration()
                 .require_complete()
                 .unwrap();
             assert_eq!(
-                &calls(&t)[..3],
-                &[
+                calls(&t),
+                [
                     CatalogOperation::OscilloscopeSetTriggerSlope,
                     CatalogOperation::OscilloscopeSingle,
-                    CatalogOperation::OscilloscopeWaitSingle
+                    CatalogOperation::OscilloscopeWaitSingle,
+                    CatalogOperation::OscilloscopeCaptureWaveform,
+                    CatalogOperation::OscilloscopeCaptureWaveform
                 ]
             );
         }
