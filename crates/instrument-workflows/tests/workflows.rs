@@ -2393,6 +2393,86 @@ fn shared_forward_origin_expires_before_native_and_worker_admission() {
 }
 
 #[test]
+fn owned_scope_sync_honors_captured_and_call_time_ambient_stop() {
+    for captured in [false, true] {
+        let trace = Arc::new(Trace::default());
+        let client = open(&trace);
+        let ambient = stop();
+        let owner = {
+            let _scope = captured.then(|| ambient.enter());
+            client
+                .reserve(
+                    BoundedScopeCapturePlan::REQUIRED_OPERATIONS,
+                    options(),
+                    stop(),
+                )
+                .unwrap()
+        };
+        let scope = owner.as_oscilloscope();
+        scope.single().unwrap();
+        ambient.cancel();
+        {
+            let _scope = (!captured).then(|| ambient.enter());
+            assert_eq!(
+                scope.poll_single().unwrap_err().kind,
+                ErrorKind::CancelledBeforeDispatch
+            );
+            assert_eq!(
+                scope.abort_acquisition().unwrap_err().kind,
+                ErrorKind::CancelledBeforeDispatch
+            );
+        }
+        assert_eq!(owner.snapshot().health, ClientHealth::Reserved);
+        assert_eq!(owner.snapshot().backend, BackendOwnership::ScopePending);
+        assert!(scope.capture_waveform(1).is_err());
+        assert_eq!(owner.dispatches().len(), 1);
+        drop(owner);
+        assert_eq!(calls(&trace), [CatalogOperation::OscilloscopeSingle]);
+        assert_eq!(client.snapshot().health, ClientHealth::Quarantined);
+        assert_eq!(client.snapshot().backend, BackendOwnership::ScopePending);
+    }
+}
+
+#[test]
+fn owned_scope_sync_late_ambient_stop_quarantines_after_dispatch() {
+    for abort in [false, true] {
+        let trace = Arc::new(Trace::default());
+        let client = open(&trace);
+        let owner = client
+            .reserve(
+                BoundedScopeCapturePlan::REQUIRED_OPERATIONS,
+                options(),
+                stop(),
+            )
+            .unwrap();
+        let scope = owner.as_oscilloscope();
+        scope.single().unwrap();
+        let ambient = stop();
+        let signal = ambient.clone();
+        *trace.hook.lock().unwrap() = Some(Arc::new(move |_| signal.cancel()));
+        let failure = {
+            let _scope = ambient.enter();
+            if abort {
+                scope.abort_acquisition().unwrap_err()
+            } else {
+                scope.poll_single().unwrap_err()
+            }
+        };
+        assert_eq!(failure.kind, ErrorKind::Cancelled);
+        let receipt = owner.snapshot().last_dispatch.unwrap();
+        assert!(receipt.caller_cancellation && receipt.provider_terminal);
+        assert_eq!(
+            receipt.disposition,
+            DispatchDisposition::UncertainAfterDispatch
+        );
+        assert_eq!(owner.snapshot().health, ClientHealth::Quarantined);
+        assert_eq!(owner.snapshot().backend, BackendOwnership::Unknown);
+        assert!(scope.capture_waveform(1).is_err());
+        assert_eq!(calls(&trace).len(), 2);
+    }
+}
+
+#[test]
 fn owned_scope_poll_keeps_pending_until_ready_or_explicit_abort() {
     for abort in [true, false] {
         let t = Arc::new(Trace::default());

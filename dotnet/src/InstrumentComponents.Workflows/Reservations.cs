@@ -18,10 +18,14 @@ public sealed partial class DeviceReservation : ICatalogExecutor, IDisposable
     public IReadOnlyList<DispatchReceipt> Dispatches => _core.State.ReadDispatches(_owner);
     internal int DispatchCount => _core.State.ReadDispatchCount(_owner);
     internal DispatchReceipt? DispatchSince(int count) => _core.State.ReadDispatchSince(_owner, count);
+    // A synchronous call may run under a different ambient scope than Reserve.
+    // Keep both scopes active for measurement work. Cleanup has its own token.
+    private CancellationTokenSource LinkMeasurementCancellation(CancellationToken caller = default)
+        => CancellationTokenSource.CreateLinkedTokenSource(_cancellation, _ambient, caller, InvocationCancellation.Token);
     public CatalogReply Invoke(CatalogRequest request) => Invoke(request, default);
     public CatalogReply Invoke(CatalogRequest request, CancellationToken cancellationToken)
     {
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_cancellation, cancellationToken, _ambient);
+        using var linked = LinkMeasurementCancellation(cancellationToken);
         using var result = _core.Invoke(request, _owner, linked.Token, budget: Budget);
         var value = result.RequireValue();
         Budget.Check(linked.Token);
@@ -31,7 +35,7 @@ public sealed partial class DeviceReservation : ICatalogExecutor, IDisposable
     }
     internal CatalogReply Readiness()
     {
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_cancellation, _ambient);
+        using var linked = LinkMeasurementCancellation();
         using var result = _core.InvokeReadiness(_owner, Budget, linked.Token);
         var value = result.RequireValue(); Budget.Check(linked.Token);
         _core.State.Accept(_owner, CatalogOperation.SpectrumAnalyzerReadSweepComplete);
@@ -41,7 +45,7 @@ public sealed partial class DeviceReservation : ICatalogExecutor, IDisposable
     public void Delay(TimeSpan delay, CancellationToken cancellationToken = default)
     {
         if (delay < TimeSpan.Zero || delay > TimeSpan.FromDays(1)) throw new WorkflowException(WorkflowErrorCode.InvalidPlan, "Delay must be in [0,24h].");
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_cancellation, cancellationToken, _ambient);
+        using var linked = LinkMeasurementCancellation(cancellationToken);
         using var active = _core.State.EnterDelay(_owner);
         Budget.Delay(delay, linked.Token);
         _core.State.ValidateOwner(_owner);

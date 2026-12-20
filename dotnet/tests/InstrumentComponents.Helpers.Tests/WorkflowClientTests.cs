@@ -159,7 +159,20 @@ public sealed class WorkflowClientTests
 
     [Theory]
     [MemberData(nameof(ScopeCases))]
-    public async Task BoundedScopeTranscripts(ExecutionMode mode, string row)
+    public Task BoundedScopeTranscripts(ExecutionMode mode, string row)
+        => RunScopeTranscript(mode, row, ambient: false);
+
+    [Theory]
+    [InlineData("cancel-admission")]
+    [InlineData("expired-cancel-admission")]
+    public Task BoundedScopeSyncRecordsAmbientCancellationDuringAdmission(string scenario)
+    {
+        var row = File.ReadLines(Path.Combine(AppContext.BaseDirectory, "scope-acquisition.tsv"))
+            .Single(line => line.StartsWith(scenario + "\t", StringComparison.Ordinal));
+        return RunScopeTranscript(ExecutionMode.Sync, row, ambient: true);
+    }
+
+    private static async Task RunScopeTranscript(ExecutionMode mode, string row, bool ambient)
     {
         var fields = row.Split('\t');
         var scenario = fields[0];
@@ -275,7 +288,8 @@ public sealed class WorkflowClientTests
         if (mode == ExecutionMode.Sync)
         {
             using var client = Open(backend);
-            report = client.CaptureChannelsBounded(plan, stop.Token);
+            using var scope = ambient ? InvocationCancellation.Enter(stop.Token) : null;
+            report = client.CaptureChannelsBounded(plan, ambient ? default : stop.Token);
             CheckScopeTranscript(fields, backend, report);
             if (scenario == "pending")
                 Assert.IsType<ScopeAcquisition.Captured>(client.CaptureChannelsBounded(plan).RequireComplete());
@@ -339,6 +353,116 @@ public sealed class WorkflowClientTests
             else if (report.Termination == WorkflowTermination.Failed)
                 Assert.Equal(fields[4], Assert.IsType<DriverException>(report.PrimaryFailure).Kind.ToString());
         }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void OwnedScopeSyncHonorsCallTimeAmbientStop(bool abort, bool passToken)
+    {
+        var backend = new Backend();
+        using var client = Open(backend);
+        using var caller = new CancellationTokenSource();
+        using (var owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options()))
+        {
+            var scope = owner.AsOscilloscope();
+            scope.Single();
+            using (InvocationCancellation.Enter(new CancellationToken(true)))
+            {
+                Assert.ThrowsAny<OperationCanceledException>(() =>
+                {
+                    if (passToken)
+                        owner.Invoke(abort ? new OscilloscopeAbortAcquisitionRequest() : new OscilloscopePollSingleRequest(), caller.Token);
+                    else if (abort) scope.AbortAcquisition();
+                    else scope.PollSingle();
+                });
+                Assert.True(InvocationCancellation.Token.IsCancellationRequested);
+            }
+            Assert.Equal(ClientHealth.Reserved, owner.Snapshot.Health);
+            Assert.Equal(BackendOwnership.ScopePending, owner.Snapshot.Backend);
+            Assert.Equal(WorkflowErrorCode.UnsupportedLifecycle, Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(1)).Code);
+            Assert.Equal(CatalogOperation.OscilloscopeSingle, Assert.Single(owner.Dispatches).Operation);
+        }
+        Assert.Equal([CatalogOperation.OscilloscopeSingle], backend.Calls);
+        Assert.Equal(ClientHealth.Quarantined, client.Snapshot.Health);
+        Assert.Equal(BackendOwnership.ScopePending, client.Snapshot.Backend);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OwnedScopeSyncFreshCallerCannotReplaceReservationStop(bool capturedAmbient)
+    {
+        var backend = new Backend();
+        using var client = Open(backend);
+        using var stop = new CancellationTokenSource();
+        using var caller = new CancellationTokenSource();
+        DeviceReservation owner;
+        using (InvocationCancellation.Enter(capturedAmbient ? stop.Token : default))
+            owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options(), capturedAmbient ? default : stop.Token);
+        using (owner)
+        {
+            owner.AsOscilloscope().Single();
+            stop.Cancel();
+            Assert.ThrowsAny<OperationCanceledException>(() => owner.Invoke(new OscilloscopePollSingleRequest(), caller.Token));
+            Assert.ThrowsAny<OperationCanceledException>(() => owner.Invoke(new OscilloscopeAbortAcquisitionRequest(), caller.Token));
+            Assert.Equal(BackendOwnership.ScopePending, owner.Snapshot.Backend);
+        }
+        Assert.Equal([CatalogOperation.OscilloscopeSingle], backend.Calls);
+        Assert.Equal(ClientHealth.Quarantined, client.Snapshot.Health);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OwnedScopeSyncLateAmbientStopQuarantinesAfterDispatch(bool abort)
+    {
+        var backend = new Backend();
+        using var client = Open(backend);
+        using var owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options());
+        var scope = owner.AsOscilloscope();
+        scope.Single();
+        using var ambient = new CancellationTokenSource();
+        backend.Hook = _ => ambient.Cancel();
+        using (InvocationCancellation.Enter(ambient.Token))
+        {
+            var error = Assert.Throws<DriverException>(() =>
+            {
+                if (abort) scope.AbortAcquisition();
+                else scope.PollSingle();
+            });
+            Assert.Equal(DriverErrorKind.Cancelled, error.Kind);
+            Assert.Equal(ambient.Token, InvocationCancellation.Token);
+        }
+        var receipt = owner.Dispatches.Last();
+        Assert.True(receipt.CallerCancellation && receipt.ProviderTerminal);
+        Assert.Equal(DispatchDisposition.UncertainAfterDispatch, receipt.Disposition);
+        Assert.Equal(ClientHealth.Quarantined, owner.Snapshot.Health);
+        Assert.Equal(BackendOwnership.Unknown, owner.Snapshot.Backend);
+        Assert.Throws<WorkflowException>(() => scope.CaptureWaveform(1));
+        Assert.Equal([CatalogOperation.OscilloscopeSingle,
+            abort ? CatalogOperation.OscilloscopeAbortAcquisition : CatalogOperation.OscilloscopePollSingle], backend.Calls);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OwnedScopeAsyncExplicitCancellationOnly(bool worker)
+    {
+        var backend = new Backend { NotReadyCount = 1 };
+        await using var client = await OpenAsync(backend, worker);
+        using var owner = client.Reserve(BoundedScopeCapturePlan.RequiredOperations, Options());
+        var scope = owner.AsOscilloscope();
+        await scope.SingleAsync();
+        using (InvocationCancellation.Enter(new CancellationToken(true)))
+        {
+            Assert.False(await scope.PollSingleAsync());
+            await scope.AbortAcquisitionAsync();
+        }
+        owner.Complete();
+        Assert.Equal(ClientHealth.Idle, client.Snapshot.Health);
     }
 
     [Theory]
