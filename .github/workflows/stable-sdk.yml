@@ -1,0 +1,113 @@
+name: Stable SDK rehearsal
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/stable-sdk.yml'
+      - 'validation/stable-sdk/**'
+      - 'tools/validate-driver-sdk.py'
+      - 'tools/validate-canonical-sdk.py'
+      - 'tools/driver-tools/src/instrument_driver_tools/feeds.py'
+      - 'spec/*-release.json'
+permissions:
+  contents: read
+jobs:
+  producer:
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev bubblewrap
+      - run: python validation/stable-sdk/test_rehearse.py -v
+      - id: pack
+        run: |
+          python validation/stable-sdk/rehearse.py produce "$RUNNER_TEMP/sdk" --isolation-sudo
+          echo "digest=$(cat "$RUNNER_TEMP/sdk/digest")" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stable-sdk-feed
+          path: ${{ runner.temp }}/sdk/feed
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-sdk-producer
+          path: |
+            ${{ runner.temp }}/sdk/proof/*.json
+            ${{ runner.temp }}/sdk/proof/*.log
+            ${{ runner.temp }}/sdk/proof/native/AotConsumer*
+          if-no-files-found: error
+  consumer:
+    needs: producer
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        framework: [net8.0, net10.0]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev bubblewrap
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+      - name: Select the canonical Rust consumer linker
+        if: runner.os == 'Windows'
+        shell: python
+        run: |
+          import os, pathlib, shutil
+          compiler=shutil.which('cl.exe')
+          if not compiler: raise RuntimeError('MSVC compiler missing')
+          linker=pathlib.Path(compiler).with_name('link.exe')
+          if not linker.is_file(): raise RuntimeError('MSVC linker missing')
+          with open(os.environ['GITHUB_ENV'],'a') as output: output.write('CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_LINKER='+str(linker)+'\n')
+      - uses: actions/download-artifact@v4
+        with:
+          name: stable-sdk-feed
+          path: ${{ runner.temp }}/feed
+      - name: Check and execute the shared archives
+        shell: bash
+        env:
+          DIGEST: ${{ needs.producer.outputs.digest }}
+        run: |
+          flags=()
+          if [ "$RUNNER_OS" = Linux ]; then flags+=(--isolation-sudo); fi
+          python validation/stable-sdk/rehearse.py consume "$RUNNER_TEMP/sdk" --framework "${{ matrix.framework }}" --feed "$RUNNER_TEMP/feed" --digest "$DIGEST" "${flags[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: stable-sdk-${{ matrix.os }}-${{ matrix.framework }}
+          path: |
+            ${{ runner.temp }}/sdk/proof/*.json
+            ${{ runner.temp }}/sdk/proof/*.log
+            ${{ runner.temp }}/sdk/proof/*.lock
+            ${{ runner.temp }}/sdk/proof/native/*
+          if-no-files-found: error
