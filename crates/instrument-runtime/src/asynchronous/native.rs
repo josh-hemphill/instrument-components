@@ -1212,6 +1212,9 @@ impl NativeDeviceHandle {
                 )
                 .await?;
                 reply.validate(&request)?;
+                // A provider reply is not usable after a concurrent stop. Report
+                // cancellation inside the lease so the session requires recovery.
+                instrument_api::cancellation::check(true)?;
                 Ok(ScopeDispatch::Reply(reply))
             })
         })

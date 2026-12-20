@@ -10,6 +10,7 @@ use std::{
 };
 
 const POLL: Operation = Operation::Catalog(CatalogOperation::OscilloscopePollSingle);
+const ABORT: Operation = Operation::Catalog(CatalogOperation::OscilloscopeAbortAcquisition);
 const WINDOW: Duration = Duration::from_millis(1);
 
 struct Clock(Duration, Option<CancellationFlag>);
@@ -36,13 +37,18 @@ struct Trace {
     calls: AtomicUsize,
     removed: AtomicBool,
     decline: AtomicBool,
+    ready: bool,
     on_reply: Option<Box<dyn Fn() + Send + Sync>>,
 }
 #[derive(Clone)]
 struct Provider(Arc<Trace>);
 impl CatalogBackend for Provider {
     fn invoke(&mut self, request: CatalogRequest) -> Result<CatalogReply> {
-        assert_eq!(request, CatalogRequest::OscilloscopePollSingle);
+        let reply = match request {
+            CatalogRequest::OscilloscopePollSingle => CatalogReply::Boolean(self.0.ready),
+            CatalogRequest::OscilloscopeAbortAcquisition => CatalogReply::Unit,
+            _ => panic!("unexpected scope request {request:?}"),
+        };
         self.0.calls.fetch_add(1, Ordering::SeqCst);
         if let Some(hook) = &self.0.on_reply {
             hook();
@@ -53,12 +59,12 @@ impl CatalogBackend for Provider {
                 "provider declined",
             ));
         }
-        Ok(CatalogReply::Boolean(false))
+        Ok(reply)
     }
 }
 impl DeviceBackend for Provider {
     fn operations(&self) -> BTreeSet<Operation> {
-        [POLL].into()
+        [POLL, ABORT].into()
     }
     fn catalog(&mut self) -> Option<&mut dyn CatalogBackend> {
         (!self.0.removed.load(Ordering::SeqCst)).then_some(self)
@@ -79,7 +85,7 @@ impl AsyncCatalogBackend for Provider {
 #[cfg(feature = "async")]
 impl AsyncDeviceBackend for Provider {
     fn operations(&self) -> BTreeSet<Operation> {
-        [POLL].into()
+        [POLL, ABORT].into()
     }
     fn catalog(&mut self) -> Option<&mut dyn AsyncCatalogBackend> {
         (!self.0.removed.load(Ordering::SeqCst)).then_some(self)
@@ -96,7 +102,7 @@ impl DriverFactory for Provider {
             rules: vec![MatchRule::StandardScpi {
                 scheme: "test".into(),
             }],
-            operations: [POLL].into(),
+            operations: [POLL, ABORT].into(),
         }
     }
     fn execution_modes(&self) -> BTreeSet<ExecutionMode> {
@@ -361,4 +367,55 @@ fn native_poll_cancelled_while_waiting_never_dispatches() {
     assert!(!handle.recovery_required());
     assert_eq!(trace.calls.load(Ordering::SeqCst), 1);
     rt.block_on(handle.close(false)).unwrap();
+}
+
+#[cfg(feature = "async")]
+fn native_cancel_on_reply(ready: bool, abort: bool) {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .build()
+        .unwrap();
+    let stop = CancellationFlag::default();
+    let token = stop.clone();
+    let trace = Arc::new(Trace {
+        ready,
+        on_reply: Some(Box::new(move || token.cancel())),
+        ..Default::default()
+    });
+    let handle = native(&rt, &trace);
+    let poll = || rt.block_on(handle.try_poll_single_before(ticket(Duration::ZERO, None)));
+    {
+        let _scope = stop.enter();
+        let failure = if abort {
+            rt.block_on(handle.try_scope_before(
+                CatalogRequest::OscilloscopeAbortAcquisition,
+                ticket(Duration::ZERO, None),
+            ))
+            .unwrap_err()
+        } else {
+            poll().unwrap_err()
+        };
+        assert_eq!(failure.kind, ErrorKind::Cancelled);
+    }
+    assert!(handle.recovery_required());
+    assert_eq!(poll().unwrap_err().kind, ErrorKind::SessionNeedsRecovery);
+    assert_eq!(trace.calls.load(Ordering::SeqCst), 1);
+    rt.block_on(handle.close(false)).unwrap();
+}
+
+#[cfg(feature = "async")]
+#[test]
+fn native_pending_poll_cancelled_on_return_requires_recovery() {
+    native_cancel_on_reply(false, false);
+}
+
+#[cfg(feature = "async")]
+#[test]
+fn native_ready_poll_cancelled_on_return_requires_recovery() {
+    native_cancel_on_reply(true, false);
+}
+
+#[cfg(feature = "async")]
+#[test]
+fn native_abort_cancelled_on_return_requires_recovery() {
+    native_cancel_on_reply(false, true);
 }
