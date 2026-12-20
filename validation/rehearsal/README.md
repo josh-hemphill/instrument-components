@@ -115,3 +115,34 @@ packages per ecosystem. Core, VISA and OpenTAP archives travel in the
 bundle but their execution checks remain in the upstream root jobs.
 On any mismatch keep the logs and repeat from fresh inputs. This synthetic
 run supplies no independent vendor approval or hardware qualification.
+
+### Managed bench self-test
+
+Each stable composition job also runs the pinned Keysight bench on the
+same bundle. From the repository root, after the stable commands above,
+retain the same variables and the pinned Keysight sibling Git objects.
+
+```bash
+set -eu
+python3 validation/rehearsal/test_bench.py -v
+for framework in net8.0 net10.0; do
+  python3 validation/rehearsal/bench.py "$bundle" "$digest" "$sdk" "$receipt" \
+    "$(git rev-parse HEAD)" ../instrument-components-keysight "$framework" "$work/bench-$framework"
+done
+```
+
+For a retained bundle use its independently recorded producer commit and
+digests. The revision argument identifies the bundle, not the helper.
+The workflow uses its own run commit. Keep the checkout pin aligned with
+`produce.VENDORS`. Review [the expected factory IDs](bench-factories.txt)
+against the pinned factories before changing that list.
+
+Require a fresh restore, locked restore, Release build, 45 distinct expected
+factory IDs, passive validation of the unapproved example, and the scripted
+34410A self-test reporting no VISA session opened. Require all six phases
+to exit zero. Retain the logs, receipts, sources, configuration, lock,
+assets and DLLs with the bundle. The ten first-party output libraries must
+match their packages byte for byte. External dependencies may use NuGet.org.
+On failure inspect the phase logs, correct the mismatch and rerun in a fresh
+directory. This managed test uses simulated traffic. It does not establish
+physical qualification, linked Rust VISA support or Native AOT compatibility.
