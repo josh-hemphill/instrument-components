@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SDK = 'spec/driver-sdk-release.json'
 HELPERS = 'spec/helpers-release.json'
 TOOL = 'tools/driver-tools/src/instrument_driver_tools/__init__.py'
+FEED = 'tools/driver-tools/src/instrument_driver_tools/feeds.py'
 FLAG = '--stable-candidate'
 
 
@@ -25,7 +26,7 @@ class CandidateTests(unittest.TestCase):
     def fixture(self, sdk='0.4.0', helpers='0.1.0', pep='0.4.0'):
         current = json.loads((ROOT / SDK).read_text(encoding='utf-8'))
         optional = json.loads((ROOT / HELPERS).read_text(encoding='utf-8'))
-        paths = [SDK, HELPERS, TOOL, 'tools/driver-tools/pyproject.toml',
+        paths = [SDK, HELPERS, TOOL, FEED, 'tools/driver-tools/pyproject.toml',
                  'crates/instrument-api/src/lib.rs', 'dotnet/src/InstrumentComponents.Abstractions/Drivers.cs',
                  'dotnet/src/InstrumentComponents/InstrumentComponents.csproj']
         for manifest in (current, optional):
@@ -72,6 +73,29 @@ class CandidateTests(unittest.TestCase):
 
         self.fixture(helpers='0.1.0-alpha.2')
         self.cli('helpers', error='Expected preview')
+
+    def test_feed_selectors(self):
+        for flags, sdk, helpers, pep in [
+            ([FLAG], '0.4.0', '0.1.0', '0.4.0'),
+            ([], '0.4.0-alpha.4', '0.1.0-alpha.2', '0.4.0a4'),
+        ]:
+            self.fixture(sdk, helpers, pep)
+            self.cli('helpers', *flags, ok=helpers)
+            feed = self.root / FEED
+            original = feed.read_text(encoding='utf-8')
+            for suffix in [
+                "HELPERS_VERSION = '0.1.0-alpha.2'" if flags else "HELPERS_VERSION = '0.1.0'",
+                "HELPERS_RUST.remove('instrument-io')",
+                "DOTNET.remove('InstrumentComponents.Analysis')",
+                "RUST.add('instrument-extra')",
+                "VERSION = '0.0.1'",
+                "def package_version(name): return VERSION",
+            ]:
+                with self.subTest(flags=flags, suffix=suffix):
+                    feed.write_text(original + '\n' + suffix + '\n', encoding='utf-8')
+                    self.cli('helpers', *flags, error='Candidate feed package inventory or version drift')
+            feed.write_text('invalid syntax!', encoding='utf-8')
+            self.cli('helpers', *flags, error='Cannot load candidate feed selectors')
 
     def test_normalization(self):
         for suffix, pep in [('', ''), ('-alpha.0', 'a0'), ('-beta.7', 'b7'), ('-rc.12', 'rc12')]:

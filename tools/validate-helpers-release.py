@@ -4,9 +4,49 @@ import argparse
 import json
 from pathlib import Path
 import runpy
+import subprocess
+import sys
+import tempfile
 import tomllib
 
 ROOT = Path(__file__).resolve().parents[1]
+
+def check_feed(root, sdk, helpers):
+    """Check the trusted candidate's actual feed selectors, independent of installed tools."""
+    source = root / 'tools/driver-tools/src/instrument_driver_tools'
+    # Copy only source bytes so a stale __pycache__ cannot hide a version edit.
+    with tempfile.TemporaryDirectory() as directory:
+        package = Path(directory) / source.name
+        package.mkdir()
+        for file in ('__init__.py', 'feeds.py'):
+            (package / file).write_bytes((source / file).read_bytes())
+        probe = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from instrument_driver_tools import feeds
+print(json.dumps({
+    'rust': sorted(feeds.RUST),
+    'dotnet': sorted(feeds.DOTNET),
+    'helpers_rust': sorted(feeds.HELPERS_RUST),
+    'helpers_dotnet': sorted(feeds.HELPERS_DOTNET),
+    'versions': {name: feeds.package_version(name) for name in feeds.RUST | feeds.DOTNET},
+}))
+"""
+        result = subprocess.run([sys.executable, '-I', '-S', '-B', '-c', probe, directory],
+                                capture_output=True)
+    if result.returncode or not result.stdout.strip():
+        raise ValueError('Cannot load candidate feed selectors')
+    rust = sdk['rustPackages'] + ['instrument-components']
+    dotnet = sdk['nugetPackages'] + ['InstrumentComponents']
+    versions = dict.fromkeys(rust + dotnet, sdk['version'])
+    versions.update(dict.fromkeys(helpers['rustPackages'] + helpers['nugetPackages'], helpers['version']))
+    expected = dict(rust=sorted(rust + helpers['rustPackages']),
+                    dotnet=sorted(dotnet + helpers['nugetPackages']),
+                    helpers_rust=sorted(helpers['rustPackages']),
+                    helpers_dotnet=sorted(helpers['nugetPackages']), versions=versions)
+    if json.loads(result.stdout) != expected:
+        raise ValueError('Candidate feed package inventory or version drift')
+
 
 def validate(root=ROOT, tag=None, *, stable_candidate=False):
     release = json.loads((root/'spec/helpers-release.json').read_text(encoding='utf-8'))
@@ -40,6 +80,7 @@ def validate(root=ROOT, tag=None, *, stable_candidate=False):
             raise ValueError('Optional helper leaked into base dependency graph: ' + name)
     if set(release['frameworks']) != {'net8.0','net10.0'} or set(release['runtimeIdentifiers']) != {'linux-x64','win-x64'} or release['publicationRequiresNativePlatformJobs'] is not True or release['hardwareValidated'] is not False:
         raise ValueError('Required native consumer qualification matrix drift')
+    check_feed(root, sdk, release)
     return version
 
 if __name__ == '__main__':
