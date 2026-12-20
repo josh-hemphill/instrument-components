@@ -5,6 +5,9 @@ on:
     paths:
       - '.github/workflows/stable-sdk.yml'
       - 'validation/stable-sdk/**'
+      - 'validation/driver-sdk/dotnet-provider/**'
+      - 'validation/scpi/**'
+      - 'spec/driver-*-cases.json'
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'crates/**'
