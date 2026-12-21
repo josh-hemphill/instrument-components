@@ -15,10 +15,16 @@ They need no GitHub credentials.
 ## Operator contract
 
 The following commands are **live**. Reserve them for a separately approved
-release on a trusted runner with authenticated GitHub CLI access. Use a
-clean, writable checkout of the approved tag commit. Confirm that Git
-`origin` and GitHub CLI target the same repository. Keep the input directory
-and manifest immutable throughout the run. Run one publisher at a time.
+release on a trusted runner with authenticated GitHub CLI access. For direct
+`tools/release-assets.py` publication, use a clean, writable checkout of the
+approved tag commit. For interrupted-producer recovery below, use a clean,
+writable checkout of the current approved default branch containing the
+up-to-date recovery helpers (do not check out an older tag commit whose
+historical helpers predate current producer workflow job sets); the recovery
+helpers check out `--source` in their own temporary detached Git worktree.
+Confirm that Git `origin` and GitHub CLI target the same repository. Keep the
+input directory and manifest immutable throughout the run. Run one publisher
+at a time.
 
 Existing workflows use preview mode. For example, the SDK preview uses
 
@@ -76,9 +82,23 @@ internals, verify manifest authorship or establish hardware qualification.
 
 ## Recover after an interrupted producer run
 
-The recovery helpers reuse the original qualified workflow artifacts without
-rebuilding or republishing packages. Existing `release.yml` dispatch inputs
-remain preview-only and never pass stable flags.
+The recovery helpers reuse the original qualified GitHub Release artifacts
+without republishing packages to crates.io, NuGet or PyPI (`--mode qualify`
+invokes `tools/validate-root-packages.py`, which still builds local reference
+packages via `cargo package` and `dotnet pack` to qualify the public registry
+install). Run both recovery helpers from a clean checkout of the current
+approved default branch (not an older historical tag commit); each helper
+automatically fetches `origin` for `--source` and the current remote default
+branch (`refs/heads/<default>`) to verify ancestry, then creates and cleans up
+a temporary detached Git worktree at `--source`. Existing `release.yml`
+dispatch inputs remain preview-only and never pass stable flags.
+
+The examples below use POSIX shell syntax; on Windows set `GITHUB_REPOSITORY`
+in the environment and pass a fresh output path outside the repository. Exclude
+`#` from `--output` and use a regular absent or empty directory (no symlinks).
+`recover-sdk-assets.py` and `recover-root-release.py --mode assets` write to
+GitHub Releases; `recover-root-release.py --mode qualify` performs local
+qualification only and writes no GitHub Release assets.
 
 For an interrupted stable SDK asset upload, set `GITHUB_REPOSITORY` and supply
 the exact producer run ID, full source commit, a fresh output path outside the
@@ -99,9 +119,7 @@ qualification installs `tools/driver-tools`), then publish the original
 TapPackage with `--stable-manifest`. Completing all four qualification cells
 first is an operator prerequisite; `--mode assets` validates the original
 producer run, TapPackage integrity and approved manifest rather than reading
-local qualification directories. The examples below use POSIX shell syntax;
-on Windows set `GITHUB_REPOSITORY` in the environment and pass a fresh output
-directory outside the repository:
+local qualification directories:
 
 ```sh
 GITHUB_REPOSITORY=josh-hemphill/instrument-components \

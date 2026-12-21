@@ -165,9 +165,11 @@ def validate_producer(run, jobs, artifacts, *, repository, source, tag, run_id=N
         if len(matches) != 1:
             raise ValueError('Missing or ambiguous original artifact: ' + name)
         art = matches[0]
-        wf = art.get('workflow_run') or {}
+        wf = art.get('workflow_run')
         if (art.get('expired') is not False
-                or wf.get('id') != run['id']
+                or not isinstance(wf, dict)
+                or type(wf.get('id')) is not int
+                or wf['id'] != run['id']
                 or wf.get('head_sha') != source
                 or not isinstance(art.get('digest'), str)
                 or not re.fullmatch(r'sha256:[0-9a-f]{64}', art['digest'])):
@@ -179,21 +181,29 @@ def validate_producer(run, jobs, artifacts, *, repository, source, tag, run_id=N
 def extract_checked(archive, target):
     base = target.resolve()
     with zipfile.ZipFile(archive) as z:
-        names = z.namelist()
-        if (len(names) != len(set(names))
-                or len(z.infolist()) > 10000
-                or sum(i.file_size for i in z.infolist()) > 512 * 1024 * 1024):
+        infos = z.infolist()
+        if len(infos) > 10000 or sum(i.file_size for i in infos) > 512 * 1024 * 1024:
             raise ValueError('Unexpected recovery archive size/member set')
-        for info in z.infolist():
+        seen_raw = set()
+        seen_norm = set()
+        plan = []
+        for info in infos:
             file_type = stat.S_IFMT(info.external_attr >> 16)
             if file_type and file_type not in (stat.S_IFREG, stat.S_IFDIR):
                 raise ValueError('Unsupported recovery archive member mode: ' + info.filename)
             p = PurePosixPath(info.filename)
             if p.is_absolute() or '..' in p.parts or ':' in info.filename or '\\' in info.filename or not p.parts:
                 raise ValueError('Unsafe recovery archive path')
+            norm = p.as_posix()
+            if info.filename in seen_raw or norm in seen_norm:
+                raise ValueError('Duplicate recovery archive member: ' + info.filename)
+            seen_raw.add(info.filename)
+            seen_norm.add(norm)
             path = (base / Path(*p.parts)).resolve()
             if path != base and not path.is_relative_to(base):
                 raise ValueError('Unsafe recovery archive target')
+            plan.append((info, path))
+        for info, path in plan:
             if info.is_dir():
                 path.mkdir(parents=True, exist_ok=True)
             else:
@@ -235,14 +245,14 @@ def main():
     if a.output.is_symlink():
         raise ValueError('Separate regular empty recovery output required')
     out = a.output.resolve()
+    if manifest_resolved is not None and (manifest_resolved == out or out in manifest_resolved.parents):
+        raise ValueError('Keep the stable manifest outside the recovery output directory')
     if (out == ROOT or ROOT in out.parents or out in ROOT.parents
             or '#' in str(out)
             or (out.exists() and (not out.is_dir() or any(out.iterdir())))):
         raise ValueError('Separate empty recovery output required')
-    if manifest_resolved is not None and (manifest_resolved == out or out in manifest_resolved.parents):
-        raise ValueError('Keep the stable manifest outside the recovery output directory')
     repo = check_repo(os.environ.get('GITHUB_REPOSITORY'))
-    out.mkdir(parents=True)
+    out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, GH_REPO=repo)
 
     def api(path):
@@ -301,7 +311,9 @@ def main():
     save()
     subprocess.run(['git', 'fetch', '--no-tags', 'origin', a.source], cwd=ROOT, check=True)
     default_branch = check_branch(api('')['default_branch'])
-    subprocess.run(['git', 'merge-base', '--is-ancestor', a.source, 'refs/remotes/origin/' + default_branch], cwd=ROOT, check=True)
+    subprocess.run(['git', 'fetch', '--no-tags', 'origin', 'refs/heads/' + default_branch], cwd=ROOT, check=True)
+    default_tip = subprocess.check_output(['git', 'rev-parse', 'FETCH_HEAD'], cwd=ROOT, text=True).strip()
+    subprocess.run(['git', 'merge-base', '--is-ancestor', a.source, default_tip], cwd=ROOT, check=True)
     payload = out / 'payload'
     subprocess.run(['git', 'worktree', 'add', '--detach', str(payload), a.source], cwd=ROOT, check=True)
 
@@ -379,15 +391,27 @@ def main():
             if not isinstance(dlls, dict) or not dlls:
                 raise ValueError('Original installed DLL inventory missing')
             with zipfile.ZipFile(entries[0]) as z:
-                names = z.namelist()
-                if len(names) != len(set(names)) or any('visa' in n.lower() or 'drivers.' in n.lower() for n in names):
-                    raise ValueError('Unexpected TapPackage closure')
+                seen_raw = set()
+                seen_norm = set()
+                by_name = {}
                 for info in z.infolist():
                     file_type = stat.S_IFMT(info.external_attr >> 16)
                     if file_type and file_type not in (stat.S_IFREG, stat.S_IFDIR):
                         raise ValueError('Unsupported TapPackage member mode: ' + info.filename)
+                    member_path = PurePosixPath(info.filename)
+                    if (member_path.is_absolute() or '..' in member_path.parts
+                            or ':' in info.filename or '\\' in info.filename or not member_path.parts):
+                        raise ValueError('Unsafe TapPackage member path: ' + info.filename)
+                    norm = member_path.as_posix()
+                    if info.filename in seen_raw or norm in seen_norm:
+                        raise ValueError('Duplicate TapPackage member: ' + info.filename)
+                    seen_raw.add(info.filename)
+                    seen_norm.add(norm)
+                    if 'visa' in norm.lower() or 'drivers.' in norm.lower():
+                        raise ValueError('Unexpected TapPackage closure')
+                    by_name[info.filename] = info
                 for name, digest in dlls.items():
-                    if name not in names or hashlib.sha256(z.read(name)).hexdigest() != digest:
+                    if name not in by_name or hashlib.sha256(z.read(by_name[name])).hexdigest() != digest:
                         raise ValueError('Original installed DLL differs from TapPackage')
             if approved is not None and approved['assets'] != {expected: original['packageSha256']}:
                 raise ValueError('Recovered TapPackage differs from approved stable manifest')

@@ -128,8 +128,9 @@ class RootRecoveryTests(unittest.TestCase):
 
     def test_missing_ambiguous_or_wrong_artifact_rejected(self):
         original = copy.deepcopy(self.artifacts)
-        for change in ['missing', 'duplicate', 'source', 'run', 'digest', 'expired', 'expired-null']:
+        for change in ['missing', 'duplicate', 'source', 'run', 'digest', 'expired', 'expired-null', 'wf-non-dict', 'wf-id-bool']:
             self.artifacts = copy.deepcopy(original)
+            orig_run_id = self.run['id']
             if change == 'missing':
                 self.artifacts.pop()
             elif change == 'duplicate':
@@ -142,11 +143,17 @@ class RootRecoveryTests(unittest.TestCase):
                 self.artifacts[0]['digest'] = 'invalid'
             elif change == 'expired-null':
                 self.artifacts[0]['expired'] = None
+            elif change == 'wf-non-dict':
+                self.artifacts[0]['workflow_run'] = 'not-a-dict'
+            elif change == 'wf-id-bool':
+                self.run['id'] = 1
+                self.artifacts[0]['workflow_run']['id'] = True
             else:
                 self.artifacts[0]['expired'] = True
             with self.subTest(change=change):
                 with self.assertRaises(ValueError):
-                    self.validate()
+                    self.validate(run_id=self.run['id'])
+            self.run['id'] = orig_run_id
 
     def test_archive_path_escape_and_symlink_rejected_before_writes(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -165,6 +172,14 @@ class RootRecoveryTests(unittest.TestCase):
                 z.writestr(info, b'/etc/passwd')
             with self.assertRaisesRegex(ValueError, 'Unsupported recovery archive member mode'):
                 MODULE['extract_checked'](sym_archive, base / 'out-sym')
+
+            dup_archive = base / 'dup-norm.zip'
+            with zipfile.ZipFile(dup_archive, 'w') as z:
+                z.writestr('proof.json', b'{"first":true}')
+                z.writestr('./proof.json', b'{"second":true}')
+            with self.assertRaisesRegex(ValueError, 'Duplicate recovery archive member'):
+                MODULE['extract_checked'](dup_archive, base / 'out-dup')
+            self.assertFalse((base / 'out-dup/proof.json').exists())
 
 
 class EndToEndRootRecoveryTests(unittest.TestCase):
@@ -207,9 +222,11 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         self.git(seed, 'push', remote, 'HEAD:refs/heads/latest', f'refs/tags/{tag}')
         self.git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/latest')
         self.git(self.base, 'clone', '--no-tags', remote, checkout)
+        self.last_remote = remote
+        self.last_seed = seed
         return checkout, commit
 
-    def build_artifacts(self, *, version, extra_tap_member=None, empty_phases=False, phases_override=None, nested_tap=False, missing_dll=False):
+    def build_artifacts(self, *, version, extra_tap_member=None, extra_tap_members=None, extra_proof_members=None, empty_phases=False, phases_override=None, nested_tap=False, missing_dll=False):
         tap_name = f'InstrumentComponents.OpenTap.{version}.TapPackage'
         dll_bytes = b'managed-dll-bytes'
         tap_buf = io.BytesIO()
@@ -220,6 +237,8 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
                 tz.writestr('Packages/InstrumentComponents.OpenTap/other.txt', b'x')
             if extra_tap_member is not None:
                 tz.writestr(*extra_tap_member)
+            for member in extra_tap_members or []:
+                tz.writestr(*member)
         tap_bytes = tap_buf.getvalue()
         tap_zip_buf = io.BytesIO()
         with zipfile.ZipFile(tap_zip_buf, 'w') as pz:
@@ -243,6 +262,8 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
             iz.writestr('proof.json', proof_json)
             iz.writestr('execution.json', exec_json)
             iz.writestr('install.log', log_bytes)
+            for member in extra_proof_members or []:
+                iz.writestr(*member)
         sdk_zip_buf = io.BytesIO()
         with zipfile.ZipFile(sdk_zip_buf, 'w') as sz:
             sz.writestr('packages.json', b'[]')
@@ -431,12 +452,16 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
                 checkout, commit = self.setup_repo(tag=tag, version=version, label=f'{tag}-{tfm}')
                 zips, tap_name, tap_bytes = self.build_artifacts(version=version)
                 out_q = self.base / f'qualify-{tag}-{tfm}'
+                if stable and tfm == 'net8.0':
+                    out_q.mkdir()  # Existing empty output directory is accepted.
                 self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='qualify', zips=zips, out=out_q, framework=tfm, stable_candidate=stable)
                 q_proof = json.loads((out_q / 'root-recovery.json').read_text(encoding='utf-8'))
                 self.assertEqual(q_proof['stage'], 'published-root-consumers-qualified')
                 self.assertEqual(q_proof['channel'], 'stable' if stable else 'preview')
                 self.assertEqual(q_proof['framework'], tfm)
                 self.assertIs(q_proof['hardwareValidated'], False)
+                self.assertNotIn('stableManifestSha256', q_proof)
+                self.assertEqual(q_proof['publicProofSha256'], sha_bytes((out_q / 'public-root/proof.json').read_bytes()))
                 expected_sdk_dir = f'driver-sdk-{"windows-latest" if os.name == "nt" else "ubuntu-latest"}-{tfm}'
                 self.assertTrue((out_q / expected_sdk_dir).is_dir())
                 self.assertFalse((out_q / 'payload').exists())
@@ -452,9 +477,53 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
                     self.assertEqual(a_proof['stage'], 'original-tap-published-and-identity-verified')
                     self.assertEqual(a_proof['channel'], 'stable' if stable else 'preview')
                     self.assertIs(a_proof['hardwareValidated'], False)
+                    if stable:
+                        self.assertEqual(a_proof['stableManifestSha256'], sha_bytes(manifest.read_bytes()))
+                    else:
+                        self.assertNotIn('stableManifestSha256', a_proof)
                     self.assertEqual(a_proof['assetSha256'], sha_bytes(tap_bytes))
                     self.assertFalse((out_a / 'payload').exists())
                 self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+
+    def test_remote_default_branch_refreshed_for_ancestry(self):
+        tag, version = 'v0.4.0', '0.4.0'
+        checkout, commit1 = self.setup_repo(tag=tag, version=version, label='ancestry')
+        remote, seed = self.last_remote, self.last_seed
+
+        # Advance remote default branch with a newer commit unseen by checkout's stale origin/latest.
+        tag2, version2 = 'v0.4.1', '0.4.1'
+        (seed / 'Cargo.toml').write_text(f'[workspace.package]\nversion = "{version2}"\n', encoding='utf-8')
+        self.git(seed, 'add', 'Cargo.toml')
+        self.git(seed, 'commit', '-m', 'advance default branch')
+        commit2 = self.git(seed, 'rev-parse', 'HEAD')
+        self.git(seed, 'tag', '-a', tag2, '-m', 'newer root tag')
+        self.git(seed, 'push', remote, 'HEAD:refs/heads/latest', f'refs/tags/{tag2}')
+        zips2, tap2, tap_bytes2 = self.build_artifacts(version=version2)
+        manifest2 = self.base / 'approved-root-adv.json'
+        manifest2.write_text(json.dumps(dict(tag=tag2, sourceCommit=commit2, assets={tap2: sha_bytes(tap_bytes2)})), encoding='utf-8')
+        out_adv = self.base / 'out-root-adv'
+        self.run_recovery(checkout=checkout, commit=commit2, tag=tag2, mode='assets', zips=zips2, out=out_adv, manifest=manifest2)
+        self.assertEqual(json.loads((out_adv / 'root-recovery.json').read_text(encoding='utf-8'))['sourceCommit'], commit2)
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+
+        # Replace remote default branch with an unrelated history so commit1 (still in stale origin/latest) is rejected.
+        orphan = self.base / 'orphan-root-seed'
+        self.git(self.base, 'init', orphan)
+        self.git(orphan, 'config', 'user.name', 'Recovery Test')
+        self.git(orphan, 'config', 'user.email', 'recovery@example.invalid')
+        (orphan / 'README.md').write_text('new root\n', encoding='utf-8')
+        self.git(orphan, 'add', 'README.md')
+        self.git(orphan, 'commit', '-m', 'unrelated default branch')
+        self.git(orphan, 'push', '--force', remote, 'HEAD:refs/heads/latest')
+        zips1, tap1, tap_bytes1 = self.build_artifacts(version=version)
+        manifest1 = self.base / 'approved-root-stale.json'
+        manifest1.write_text(json.dumps(dict(tag=tag, sourceCommit=commit1, assets={tap1: sha_bytes(tap_bytes1)})), encoding='utf-8')
+        out_stale = self.base / 'out-root-stale'
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_recovery(checkout=checkout, commit=commit1, tag=tag, mode='assets', zips=zips1, out=out_stale, manifest=manifest1)
+        self.assertFalse((out_stale / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
     def test_mode_and_channel_negative_controls(self):
         tag, version = 'v0.4.0', '0.4.0'
@@ -503,10 +572,37 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         bool_zips, _, _ = self.build_artifacts(version=version, phases_override=[dict(name='install', exitCode=False, log='install.log', sha256=sha_bytes(b'PASS tap install\n'))])
         with self.assertRaisesRegex(ValueError, 'lifecycle proof mismatch'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=bool_zips, out=self.base / 'neg-bool', manifest=manifest)
-        # Traversal log path rejected.
-        trav_zips, _, _ = self.build_artifacts(version=version, phases_override=[dict(name='install', exitCode=0, log='../outside.log', sha256='0' * 64)])
+        # Traversal log path pointing at an existing external file with matching digest is rejected solely by containment.
+        outside_log = self.base / 'outside.log'
+        outside_bytes = b'outside log content\n'
+        outside_log.write_bytes(outside_bytes)
+        trav_zips, _, _ = self.build_artifacts(
+            version=version,
+            phases_override=[dict(name='install', exitCode=0, log='../../outside.log', sha256=sha_bytes(outside_bytes))],
+        )
         with self.assertRaisesRegex(ValueError, 'lifecycle proof mismatch'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=trav_zips, out=self.base / 'neg-trav', manifest=manifest)
+        # Duplicate normalized ZIP destination in proof artifact rejected pre-publish with zero writes and cleanup.
+        dup_proof_zips, _, _ = self.build_artifacts(version=version, extra_proof_members=[('./proof.json', b'{"shadow":true}')])
+        out_dup_proof = self.base / 'neg-dup-proof'
+        with self.assertRaisesRegex(ValueError, 'Duplicate recovery archive member'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=dup_proof_zips, out=out_dup_proof, manifest=manifest)
+        self.assertFalse((out_dup_proof / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+        # Duplicate normalized entry inside TapPackage rejected pre-publish with zero writes and cleanup.
+        dup_tap_zips, dup_tap_name, dup_tap_bytes = self.build_artifacts(
+            version=version,
+            extra_tap_members=[('Packages/note.txt', b'a'), ('./Packages/note.txt', b'b')],
+        )
+        dup_tap_manifest = self.base / 'dup-tap-manifest.json'
+        dup_tap_manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={dup_tap_name: sha_bytes(dup_tap_bytes)})), encoding='utf-8')
+        out_dup_tap = self.base / 'neg-dup-tap'
+        with self.assertRaisesRegex(ValueError, 'Duplicate TapPackage member'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=dup_tap_zips, out=out_dup_tap, manifest=dup_tap_manifest)
+        self.assertFalse((out_dup_tap / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
         # Preview tag with --stable-manifest or --stable-candidate fails before creating output.
         out_prev_m = self.base / 'neg-prev-m'
         with self.assertRaisesRegex(ValueError, 'Expected stable root tag'):
@@ -521,12 +617,12 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Separate empty recovery output'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=out_hash, manifest=manifest)
         self.assertFalse(out_hash.exists())
-        # Manifest inside recovery output directory rejected.
+        # Manifest inside recovery output directory rejected with dedicated error.
         nested_out = self.base / 'neg-nested-manifest'
         nested_out.mkdir()
         inner_manifest = nested_out / 'approved-root.json'
         inner_manifest.write_text(manifest.read_text(encoding='utf-8'), encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'Separate empty recovery output|outside the recovery output'):
+        with self.assertRaisesRegex(ValueError, 'Keep the stable manifest outside the recovery output directory'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=nested_out, manifest=inner_manifest)
         # Tampered manifest asset hash rejected before invoking release-assets.py, zero writes, and worktree cleaned up.
         bad_manifest = self.base / 'bad-root-manifest.json'
@@ -590,18 +686,27 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         # Invalid branch name rejected.
         with self.assertRaisesRegex(ValueError, 'Invalid default branch'):
             MODULE['check_branch']('../bad')
-        # Missing GITHUB_REPOSITORY rejected cleanly.
+        # Missing GITHUB_REPOSITORY rejected cleanly before creating output.
+        out_no_repo = self.base / 'neg-no-repo'
         clean_env = {k: v for k, v in os.environ.items() if k != 'GITHUB_REPOSITORY'}
         with patch.dict(os.environ, clean_env, clear=True), \
-             patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-no-repo'), '--stable-manifest', str(manifest)]):
+             patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(out_no_repo), '--stable-manifest', str(manifest)]):
             with self.assertRaisesRegex(ValueError, 'Invalid or missing GITHUB_REPOSITORY'):
                 runpy.run_path(str(HELPER), run_name='__main__')
-        # Abbreviated flag rejected.
-        err = io.StringIO()
-        with patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-abbr'), '--stable', str(manifest)]), redirect_stderr(err):
-            with self.assertRaises(SystemExit) as cm:
-                runpy.run_path(str(HELPER), run_name='__main__')
-        self.assertEqual(cm.exception.code, 2)
+        self.assertFalse(out_no_repo.exists())
+        # Abbreviated flags (both ambiguous --stable and unique prefixes --stable-m / --frame) rejected by allow_abbrev=False.
+        for extra_args in [
+            ['--mode', 'assets', '--stable', str(manifest)],
+            ['--mode', 'assets', '--stable-m', str(manifest)],
+            ['--mode', 'qualify', '--frame', 'net8.0', '--stable-candidate'],
+        ]:
+            err = io.StringIO()
+            with patch.object(sys, 'argv', [str(HELPER), '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-abbr'), *extra_args]), redirect_stderr(err):
+                with self.assertRaises(SystemExit) as cm:
+                    runpy.run_path(str(HELPER), run_name='__main__')
+            self.assertEqual(cm.exception.code, 2)
+            if '--stable' not in extra_args:
+                self.assertIn('unrecognized arguments', err.getvalue())
 
 
 if __name__ == '__main__':

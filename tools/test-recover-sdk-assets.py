@@ -131,9 +131,10 @@ class ProducerTests(unittest.TestCase):
 
     def test_wrong_artifact_rejected(self):
         original = copy.deepcopy(self.artifacts)
-        for change in ['missing', 'duplicate', 'expired', 'expired-null', 'digest', 'source', 'run']:
+        for change in ['missing', 'duplicate', 'expired', 'expired-null', 'digest', 'source', 'run', 'wf-non-dict', 'wf-id-bool']:
             with self.subTest(change=change):
                 self.artifacts = copy.deepcopy(original)
+                orig_run_id = self.run['id']
                 if change == 'missing':
                     self.artifacts = []
                 elif change == 'duplicate':
@@ -146,10 +147,16 @@ class ProducerTests(unittest.TestCase):
                     self.artifacts[0]['digest'] = 'sha256:bad'
                 elif change == 'source':
                     self.artifacts[0]['workflow_run']['head_sha'] = 'c' * 40
+                elif change == 'wf-non-dict':
+                    self.artifacts[0]['workflow_run'] = 'not-a-dict'
+                elif change == 'wf-id-bool':
+                    self.run['id'] = 1
+                    self.artifacts[0]['workflow_run']['id'] = True
                 else:
                     self.artifacts[0]['workflow_run']['id'] = 999
                 with self.assertRaises(ValueError):
-                    self.validate()
+                    self.validate(run_id=self.run['id'])
+                self.run['id'] = orig_run_id
 
 
 class EndToEndRecoveryTests(unittest.TestCase):
@@ -213,13 +220,17 @@ class EndToEndRecoveryTests(unittest.TestCase):
         self.git(seed, 'push', remote, 'HEAD:refs/heads/latest', f'refs/tags/{tag}')
         self.git(remote, 'symbolic-ref', 'HEAD', 'refs/heads/latest')
         self.git(self.base, 'clone', '--no-tags', remote, checkout)
+        self.last_remote = remote
+        self.last_seed = seed
         return checkout, commit, init_bytes
 
-    def build_artifact_zip(self, *, wheel_name, init_bytes, sums_override=None, extra_member=None):
+    def build_artifact_zip(self, *, wheel_name, init_bytes, sums_override=None, extra_member=None, extra_wheel_members=None):
         wheel_buf = io.BytesIO()
         with zipfile.ZipFile(wheel_buf, 'w') as wz:
             wz.writestr('instrument_driver_tools/__init__.py', init_bytes)
             wz.writestr('instrument_driver_tools-0.dist-info/METADATA', b'Name: instrument-driver-tools\n')
+            for member in extra_wheel_members or []:
+                wz.writestr(*member)
         wheel_bytes = wheel_buf.getvalue()
         sums_bytes = sums_override if sums_override is not None else f'{sha_bytes(wheel_bytes)}  {wheel_name}\n'.encode('utf-8')
         zip_buf = io.BytesIO()
@@ -395,15 +406,72 @@ class EndToEndRecoveryTests(unittest.TestCase):
                         encoding='utf-8',
                     )
                 out = self.base / f'out-{tag}'
+                if stable:
+                    out.mkdir()  # Existing empty output directory is accepted.
                 self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=out, manifest=manifest)
                 proof = json.loads((out / 'recovery.json').read_text(encoding='utf-8'))
                 self.assertEqual(proof['stage'], 'original-assets-published-and-identity-verified')
                 self.assertEqual(proof['channel'], 'stable' if stable else 'preview')
                 self.assertIs(proof['hardwareValidated'], False)
+                if stable:
+                    self.assertEqual(proof['stableManifestSha256'], sha_bytes(manifest.read_bytes()))
+                else:
+                    self.assertNotIn('stableManifestSha256', proof)
                 self.assertEqual(proof['verifiedRemoteAssets'], {k: sha_bytes(v) for k, v in files.items()})
                 self.assertFalse((out / 'payload').exists())
                 worktrees = self.git(checkout, 'worktree', 'list')
                 self.assertEqual(len(worktrees.splitlines()), 1)
+
+    def test_remote_default_branch_refreshed_for_ancestry(self):
+        tag = 'driver-sdk-v0.4.0'
+        checkout, commit1, init_bytes = self.setup_repo(tag=tag, sdk_version='0.4.0', py_version='0.4.0')
+        remote, seed = self.last_remote, self.last_seed
+        wheel = 'instrument_driver_tools-0.4.0-py3-none-any.whl'
+
+        # Advance remote default branch with a new commit unseen by checkout's stale origin/latest.
+        tag2 = 'driver-sdk-v0.4.1'
+        wheel2 = 'instrument_driver_tools-0.4.1-py3-none-any.whl'
+        (seed / 'tools/driver-tools/pyproject.toml').write_text(
+            '[project]\nname = "instrument-driver-tools"\nversion = "0.4.1"\n',
+            encoding='utf-8',
+        )
+        self.git(seed, 'add', 'tools/driver-tools/pyproject.toml')
+        self.git(seed, 'commit', '-m', 'advance default branch')
+        commit2 = self.git(seed, 'rev-parse', 'HEAD')
+        self.git(seed, 'tag', '-a', tag2, '-m', 'newer release tag')
+        self.git(seed, 'push', remote, 'HEAD:refs/heads/latest', f'refs/tags/{tag2}')
+        artifact_zip2, files2 = self.build_artifact_zip(wheel_name=wheel2, init_bytes=init_bytes)
+        manifest2 = self.base / 'approved-adv.json'
+        manifest2.write_text(
+            json.dumps(dict(tag=tag2, sourceCommit=commit2, assets={k: sha_bytes(v) for k, v in files2.items()})),
+            encoding='utf-8',
+        )
+        out_adv = self.base / 'out-adv'
+        self.run_recovery(checkout=checkout, commit=commit2, tag=tag2, artifact_zip=artifact_zip2, out=out_adv, manifest=manifest2)
+        self.assertEqual(json.loads((out_adv / 'recovery.json').read_text(encoding='utf-8'))['sourceCommit'], commit2)
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+
+        # Replace remote default branch with an unrelated history so commit1 (still in stale origin/latest) is rejected.
+        orphan = self.base / 'orphan-seed'
+        self.git(self.base, 'init', orphan)
+        self.git(orphan, 'config', 'user.name', 'Recovery Test')
+        self.git(orphan, 'config', 'user.email', 'recovery@example.invalid')
+        (orphan / 'README.md').write_text('new root\n', encoding='utf-8')
+        self.git(orphan, 'add', 'README.md')
+        self.git(orphan, 'commit', '-m', 'unrelated default branch')
+        self.git(orphan, 'push', '--force', remote, 'HEAD:refs/heads/latest')
+        artifact_zip1, files1 = self.build_artifact_zip(wheel_name=wheel, init_bytes=init_bytes)
+        manifest1 = self.base / 'approved-stale.json'
+        manifest1.write_text(
+            json.dumps(dict(tag=tag, sourceCommit=commit1, assets={k: sha_bytes(v) for k, v in files1.items()})),
+            encoding='utf-8',
+        )
+        out_stale = self.base / 'out-stale'
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_recovery(checkout=checkout, commit=commit1, tag=tag, artifact_zip=artifact_zip1, out=out_stale, manifest=manifest1)
+        self.assertFalse((out_stale / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
     def test_channel_and_input_negative_controls(self):
         tag = 'driver-sdk-v0.4.0'
@@ -500,12 +568,12 @@ class EndToEndRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Duplicate JSON key'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=self.base / 'out-dup-json', manifest=dup_manifest)
 
-        # Manifest placed inside recovery output directory rejected.
+        # Manifest placed inside recovery output directory rejected with dedicated error.
         nested_out = self.base / 'out-nested-manifest'
         nested_out.mkdir()
         inner_manifest = nested_out / 'approved.json'
         inner_manifest.write_text(manifest.read_text(encoding='utf-8'), encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, 'Separate empty recovery output|outside the recovery output'):
+        with self.assertRaisesRegex(ValueError, 'Keep the stable manifest outside the recovery output directory'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=nested_out, manifest=inner_manifest)
 
         # Invalid default branch rejected cleanly.
@@ -513,11 +581,13 @@ class EndToEndRecoveryTests(unittest.TestCase):
             MODULE['check_branch']('../bad')
 
         # Missing GITHUB_REPOSITORY fails cleanly before creating output.
+        out_no_repo = self.base / 'out-no-repo'
         clean_env = {k: v for k, v in os.environ.items() if k != 'GITHUB_REPOSITORY'}
         with patch.dict(os.environ, clean_env, clear=True), \
-             patch.object(sys, 'argv', [str(HELPER), '--tag', tag, '--producer-run-id', '501', '--source', commit, '--output', str(self.base / 'out-no-repo'), '--stable-manifest', str(manifest)]):
+             patch.object(sys, 'argv', [str(HELPER), '--tag', tag, '--producer-run-id', '501', '--source', commit, '--output', str(out_no_repo), '--stable-manifest', str(manifest)]):
             with self.assertRaisesRegex(ValueError, 'Invalid or missing GITHUB_REPOSITORY'):
                 runpy.run_path(str(HELPER), run_name='__main__')
+        self.assertFalse(out_no_repo.exists())
 
         # Symlink inside ZIP rejected.
         symlink_zip = io.BytesIO()
@@ -528,6 +598,44 @@ class EndToEndRecoveryTests(unittest.TestCase):
             z.writestr('SHA256SUMS', files['SHA256SUMS'])
         with self.assertRaisesRegex(ValueError, 'Unsupported ZIP member mode'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=symlink_zip.getvalue(), out=self.base / 'out-zip-sym', manifest=manifest)
+
+        # Duplicate .dist-info metadata inside wheel rejected pre-publish with zero writes and worktree cleanup.
+        dup_wheel_zip, dup_files = self.build_artifact_zip(
+            wheel_name=wheel,
+            init_bytes=init_bytes,
+            extra_wheel_members=[('./instrument_driver_tools-0.dist-info/METADATA', b'Name: duplicate\n')],
+        )
+        dup_wheel_manifest = self.base / 'dup-wheel-manifest.json'
+        dup_wheel_manifest.write_text(
+            json.dumps(dict(tag=tag, sourceCommit=commit, assets={k: sha_bytes(v) for k, v in dup_files.items()})),
+            encoding='utf-8',
+        )
+        out_dup_wheel = self.base / 'out-dup-wheel'
+        with self.assertRaisesRegex(ValueError, 'Duplicate wheel member'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=dup_wheel_zip, out=out_dup_wheel, manifest=dup_wheel_manifest)
+        self.assertFalse((out_dup_wheel / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+
+        # Symlink inside wheel .dist-info rejected pre-publish with zero writes and worktree cleanup.
+        sym_info = zipfile.ZipInfo('instrument_driver_tools-0.dist-info/LINK')
+        sym_info.external_attr = (stat.S_IFLNK | 0o777) << 16
+        sym_wheel_zip, sym_files = self.build_artifact_zip(
+            wheel_name=wheel,
+            init_bytes=init_bytes,
+            extra_wheel_members=[(sym_info, b'/etc/passwd')],
+        )
+        sym_wheel_manifest = self.base / 'sym-wheel-manifest.json'
+        sym_wheel_manifest.write_text(
+            json.dumps(dict(tag=tag, sourceCommit=commit, assets={k: sha_bytes(v) for k, v in sym_files.items()})),
+            encoding='utf-8',
+        )
+        out_sym_wheel = self.base / 'out-sym-wheel'
+        with self.assertRaisesRegex(ValueError, 'Unsupported ZIP member mode'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=sym_wheel_zip, out=out_sym_wheel, manifest=sym_wheel_manifest)
+        self.assertFalse((out_sym_wheel / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
 
 if __name__ == '__main__':

@@ -4,7 +4,7 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
 import stat
 import subprocess
@@ -126,9 +126,11 @@ def validate_producer(run, jobs, artifacts, *, repository, source, tag, run_id=N
     if len(matches) != 1:
         raise ValueError('Expected one original SDK asset artifact')
     artifact = matches[0]
-    wf = artifact.get('workflow_run') or {}
+    wf = artifact.get('workflow_run')
     if (artifact.get('expired') is not False
-            or wf.get('id') != run['id']
+            or not isinstance(wf, dict)
+            or type(wf.get('id')) is not int
+            or wf['id'] != run['id']
             or wf.get('head_sha') != source
             or not isinstance(artifact.get('digest'), str)
             or not re.fullmatch(r'sha256:[0-9a-f]{64}', artifact['digest'])):
@@ -156,14 +158,14 @@ def main():
     if a.output.is_symlink():
         raise ValueError('Separate regular empty recovery output required')
     out = a.output.resolve()
+    if manifest_resolved is not None and (manifest_resolved == out or out in manifest_resolved.parents):
+        raise ValueError('Keep the stable manifest outside the recovery output directory')
     if (out == ROOT or ROOT in out.parents or out in ROOT.parents
             or '#' in str(out)
             or (out.exists() and (not out.is_dir() or any(out.iterdir())))):
         raise ValueError('Separate empty recovery output required')
-    if manifest_resolved is not None and (manifest_resolved == out or out in manifest_resolved.parents):
-        raise ValueError('Keep the stable manifest outside the recovery output directory')
     repo = check_repo(os.environ.get('GITHUB_REPOSITORY'))
-    out.mkdir(parents=True)
+    out.mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, GH_REPO=repo)
 
     def api(path):
@@ -228,7 +230,9 @@ def main():
         raise ValueError('Original artifact transfer checksum mismatch')
     subprocess.run(['git', 'fetch', '--no-tags', 'origin', a.source], cwd=ROOT, check=True)
     default_branch = check_branch(api(prefix)['default_branch'])
-    subprocess.run(['git', 'merge-base', '--is-ancestor', a.source, 'refs/remotes/origin/' + default_branch], cwd=ROOT, check=True)
+    subprocess.run(['git', 'fetch', '--no-tags', 'origin', 'refs/heads/' + default_branch], cwd=ROOT, check=True)
+    default_tip = subprocess.check_output(['git', 'rev-parse', 'FETCH_HEAD'], cwd=ROOT, text=True).strip()
+    subprocess.run(['git', 'merge-base', '--is-ancestor', a.source, default_tip], cwd=ROOT, check=True)
     payload = out / 'payload'
     subprocess.run(['git', 'worktree', 'add', '--detach', str(payload), a.source], cwd=ROOT, check=True)
     try:
@@ -257,6 +261,19 @@ def main():
         if (assets / 'SHA256SUMS').read_bytes() != f'{wheel_sha}  {wheel}\n'.encode('utf-8'):
             raise ValueError('Original wheel checksum mismatch')
         with zipfile.ZipFile(assets / wheel) as z:
+            seen_raw = set()
+            seen_norm = set()
+            for info in z.infolist():
+                check_zip_member(info)
+                member_path = PurePosixPath(info.filename)
+                if (member_path.is_absolute() or '..' in member_path.parts
+                        or ':' in info.filename or '\\' in info.filename or not member_path.parts):
+                    raise ValueError('Unsafe wheel member path: ' + info.filename)
+                norm = member_path.as_posix()
+                if info.filename in seen_raw or norm in seen_norm:
+                    raise ValueError('Duplicate wheel member: ' + info.filename)
+                seen_raw.add(info.filename)
+                seen_norm.add(norm)
             package = payload / 'tools/driver-tools/src'
             expected = {
                 str(path.relative_to(package)).replace('\\', '/'): path
@@ -265,14 +282,16 @@ def main():
             }
             if not expected:
                 raise ValueError('Qualified source contains no driver-tools files')
-            wheel_entries = [info for info in z.infolist() if info.filename.startswith('instrument_driver_tools/') and not info.is_dir()]
-            wheel_names = [info.filename for info in wheel_entries]
-            if len(wheel_names) != len(set(wheel_names)) or set(wheel_names) != set(expected):
+            wheel_entries = [
+                (PurePosixPath(info.filename).as_posix(), info)
+                for info in z.infolist()
+                if PurePosixPath(info.filename).as_posix().startswith('instrument_driver_tools/') and not info.is_dir()
+            ]
+            if {name for name, _ in wheel_entries} != set(expected):
                 raise ValueError('Wheel source member set differs from qualified source')
-            for info in wheel_entries:
-                check_zip_member(info)
-                if z.read(info) != expected[info.filename].read_bytes():
-                    raise ValueError('Wheel source differs from qualified source: ' + info.filename)
+            for name, info in wheel_entries:
+                if z.read(info) != expected[name].read_bytes():
+                    raise ValueError('Wheel source differs from qualified source: ' + name)
         asset_hashes = {path.name: sha(path) for path in sorted(assets.iterdir(), key=lambda entry: entry.name)}
         if approved is not None and asset_hashes != approved['assets']:
             raise ValueError('Recovered SDK assets differ from approved stable manifest')
