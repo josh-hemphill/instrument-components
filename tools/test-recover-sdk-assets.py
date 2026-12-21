@@ -443,7 +443,7 @@ class EndToEndRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Incomplete paginated API response'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=self.base / 'out-trunc', manifest=manifest, total_jobs_override=99)
 
-        # Tampered manifest asset hash rejected before invoking release-assets.py, and worktree cleaned up.
+        # Tampered manifest asset hash rejected before invoking release-assets.py, zero writes, and worktree cleaned up.
         bad_manifest = self.base / 'bad-manifest.json'
         bad_manifest.write_text(
             json.dumps(dict(tag=tag, sourceCommit=commit, assets={wheel: '0' * 64, 'SHA256SUMS': sha_bytes(files['SHA256SUMS'])})),
@@ -453,11 +453,16 @@ class EndToEndRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'approved stable manifest'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=out_bad_manifest, manifest=bad_manifest)
         self.assertFalse((out_bad_manifest / 'payload').exists())
+        self.assertFalse((out_bad_manifest / 'publish-assets.log').exists())
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
-        # Malformed SHA256SUMS whitespace rejected.
+        # Malformed SHA256SUMS whitespace rejected before publication, and worktree cleaned up.
         bad_sums_zip, _ = self.build_artifact_zip(wheel_name=wheel, init_bytes=init_bytes, sums_override=f'{sha_bytes(files[wheel])} {wheel}\n'.encode('utf-8'))
+        out_bad_sums = self.base / 'out-bad-sums'
         with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
-            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=bad_sums_zip, out=self.base / 'out-bad-sums', manifest=manifest)
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=bad_sums_zip, out=out_bad_sums, manifest=manifest)
+        self.assertFalse((out_bad_sums / 'publish-assets.log').exists())
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
         # Wrong remote channel on stable release rejected.
         with self.assertRaisesRegex(ValueError, 'public SDK release page'):

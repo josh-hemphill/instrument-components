@@ -258,6 +258,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         manifest=None,
         remote_page_override=None,
         total_artifacts_override=None,
+        download_override=None,
     ):
         run_obj = dict(
             id=601,
@@ -382,7 +383,8 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
             if cmd[1:3] == ['release', 'download']:
                 pattern = cmd[cmd.index('--pattern') + 1]
                 target_dir = Path(cmd[cmd.index('--dir') + 1])
-                (target_dir / pattern).write_bytes(remote_releases[tag]['_bytes'][pattern])
+                data = download_override[pattern] if download_override and pattern in download_override else remote_releases[tag]['_bytes'][pattern]
+                (target_dir / pattern).write_bytes(data)
                 return subprocess.CompletedProcess(cmd, 0, '', '')
             raise AssertionError('Unexpected gh command: ' + str(cmd))
 
@@ -491,10 +493,73 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         trav_zips, _, _ = self.build_artifacts(version=version, phases_override=[dict(name='install', exitCode=0, log='../outside.log', sha256='0' * 64)])
         with self.assertRaisesRegex(ValueError, 'lifecycle proof mismatch'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=trav_zips, out=self.base / 'neg-trav', manifest=manifest)
-        # Missing DLL in TapPackage rejected with ValueError.
+        # Preview tag with --stable-manifest or --stable-candidate fails before creating output.
+        out_prev_m = self.base / 'neg-prev-m'
+        with self.assertRaisesRegex(ValueError, 'Expected stable root tag'):
+            self.run_recovery(checkout=checkout, commit=commit, tag='v0.4.0-alpha.4', mode='assets', zips=zips, out=out_prev_m, manifest=manifest)
+        self.assertFalse(out_prev_m.exists())
+        out_prev_c = self.base / 'neg-prev-c'
+        with self.assertRaisesRegex(ValueError, 'Expected stable root tag'):
+            self.run_recovery(checkout=checkout, commit=commit, tag='v0.4.0-alpha.4', mode='qualify', zips=zips, out=out_prev_c, framework='net8.0', stable_candidate=True)
+        self.assertFalse(out_prev_c.exists())
+        # Output path containing '#' rejected before creation.
+        out_hash = self.base / 'neg#bad'
+        with self.assertRaisesRegex(ValueError, 'Separate empty recovery output'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=out_hash, manifest=manifest)
+        self.assertFalse(out_hash.exists())
+        # Manifest inside recovery output directory rejected.
+        nested_out = self.base / 'neg-nested-manifest'
+        nested_out.mkdir()
+        inner_manifest = nested_out / 'approved-root.json'
+        inner_manifest.write_text(manifest.read_text(encoding='utf-8'), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Separate empty recovery output|outside the recovery output'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=nested_out, manifest=inner_manifest)
+        # Tampered manifest asset hash rejected before invoking release-assets.py, zero writes, and worktree cleaned up.
+        bad_manifest = self.base / 'bad-root-manifest.json'
+        bad_manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={tap_name: '0' * 64})), encoding='utf-8')
+        out_bad_m = self.base / 'neg-bad-manifest'
+        with self.assertRaisesRegex(ValueError, 'approved stable manifest'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=out_bad_m, manifest=bad_manifest)
+        self.assertFalse((out_bad_m / 'publish-assets.log').exists())
+        self.assertFalse((out_bad_m / 'payload').exists())
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+        # Symlink manifest rejected on Linux.
+        if sys.platform.startswith('linux'):
+            link = self.base / 'root-manifest-link.json'
+            link.symlink_to(manifest)
+            with self.assertRaisesRegex(ValueError, 'regular stable manifest'):
+                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-sym-manifest', manifest=link)
+        # Extra remote asset on stable release rejected.
+        with self.assertRaisesRegex(ValueError, 'Unexpected remote asset set'):
+            self.run_recovery(
+                checkout=checkout,
+                commit=commit,
+                tag=tag,
+                mode='assets',
+                zips=zips,
+                out=self.base / 'neg-extra-remote',
+                manifest=manifest,
+                remote_page_override=dict(assets=[dict(name=tap_name), dict(name='extra.bin')]),
+            )
+        # Tampered downloaded remote TapPackage rejected.
+        with self.assertRaisesRegex(ValueError, 'Published TapPackage differs'):
+            self.run_recovery(
+                checkout=checkout,
+                commit=commit,
+                tag=tag,
+                mode='assets',
+                zips=zips,
+                out=self.base / 'neg-tamper-dl',
+                manifest=manifest,
+                download_override={tap_name: b'tampered-tap'},
+            )
+        # Missing DLL in TapPackage rejected with ValueError before publication and worktree cleaned up.
         missing_dll_zips, _, _ = self.build_artifacts(version=version, missing_dll=True)
+        out_dll = self.base / 'neg-dll'
         with self.assertRaisesRegex(ValueError, 'installed DLL differs'):
-            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=missing_dll_zips, out=self.base / 'neg-dll', manifest=manifest)
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=missing_dll_zips, out=out_dll, manifest=manifest)
+        self.assertFalse((out_dll / 'publish-assets.log').exists())
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
         # Mutually exclusive --stable-candidate and --stable-manifest rejected by CLI parser.
         err_xor = io.StringIO()
         with patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-xor'), '--stable-candidate', '--stable-manifest', str(manifest)]), redirect_stderr(err_xor):
