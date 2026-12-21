@@ -1,13 +1,21 @@
 # Rehearse GitHub release assets
 
-Run the offline tests from the repository root with Python 3.12+ and Git
-(the commands below use POSIX shell syntax; on Windows, run `python tools/test-*.py -v`
-directly—the recovery test suites isolate Git configuration internally).
+Run the offline tests from the repository root with Python 3.12+ and Git.
 
 ```sh
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 python3 tools/test-release-assets.py -v
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 python3 tools/test-recover-sdk-assets.py -v
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 python3 tools/test-recover-root-release.py -v
+```
+
+On Windows PowerShell, isolate Git configuration in the shell and run each
+suite explicitly:
+
+```powershell
+$env:GIT_CONFIG_GLOBAL='NUL'; $env:GIT_CONFIG_NOSYSTEM='1'
+python tools/test-release-assets.py -v
+python tools/test-recover-sdk-assets.py -v
+python tools/test-recover-root-release.py -v
 ```
 
 The suites create temporary Git repositories, simulate GitHub CLI responses
@@ -113,7 +121,7 @@ repository and the independently approved manifest:
 ```sh
 GITHUB_REPOSITORY=josh-hemphill/instrument-components \
 python3 tools/recover-sdk-assets.py --tag driver-sdk-v0.4.0 \
-  --producer-run-id <run-id> --source <40-hex-commit> \
+  --producer-run-id <run-id> --source <40-lowercase-hex-commit> \
   --output "$(mktemp -d)/recover-sdk" \
   --stable-manifest /path/to/approved-sdk.json
 ```
@@ -130,13 +138,13 @@ local qualification directories:
 ```sh
 GITHUB_REPOSITORY=josh-hemphill/instrument-components \
 python3 tools/recover-root-release.py --mode qualify --tag v0.4.0 \
-  --producer-run-id <run-id> --source <40-hex-commit> \
+  --producer-run-id <run-id> --source <40-lowercase-hex-commit> \
   --framework net8.0 --output "$(mktemp -d)/recover-root-net8" \
   --stable-candidate
 
 GITHUB_REPOSITORY=josh-hemphill/instrument-components \
 python3 tools/recover-root-release.py --mode assets --tag v0.4.0 \
-  --producer-run-id <run-id> --source <40-hex-commit> \
+  --producer-run-id <run-id> --source <40-lowercase-hex-commit> \
   --output "$(mktemp -d)/recover-root-assets" \
   --stable-manifest /path/to/approved-root.json
 ```
@@ -144,5 +152,6 @@ python3 tools/recover-root-release.py --mode assets --tag v0.4.0 \
 Keep the manifest outside the recovery output directory. Both tools require all
 upstream qualification, registry and archive jobs from the original tag push
 run to have succeeded, check paginated GitHub API counts and remove the
-temporary detached worktree when done. Omit `--stable-manifest` and
-`--stable-candidate` for preview recovery.
+temporary detached worktree when done. Neither recovery helper establishes
+hardware qualification (`hardwareValidated` remains `false`). Omit
+`--stable-manifest` and `--stable-candidate` for preview recovery.

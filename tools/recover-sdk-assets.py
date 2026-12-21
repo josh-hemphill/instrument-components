@@ -127,7 +127,8 @@ def validate_producer(run, jobs, artifacts, *, repository, source, tag, run_id=N
         raise ValueError('Expected one original SDK asset artifact')
     artifact = matches[0]
     wf = artifact.get('workflow_run')
-    if (artifact.get('expired') is not False
+    if (type(artifact.get('id')) is not int or artifact['id'] <= 0
+            or artifact.get('expired') is not False
             or not isinstance(wf, dict)
             or type(wf.get('id')) is not int
             or wf['id'] != run['id']

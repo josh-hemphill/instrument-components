@@ -131,7 +131,7 @@ class ProducerTests(unittest.TestCase):
 
     def test_wrong_artifact_rejected(self):
         original = copy.deepcopy(self.artifacts)
-        for change in ['missing', 'duplicate', 'expired', 'expired-null', 'digest', 'source', 'run', 'wf-non-dict', 'wf-id-bool']:
+        for change in ['missing', 'duplicate', 'expired', 'expired-null', 'digest', 'source', 'run', 'wf-non-dict', 'wf-id-bool', 'art-id-bool', 'art-id-str']:
             with self.subTest(change=change):
                 self.artifacts = copy.deepcopy(original)
                 orig_run_id = self.run['id']
@@ -152,6 +152,10 @@ class ProducerTests(unittest.TestCase):
                 elif change == 'wf-id-bool':
                     self.run['id'] = 1
                     self.artifacts[0]['workflow_run']['id'] = True
+                elif change == 'art-id-bool':
+                    self.artifacts[0]['id'] = True
+                elif change == 'art-id-str':
+                    self.artifacts[0]['id'] = '456'
                 else:
                     self.artifacts[0]['workflow_run']['id'] = 999
                 with self.assertRaises(ValueError):
@@ -205,11 +209,13 @@ class EndToEndRecoveryTests(unittest.TestCase):
             'print(v)\n',
             encoding='utf-8',
         )
+        expected_stable = '-' not in sdk_version
         (seed / 'tools/validate-helpers-release.py').write_text(
             'import argparse\n'
             'p = argparse.ArgumentParser()\n'
             'p.add_argument("--stable-candidate", action="store_true")\n'
-            'p.parse_args()\n'
+            'a = p.parse_args()\n'
+            f'if a.stable_candidate != {expected_stable!r}: raise SystemExit("helper channel mismatch")\n'
             'print("0.1.0")\n',
             encoding='utf-8',
         )
@@ -255,6 +261,7 @@ class EndToEndRecoveryTests(unittest.TestCase):
         total_jobs_override=None,
         remote_page_override=None,
         download_override=None,
+        default_branch='latest',
     ):
         jobs = jobs if jobs is not None else make_sdk_jobs()
         artifact_digest = 'sha256:' + sha_bytes(artifact_zip)
@@ -312,7 +319,7 @@ class EndToEndRecoveryTests(unittest.TestCase):
             if cmd[1] == 'api':
                 path = cmd[2]
                 if path == f'repos/{self.repo_name}':
-                    return subprocess.CompletedProcess(cmd, 0, json.dumps(dict(default_branch='latest')), '')
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps(dict(default_branch=default_branch)), '')
                 if path == f'repos/{self.repo_name}/actions/runs/501':
                     return subprocess.CompletedProcess(cmd, 0, json.dumps(run_obj), '')
                 if path.startswith(f'repos/{self.repo_name}/actions/runs/501/jobs'):
@@ -577,9 +584,19 @@ class EndToEndRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Keep the stable manifest outside the recovery output directory'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=nested_out, manifest=inner_manifest)
 
-        # Invalid default branch rejected cleanly.
+        # Invalid default branch rejected both directly and end-to-end in main().
         with self.assertRaisesRegex(ValueError, 'Invalid default branch'):
             MODULE['check_branch']('../bad')
+        with self.assertRaisesRegex(ValueError, 'Invalid default branch'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=self.base / 'out-bad-branch', manifest=manifest, default_branch='../bad')
+
+        # Repeated option rejected by Once.
+        err_rep = io.StringIO()
+        with patch.object(sys, 'argv', [str(HELPER), '--tag', tag, '--tag', tag, '--producer-run-id', '501', '--source', commit, '--output', str(self.base / 'out-rep'), '--stable-manifest', str(manifest)]), redirect_stderr(err_rep):
+            with self.assertRaises(SystemExit) as cm_rep:
+                runpy.run_path(str(HELPER), run_name='__main__')
+        self.assertEqual(cm_rep.exception.code, 2)
+        self.assertIn('repeated option', err_rep.getvalue())
 
         # Missing GITHUB_REPOSITORY fails cleanly before creating output.
         out_no_repo = self.base / 'out-no-repo'

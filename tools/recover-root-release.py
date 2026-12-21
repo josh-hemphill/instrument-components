@@ -18,6 +18,13 @@ VERSION = rf'{NUMBER}\.{NUMBER}\.{NUMBER}'
 REPO_RE = re.compile(r'[A-Za-z0-9][A-Za-z0-9_-]*/[A-Za-z0-9._-]+')
 SHA256_RE = re.compile(r'[0-9a-f]{64}')
 COMMIT_RE = re.compile(r'[0-9a-f]{40}')
+REQUIRED_TAP_DLLS = frozenset({
+    'InstrumentComponents.OpenTap.dll',
+    'InstrumentComponents.dll',
+    'InstrumentComponents.Abstractions.dll',
+    'InstrumentComponents.Runtime.dll',
+    'InstrumentComponents.Workflows.dll',
+})
 
 
 class Once(argparse.Action):
@@ -25,6 +32,16 @@ class Once(argparse.Action):
         if getattr(namespace, self.dest) is not None:
             parser.error('repeated option: ' + option_string)
         setattr(namespace, self.dest, values)
+
+
+class FlagOnce(argparse.Action):
+    def __init__(self, option_strings, dest, **kwargs):
+        super().__init__(option_strings, dest, nargs=0, default=False, **kwargs)
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest):
+            parser.error('repeated option: ' + option_string)
+        setattr(namespace, self.dest, True)
 
 
 def unique(pairs):
@@ -166,7 +183,8 @@ def validate_producer(run, jobs, artifacts, *, repository, source, tag, run_id=N
             raise ValueError('Missing or ambiguous original artifact: ' + name)
         art = matches[0]
         wf = art.get('workflow_run')
-        if (art.get('expired') is not False
+        if (type(art.get('id')) is not int or art['id'] <= 0
+                or art.get('expired') is not False
                 or not isinstance(wf, dict)
                 or type(wf.get('id')) is not int
                 or wf['id'] != run['id']
@@ -223,7 +241,7 @@ def main():
     p.add_argument('--output', action=Once, required=True, type=Path)
     p.add_argument('--framework', action=Once, choices=['net8.0', 'net10.0'])
     channel = p.add_mutually_exclusive_group()
-    channel.add_argument('--stable-candidate', action='store_true')
+    channel.add_argument('--stable-candidate', action=FlagOnce)
     channel.add_argument('--stable-manifest', action=Once, type=Path)
     a = p.parse_args()
     if a.mode == 'qualify':
@@ -391,14 +409,19 @@ def main():
                 if not log_path.is_relative_to(installed_root) or not log_path.is_file() or sha(log_path) != phase.get('sha256'):
                     raise ValueError('Original TapPackage lifecycle proof mismatch')
             dlls = original.get('installedDllSha256')
-            if not isinstance(dlls, dict) or not dlls:
-                raise ValueError('Original installed DLL inventory missing')
+            if (not isinstance(dlls, dict)
+                    or set(dlls) != REQUIRED_TAP_DLLS
+                    or not all(isinstance(v, str) and SHA256_RE.fullmatch(v) for v in dlls.values())):
+                raise ValueError('Original installed DLL inventory mismatch')
             with zipfile.ZipFile(entries[0]) as z:
+                tap_infos = z.infolist()
+                if len(tap_infos) > 10000 or sum(i.file_size for i in tap_infos) > 512 * 1024 * 1024:
+                    raise ValueError('Unexpected TapPackage archive size/member count')
                 seen_raw = set()
                 seen_norm = set()
                 seen_case = set()
                 by_name = {}
-                for info in z.infolist():
+                for info in tap_infos:
                     file_type = stat.S_IFMT(info.external_attr >> 16)
                     if file_type and file_type not in (stat.S_IFREG, stat.S_IFDIR):
                         raise ValueError('Unsupported TapPackage member mode: ' + info.filename)

@@ -88,15 +88,19 @@ class RootRecoveryTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         self.validate()
                     job['conclusion'] = 'skipped'
-        # Missing job (< 40), duplicate job, and running individual job each rejected.
+        # Missing job (< 40), duplicate job, running individual job, and invalid deferred conclusion each rejected.
         original = copy.deepcopy(self.jobs)
-        for change in ['missing', 'duplicate', 'running']:
+        for change in ['missing', 'duplicate', 'running', 'deferred-neutral']:
             with self.subTest(change=change):
                 self.jobs = copy.deepcopy(original)
                 if change == 'missing':
                     self.jobs.pop(0)
                 elif change == 'duplicate':
                     self.jobs[0] = copy.deepcopy(self.jobs[1])
+                elif change == 'deferred-neutral':
+                    for job in self.jobs:
+                        if job['name'] == 'GitHub Release':
+                            job['conclusion'] = 'neutral'
                 else:
                     self.jobs[0]['status'] = 'in_progress'
                 with self.assertRaises(ValueError):
@@ -128,7 +132,7 @@ class RootRecoveryTests(unittest.TestCase):
 
     def test_missing_ambiguous_or_wrong_artifact_rejected(self):
         original = copy.deepcopy(self.artifacts)
-        for change in ['missing', 'duplicate', 'source', 'run', 'digest', 'expired', 'expired-null', 'wf-non-dict', 'wf-id-bool']:
+        for change in ['missing', 'duplicate', 'source', 'run', 'digest', 'expired', 'expired-null', 'wf-non-dict', 'wf-id-bool', 'art-id-bool', 'art-id-str']:
             self.artifacts = copy.deepcopy(original)
             orig_run_id = self.run['id']
             if change == 'missing':
@@ -150,6 +154,10 @@ class RootRecoveryTests(unittest.TestCase):
                 for art in self.artifacts:
                     art['workflow_run']['id'] = 1
                 self.artifacts[0]['workflow_run']['id'] = True
+            elif change == 'art-id-bool':
+                self.artifacts[0]['id'] = True
+            elif change == 'art-id-str':
+                self.artifacts[0]['id'] = '1'
             else:
                 self.artifacts[0]['expired'] = True
             with self.subTest(change=change):
@@ -236,7 +244,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         self.last_seed = seed
         return checkout, commit
 
-    def build_artifacts(self, *, version, extra_tap_member=None, extra_tap_members=None, extra_proof_members=None, empty_phases=False, phases_override=None, nested_tap=False, missing_dll=False):
+    def build_artifacts(self, *, version, extra_tap_member=None, extra_tap_members=None, extra_proof_members=None, empty_phases=False, phases_override=None, nested_tap=False, missing_dll=False, drop_inventory_dll=False):
         tap_name = f'InstrumentComponents.OpenTap.{version}.TapPackage'
         required_dlls = {
             'InstrumentComponents.OpenTap.dll': b'opentap-plugin-dll-bytes',
@@ -249,7 +257,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         with zipfile.ZipFile(tap_buf, 'w') as tz:
             tz.writestr('Packages/InstrumentComponents.OpenTap/package.xml', f'<Package Version="{version}"/>'.encode('utf-8'))
             for dll_name, dll_bytes in required_dlls.items():
-                if missing_dll and dll_name == 'InstrumentComponents.OpenTap.dll':
+                if (missing_dll or drop_inventory_dll) and dll_name == 'InstrumentComponents.OpenTap.dll':
                     continue
                 tz.writestr(dll_name, dll_bytes)
             if extra_tap_member is not None:
@@ -261,11 +269,16 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         with zipfile.ZipFile(tap_zip_buf, 'w') as pz:
             pz.writestr(('sub/' + tap_name) if nested_tap else tap_name, tap_bytes)
         log_bytes = b'PASS tap install\n'
+        inventory = {
+            dll_name: sha_bytes(dll_bytes)
+            for dll_name, dll_bytes in required_dlls.items()
+            if not (drop_inventory_dll and dll_name == 'InstrumentComponents.OpenTap.dll')
+        }
         proof_json = json.dumps(dict(
             packageSha256=sha_bytes(tap_bytes),
             hardwareValidated=False,
             nativeAotClaim=False,
-            installedDllSha256={dll_name: sha_bytes(dll_bytes) for dll_name, dll_bytes in required_dlls.items()},
+            installedDllSha256=inventory,
         )).encode('utf-8')
         if phases_override is not None:
             phases = phases_override
@@ -308,6 +321,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         remote_page_override=None,
         total_artifacts_override=None,
         download_override=None,
+        default_branch='latest',
     ):
         run_obj = dict(
             id=601,
@@ -377,7 +391,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
             if cmd[1] == 'api':
                 path = cmd[2]
                 if path == f'repos/{self.repo_name}':
-                    return subprocess.CompletedProcess(cmd, 0, json.dumps(dict(default_branch='latest')), '')
+                    return subprocess.CompletedProcess(cmd, 0, json.dumps(dict(default_branch=default_branch)), '')
                 if path == f'repos/{self.repo_name}/actions/runs/601':
                     return subprocess.CompletedProcess(cmd, 0, json.dumps(run_obj), '')
                 if path.startswith(f'repos/{self.repo_name}/actions/runs/601/jobs'):
@@ -704,6 +718,16 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         self.assertFalse((out_dll / 'publish-assets.log').exists())
         self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
         self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+        # Incomplete installedDllSha256 inventory (matching TapPackage and manifest) rejected pre-publish with zero writes and cleanup.
+        drop_inv_zips, drop_tap_name, drop_tap_bytes = self.build_artifacts(version=version, drop_inventory_dll=True)
+        drop_inv_manifest = self.base / 'drop-inv-manifest.json'
+        drop_inv_manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={drop_tap_name: sha_bytes(drop_tap_bytes)})), encoding='utf-8')
+        out_drop_inv = self.base / 'neg-drop-inv'
+        with self.assertRaisesRegex(ValueError, 'installed DLL inventory mismatch'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=drop_inv_zips, out=out_drop_inv, manifest=drop_inv_manifest)
+        self.assertFalse((out_drop_inv / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
         # Mutually exclusive --stable-candidate and --stable-manifest rejected by CLI parser.
         err_xor = io.StringIO()
         with patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-xor'), '--stable-candidate', '--stable-manifest', str(manifest)]), redirect_stderr(err_xor):
@@ -715,9 +739,22 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         dup_manifest.write_text('{"tag":"a","tag":"b"}', encoding='utf-8')
         with self.assertRaisesRegex(ValueError, 'Duplicate JSON key'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-dup', manifest=dup_manifest)
-        # Invalid branch name rejected.
+        # Invalid branch name rejected both directly and end-to-end in main().
         with self.assertRaisesRegex(ValueError, 'Invalid default branch'):
             MODULE['check_branch']('../bad')
+        with self.assertRaisesRegex(ValueError, 'Invalid default branch'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-bad-branch', manifest=manifest, default_branch='../bad')
+        # Repeated options rejected by Once and FlagOnce.
+        for extra_args in [
+            ['--mode', 'assets', '--tag', tag, '--tag', tag, '--stable-manifest', str(manifest)],
+            ['--mode', 'qualify', '--tag', tag, '--framework', 'net8.0', '--stable-candidate', '--stable-candidate'],
+        ]:
+            err_rep = io.StringIO()
+            with patch.object(sys, 'argv', [str(HELPER), '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-rep'), *extra_args]), redirect_stderr(err_rep):
+                with self.assertRaises(SystemExit) as cm_rep:
+                    runpy.run_path(str(HELPER), run_name='__main__')
+            self.assertEqual(cm_rep.exception.code, 2)
+            self.assertIn('repeated option', err_rep.getvalue())
         # Missing GITHUB_REPOSITORY rejected cleanly before creating output.
         out_no_repo = self.base / 'neg-no-repo'
         clean_env = {k: v for k, v in os.environ.items() if k != 'GITHUB_REPOSITORY'}
