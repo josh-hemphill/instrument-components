@@ -1,20 +1,33 @@
 name: Offline instrument mock
 on:
   pull_request:
-    branches: [latest]
+    branches: [latest, staging]
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - 'tools/instrument-mock/**'
+      - '.github/workflows/instrument-mock.yml'
   push:
     branches: [latest]
+    paths:
+      - 'tools/instrument-mock/**'
+      - '.github/workflows/instrument-mock.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  replay:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+  replay-linux:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'ci-full'
+    name: replay (ubuntu-latest)
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
       run:
@@ -35,7 +48,46 @@ jobs:
       - name: Exercise and checksum the release binary
         run: |
           binary=instrument-mock
-          if [[ "$RUNNER_OS" == Windows ]]; then binary+=.exe; fi
+          python verify.py "target/release/$binary"
+          mkdir artifact
+          cp "target/release/$binary" artifact/
+          cp -r fixtures README.md artifact/
+          cd artifact
+          sha256sum "$binary" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instrument-mock-${{ runner.os }}-${{ runner.arch }}
+          path: tools/instrument-mock/artifact/
+          if-no-files-found: error
+
+  replay-windows:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+    name: replay (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+        working-directory: tools/instrument-mock
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: rustup toolchain install stable --profile minimal
+      - run: cargo +stable test --locked
+      - run: dotnet run --project parity -c Release
+      - run: cargo +stable build --locked --release
+      - name: Exercise and checksum the release binary
+        run: |
+          binary=instrument-mock.exe
           python verify.py "target/release/$binary"
           mkdir artifact
           cp "target/release/$binary" artifact/

@@ -4,7 +4,11 @@ on:
   push:
     branches: [latest]
   pull_request:
-    branches: [latest]
+    branches: [latest, staging]
+    types: [opened, synchronize, reopened, labeled]
+    paths-ignore:
+      - 'docs/**'
+      - 'docs-site/**'
   workflow_dispatch:
     inputs:
       sibling_refs:
@@ -23,20 +27,28 @@ on:
 env:
   CARGO_TERM_COLOR: always
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   driver-sdk:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Driver SDK and native package proofs
     uses: ./.github/workflows/driver-sdk.yml
     with:
       source_ref: ${{ inputs.source_ref }}
 
   test:
-    name: Test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'ci-full'
+    name: Test (ubuntu-latest)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -68,6 +80,59 @@ jobs:
       - run: python tools/test-device-cohort.py
       - run: python tools/device-extraction-index.py
       - run: python tools/test-device-extraction-extensions.py
+      - run: python tools/test-local-ci.py
+      - run: python -m unittest discover -s tools/publisher-setup -p 'test_*.py'
+      - run: node --test tools/validate-release_test.ts
+      - run: node tools/gen-shared-tables.ts
+      - run: rustfmt crates/instrument-core/src/classifier/probes.rs
+      - run: git diff --exit-code -- crates/instrument-core/src/classifier/probes.rs dotnet/src/InstrumentComponents/Classifier/CapabilityProbes.cs
+      - run: cargo doc --no-deps --workspace --no-default-features
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  test-cross-os:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --no-default-features -- -D warnings
+      # instrument-visa links libvisa unconditionally; runners have no VISA.
+      # It is compile-checked by the cross-compile and tokio jobs instead.
+      - run: cargo test --workspace --exclude instrument-visa --no-default-features
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python tools/test-release-package.py
+      - run: python tools/test-release-assets.py
+      - run: python tools/test-recover-sdk-assets.py
+      - run: python tools/test-root-package-metadata.py
+      - run: python tools/test-qualification-logs.py
+      - run: python tools/test-recover-root-release.py
+      - run: python tools/test-packaging-metadata.py
+      - run: python tools/test-managed-opentap-evidence.py
+      - run: python tools/test-driver-cohort.py
+      - run: python tools/test-device-cohort.py
+      - run: python tools/device-extraction-index.py
+      - run: python tools/test-device-extraction-extensions.py
+      - run: python tools/test-local-ci.py
       - run: python -m unittest discover -s tools/publisher-setup -p 'test_*.py'
       - run: node --test tools/validate-release_test.ts
       - run: node tools/gen-shared-tables.ts
@@ -78,6 +143,10 @@ jobs:
           RUSTDOCFLAGS: -D warnings
 
   package-core:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Package instrument-core
     runs-on: ubuntu-latest
     steps:
@@ -89,6 +158,10 @@ jobs:
       - run: cargo publish -p instrument-core --dry-run --allow-dirty
 
   cross-compile:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'ci-full'
     name: Cross-compile check
     runs-on: ubuntu-latest
     steps:
@@ -102,6 +175,10 @@ jobs:
       - run: cargo check -p instrument-visa --features cross-compile --target x86_64-pc-windows-gnu
 
   tokio:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'ci-full'
     name: Tokio feature check
     runs-on: ubuntu-latest
     steps:
@@ -119,6 +196,10 @@ jobs:
       - run: cargo test -p instrument-components --all-features
 
   msrv:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Rust 1.93 minimum for standard VISA
     runs-on: ubuntu-latest
     steps:
@@ -129,6 +210,10 @@ jobs:
       - run: cargo check --workspace --all-features --locked
 
   sdk-msrv:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Rust 1.85 neutral SDK minimum
     runs-on: ubuntu-latest
     steps:
@@ -214,6 +299,10 @@ jobs:
             ${{ runner.temp }}/sibling-source/*-native/DriverProof*
 
   procedure-mutation-controls:
+    if: >-
+      github.event_name != 'pull_request' ||
+      ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+       (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))
     name: Procedure behavioral negative controls
     runs-on: ubuntu-latest
     steps:

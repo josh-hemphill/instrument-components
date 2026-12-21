@@ -2,11 +2,20 @@ name: Public preview getting-started
 on:
   workflow_dispatch:
   pull_request:
+    branches: [latest, staging]
+    types: [opened, synchronize, reopened, labeled]
     paths: ['tools/public_registry_gate.py', 'tools/test_public_registry_gate.py', 'spec/rust-api-baseline.json', 'validation/nuget-compatibility/archives.sha256', 'tools/qualification_logs.py', 'validation/public-preview/**', 'tools/validate-public-preview.py', '.github/workflows/public-preview.yml', 'docs-site/docs/getting-started.md']
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   version-coherence:
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.action != 'labeled' ||
+      github.event.label.name == 'ci-full'
     outputs:
       published: ${{ steps.channel.outputs.published }}
     runs-on: ubuntu-latest
@@ -34,9 +43,50 @@ jobs:
           name: public-archive-baseline
           path: ${{ runner.temp }}/registry.json
           if-no-files-found: error
+  consumer-smoke:
+    needs: version-coherence
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.base_ref != 'latest' &&
+      needs.version-coherence.outputs.published == 'true' &&
+      !contains(github.event.pull_request.labels.*.name, 'ci-full') &&
+      github.event.action != 'labeled'
+    name: consumer (ubuntu-latest, net8.0 PR smoke)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y clang zlib1g-dev
+      - name: Restore public packages into fresh caches and execute the documented example
+        shell: python
+        env:
+          FRAMEWORK: net8.0
+        run: |
+          import os,pathlib,subprocess,sys
+          output=pathlib.Path(os.environ['RUNNER_TEMP'])/'public-preview'
+          subprocess.run([sys.executable,'tools/validate-public-preview.py','--output',str(output),'--framework',os.environ['FRAMEWORK']],check=True)
+      - run: python tools/public_registry_gate.py "${{ runner.temp }}/public-preview" --framework net8.0
   consumer:
     needs: version-coherence
-    if: github.event_name == 'workflow_dispatch' || needs.version-coherence.outputs.published == 'true'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (needs.version-coherence.outputs.published == 'true' &&
+       (github.event_name != 'pull_request' ||
+        ((github.base_ref == 'latest' || contains(github.event.pull_request.labels.*.name, 'ci-full')) &&
+         (github.event.action != 'labeled' || github.event.label.name == 'ci-full'))))
     strategy:
       fail-fast: false
       matrix:
