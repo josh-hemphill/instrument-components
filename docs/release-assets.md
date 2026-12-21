@@ -1,6 +1,8 @@
 # Rehearse GitHub release assets
 
-Run the offline tests from the repository root with Python 3.12+ and Git.
+Run the offline tests from the repository root with Python 3.12+ and Git
+(the commands below use POSIX shell syntax; on Windows, run `python tools/test-*.py -v`
+directly—the recovery test suites isolate Git configuration internally).
 
 ```sh
 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 python3 tools/test-release-assets.py -v
@@ -82,16 +84,20 @@ internals, verify manifest authorship or establish hardware qualification.
 
 ## Recover after an interrupted producer run
 
-The recovery helpers reuse the original qualified GitHub Release artifacts
-without republishing packages to crates.io, NuGet or PyPI (`--mode qualify`
-invokes `tools/validate-root-packages.py`, which still builds local reference
-packages via `cargo package` and `dotnet pack` to qualify the public registry
-install). Run both recovery helpers from a clean checkout of the current
-approved default branch (not an older historical tag commit); each helper
-automatically fetches `origin` for `--source` and the current remote default
-branch (`refs/heads/<default>`) to verify ancestry, then creates and cleans up
-a temporary detached Git worktree at `--source`. Existing `release.yml`
-dispatch inputs remain preview-only and never pass stable flags.
+The recovery helpers reuse the original producer-run GitHub Actions artifacts
+(`sdk-tool-assets`, `opentap-package`, `opentap-release-proof`, and
+`driver-sdk-<os>-<framework>`) without republishing packages to crates.io,
+NuGet or PyPI (`--mode qualify` invokes `tools/validate-root-packages.py`,
+which still builds local reference packages via `cargo package` and
+`dotnet pack` to qualify the public registry install). Run both recovery
+helpers from a clean checkout of the current approved default branch (not an
+older historical tag commit); each helper automatically fetches `origin` for
+`--source` and the current remote default branch (`refs/heads/<default>`) to
+verify ancestry, then creates and cleans up a temporary detached Git worktree
+at `--source`. Existing `release.yml` dispatch inputs remain preview-only and
+never pass stable flags, and stable recovery assumes a separately approved,
+compatible stable producer run already exists (current preview producer
+workflows invoke preview validators without stable flags).
 
 The examples below use POSIX shell syntax; on Windows set `GITHUB_REPOSITORY`
 in the environment and pass a fresh output path outside the repository. Exclude

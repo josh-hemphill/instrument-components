@@ -249,10 +249,12 @@ def main():
         assets = out / 'assets'
         assets.mkdir()
         with zipfile.ZipFile(archive) as z:
-            names = z.namelist()
-            if len(names) != 2 or len(set(names)) != 2 or set(names) != {wheel, 'SHA256SUMS'}:
+            infos = z.infolist()
+            names = [info.filename for info in infos]
+            if (len(names) != 2 or len(set(names)) != 2 or set(names) != {wheel, 'SHA256SUMS'}
+                    or sum(info.file_size for info in infos) > 512 * 1024 * 1024):
                 raise ValueError('Unexpected original SDK asset closure')
-            for info in z.infolist():
+            for info in infos:
                 check_zip_member(info)
                 if info.is_dir():
                     raise ValueError('Unexpected directory in SDK asset archive')
@@ -261,19 +263,29 @@ def main():
         if (assets / 'SHA256SUMS').read_bytes() != f'{wheel_sha}  {wheel}\n'.encode('utf-8'):
             raise ValueError('Original wheel checksum mismatch')
         with zipfile.ZipFile(assets / wheel) as z:
+            wheel_infos = z.infolist()
+            if len(wheel_infos) > 10000 or sum(info.file_size for info in wheel_infos) > 512 * 1024 * 1024:
+                raise ValueError('Unexpected wheel archive size/member count')
+            dist_info = f'instrument_driver_tools-{py_version}.dist-info'
+            allowed_roots = {'instrument_driver_tools', dist_info}
             seen_raw = set()
             seen_norm = set()
-            for info in z.infolist():
+            seen_case = set()
+            for info in wheel_infos:
                 check_zip_member(info)
                 member_path = PurePosixPath(info.filename)
                 if (member_path.is_absolute() or '..' in member_path.parts
                         or ':' in info.filename or '\\' in info.filename or not member_path.parts):
                     raise ValueError('Unsafe wheel member path: ' + info.filename)
+                if member_path.parts[0] not in allowed_roots:
+                    raise ValueError('Unexpected top-level wheel member: ' + info.filename)
                 norm = member_path.as_posix()
-                if info.filename in seen_raw or norm in seen_norm:
+                folded = norm.casefold()
+                if info.filename in seen_raw or norm in seen_norm or folded in seen_case:
                     raise ValueError('Duplicate wheel member: ' + info.filename)
                 seen_raw.add(info.filename)
                 seen_norm.add(norm)
+                seen_case.add(folded)
             package = payload / 'tools/driver-tools/src'
             expected = {
                 str(path.relative_to(package)).replace('\\', '/'): path

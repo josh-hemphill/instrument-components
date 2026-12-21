@@ -186,6 +186,7 @@ def extract_checked(archive, target):
             raise ValueError('Unexpected recovery archive size/member set')
         seen_raw = set()
         seen_norm = set()
+        seen_case = set()
         plan = []
         for info in infos:
             file_type = stat.S_IFMT(info.external_attr >> 16)
@@ -195,10 +196,12 @@ def extract_checked(archive, target):
             if p.is_absolute() or '..' in p.parts or ':' in info.filename or '\\' in info.filename or not p.parts:
                 raise ValueError('Unsafe recovery archive path')
             norm = p.as_posix()
-            if info.filename in seen_raw or norm in seen_norm:
+            folded = norm.casefold()
+            if info.filename in seen_raw or norm in seen_norm or folded in seen_case:
                 raise ValueError('Duplicate recovery archive member: ' + info.filename)
             seen_raw.add(info.filename)
             seen_norm.add(norm)
+            seen_case.add(folded)
             path = (base / Path(*p.parts)).resolve()
             if path != base and not path.is_relative_to(base):
                 raise ValueError('Unsafe recovery archive target')
@@ -393,6 +396,7 @@ def main():
             with zipfile.ZipFile(entries[0]) as z:
                 seen_raw = set()
                 seen_norm = set()
+                seen_case = set()
                 by_name = {}
                 for info in z.infolist():
                     file_type = stat.S_IFMT(info.external_attr >> 16)
@@ -403,10 +407,12 @@ def main():
                             or ':' in info.filename or '\\' in info.filename or not member_path.parts):
                         raise ValueError('Unsafe TapPackage member path: ' + info.filename)
                     norm = member_path.as_posix()
-                    if info.filename in seen_raw or norm in seen_norm:
+                    folded = norm.casefold()
+                    if info.filename in seen_raw or norm in seen_norm or folded in seen_case:
                         raise ValueError('Duplicate TapPackage member: ' + info.filename)
                     seen_raw.add(info.filename)
                     seen_norm.add(norm)
+                    seen_case.add(folded)
                     if 'visa' in norm.lower() or 'drivers.' in norm.lower():
                         raise ValueError('Unexpected TapPackage closure')
                     by_name[info.filename] = info

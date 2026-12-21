@@ -147,6 +147,8 @@ class RootRecoveryTests(unittest.TestCase):
                 self.artifacts[0]['workflow_run'] = 'not-a-dict'
             elif change == 'wf-id-bool':
                 self.run['id'] = 1
+                for art in self.artifacts:
+                    art['workflow_run']['id'] = 1
                 self.artifacts[0]['workflow_run']['id'] = True
             else:
                 self.artifacts[0]['expired'] = True
@@ -180,6 +182,14 @@ class RootRecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'Duplicate recovery archive member'):
                 MODULE['extract_checked'](dup_archive, base / 'out-dup')
             self.assertFalse((base / 'out-dup/proof.json').exists())
+
+            case_archive = base / 'dup-case.zip'
+            with zipfile.ZipFile(case_archive, 'w') as z:
+                z.writestr('proof.json', b'{"first":true}')
+                z.writestr('PROOF.JSON', b'{"second":true}')
+            with self.assertRaisesRegex(ValueError, 'Duplicate recovery archive member'):
+                MODULE['extract_checked'](case_archive, base / 'out-case')
+            self.assertFalse((base / 'out-case/proof.json').exists())
 
 
 class EndToEndRootRecoveryTests(unittest.TestCase):
@@ -228,13 +238,20 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
 
     def build_artifacts(self, *, version, extra_tap_member=None, extra_tap_members=None, extra_proof_members=None, empty_phases=False, phases_override=None, nested_tap=False, missing_dll=False):
         tap_name = f'InstrumentComponents.OpenTap.{version}.TapPackage'
-        dll_bytes = b'managed-dll-bytes'
+        required_dlls = {
+            'InstrumentComponents.OpenTap.dll': b'opentap-plugin-dll-bytes',
+            'InstrumentComponents.dll': b'facade-dll-bytes',
+            'InstrumentComponents.Abstractions.dll': b'abstractions-dll-bytes',
+            'InstrumentComponents.Runtime.dll': b'runtime-dll-bytes',
+            'InstrumentComponents.Workflows.dll': b'workflows-dll-bytes',
+        }
         tap_buf = io.BytesIO()
         with zipfile.ZipFile(tap_buf, 'w') as tz:
-            if not missing_dll:
-                tz.writestr('Packages/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.dll', dll_bytes)
-            else:
-                tz.writestr('Packages/InstrumentComponents.OpenTap/other.txt', b'x')
+            tz.writestr('Packages/InstrumentComponents.OpenTap/package.xml', f'<Package Version="{version}"/>'.encode('utf-8'))
+            for dll_name, dll_bytes in required_dlls.items():
+                if missing_dll and dll_name == 'InstrumentComponents.OpenTap.dll':
+                    continue
+                tz.writestr(dll_name, dll_bytes)
             if extra_tap_member is not None:
                 tz.writestr(*extra_tap_member)
             for member in extra_tap_members or []:
@@ -248,7 +265,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
             packageSha256=sha_bytes(tap_bytes),
             hardwareValidated=False,
             nativeAotClaim=False,
-            installedDllSha256={'Packages/InstrumentComponents.OpenTap/InstrumentComponents.OpenTap.dll': sha_bytes(dll_bytes)},
+            installedDllSha256={dll_name: sha_bytes(dll_bytes) for dll_name, dll_bytes in required_dlls.items()},
         )).encode('utf-8')
         if phases_override is not None:
             phases = phases_override
@@ -445,6 +462,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
     def test_preview_and_stable_qualify_and_assets(self):
         for tag, version, stable, tfm in [
             ('v0.4.0-alpha.4', '0.4.0-alpha.4', False, 'net8.0'),
+            ('v0.4.0-alpha.4', '0.4.0-alpha.4', False, 'net10.0'),
             ('v0.4.0', '0.4.0', True, 'net8.0'),
             ('v0.4.0', '0.4.0', True, 'net10.0'),
         ]:
@@ -582,25 +600,39 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         )
         with self.assertRaisesRegex(ValueError, 'lifecycle proof mismatch'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=trav_zips, out=self.base / 'neg-trav', manifest=manifest)
-        # Duplicate normalized ZIP destination in proof artifact rejected pre-publish with zero writes and cleanup.
-        dup_proof_zips, _, _ = self.build_artifacts(version=version, extra_proof_members=[('./proof.json', b'{"shadow":true}')])
-        out_dup_proof = self.base / 'neg-dup-proof'
-        with self.assertRaisesRegex(ValueError, 'Duplicate recovery archive member'):
-            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=dup_proof_zips, out=out_dup_proof, manifest=manifest)
-        self.assertFalse((out_dup_proof / 'publish-assets.log').exists())
-        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
-        self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
-        # Duplicate normalized entry inside TapPackage rejected pre-publish with zero writes and cleanup.
-        dup_tap_zips, dup_tap_name, dup_tap_bytes = self.build_artifacts(
-            version=version,
-            extra_tap_members=[('Packages/note.txt', b'a'), ('./Packages/note.txt', b'b')],
-        )
-        dup_tap_manifest = self.base / 'dup-tap-manifest.json'
-        dup_tap_manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={dup_tap_name: sha_bytes(dup_tap_bytes)})), encoding='utf-8')
-        out_dup_tap = self.base / 'neg-dup-tap'
-        with self.assertRaisesRegex(ValueError, 'Duplicate TapPackage member'):
-            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=dup_tap_zips, out=out_dup_tap, manifest=dup_tap_manifest)
-        self.assertFalse((out_dup_tap / 'publish-assets.log').exists())
+        # Duplicate normalized and case-folded ZIP destinations in proof artifact rejected pre-publish with zero writes and cleanup.
+        for label, extra_name in [('norm', './proof.json'), ('case', 'PROOF.JSON')]:
+            dup_proof_zips, _, _ = self.build_artifacts(version=version, extra_proof_members=[(extra_name, b'{"shadow":true}')])
+            out_dup_proof = self.base / f'neg-dup-proof-{label}'
+            with self.assertRaisesRegex(ValueError, 'Duplicate recovery archive member'):
+                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=dup_proof_zips, out=out_dup_proof, manifest=manifest)
+            self.assertFalse((out_dup_proof / 'opentap-release-proof/proof.json').exists())
+            self.assertFalse((out_dup_proof / 'publish-assets.log').exists())
+            self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+            self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+        # Duplicate normalized/case-folded entries and symlink inside TapPackage rejected pre-publish with zero writes and cleanup.
+        for label, members, pattern in [
+            ('norm', [('Packages/note.txt', b'a'), ('./Packages/note.txt', b'b')], 'Duplicate TapPackage member'),
+            ('case', [('Packages/note.txt', b'a'), ('Packages/NOTE.TXT', b'b')], 'Duplicate TapPackage member'),
+        ]:
+            dup_tap_zips, dup_tap_name, dup_tap_bytes = self.build_artifacts(version=version, extra_tap_members=members)
+            dup_tap_manifest = self.base / f'dup-tap-manifest-{label}.json'
+            dup_tap_manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={dup_tap_name: sha_bytes(dup_tap_bytes)})), encoding='utf-8')
+            out_dup_tap = self.base / f'neg-dup-tap-{label}'
+            with self.assertRaisesRegex(ValueError, pattern):
+                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=dup_tap_zips, out=out_dup_tap, manifest=dup_tap_manifest)
+            self.assertFalse((out_dup_tap / 'publish-assets.log').exists())
+            self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+            self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+        tap_sym_info = zipfile.ZipInfo('Packages/bad-link')
+        tap_sym_info.external_attr = (stat.S_IFLNK | 0o777) << 16
+        sym_tap_zips, sym_tap_name, sym_tap_bytes = self.build_artifacts(version=version, extra_tap_members=[(tap_sym_info, b'/etc/passwd')])
+        sym_tap_manifest = self.base / 'sym-tap-manifest.json'
+        sym_tap_manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={sym_tap_name: sha_bytes(sym_tap_bytes)})), encoding='utf-8')
+        out_sym_tap = self.base / 'neg-sym-tap'
+        with self.assertRaisesRegex(ValueError, 'Unsupported TapPackage member mode'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=sym_tap_zips, out=out_sym_tap, manifest=sym_tap_manifest)
+        self.assertFalse((out_sym_tap / 'publish-assets.log').exists())
         self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
         self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
         # Preview tag with --stable-manifest or --stable-candidate fails before creating output.

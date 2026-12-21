@@ -225,10 +225,11 @@ class EndToEndRecoveryTests(unittest.TestCase):
         return checkout, commit, init_bytes
 
     def build_artifact_zip(self, *, wheel_name, init_bytes, sums_override=None, extra_member=None, extra_wheel_members=None):
+        dist_info = wheel_name.removesuffix('-py3-none-any.whl') + '.dist-info'
         wheel_buf = io.BytesIO()
         with zipfile.ZipFile(wheel_buf, 'w') as wz:
             wz.writestr('instrument_driver_tools/__init__.py', init_bytes)
-            wz.writestr('instrument_driver_tools-0.dist-info/METADATA', b'Name: instrument-driver-tools\n')
+            wz.writestr(f'{dist_info}/METADATA', b'Name: instrument-driver-tools\n')
             for member in extra_wheel_members or []:
                 wz.writestr(*member)
         wheel_bytes = wheel_buf.getvalue()
@@ -599,26 +600,48 @@ class EndToEndRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Unsupported ZIP member mode'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=symlink_zip.getvalue(), out=self.base / 'out-zip-sym', manifest=manifest)
 
-        # Duplicate .dist-info metadata inside wheel rejected pre-publish with zero writes and worktree cleanup.
-        dup_wheel_zip, dup_files = self.build_artifact_zip(
+        # Duplicate .dist-info metadata (normalized and case-folded) inside wheel rejected pre-publish with zero writes and worktree cleanup.
+        for label, extra_name in [
+            ('norm', './instrument_driver_tools-0.4.0.dist-info/METADATA'),
+            ('case', 'instrument_driver_tools-0.4.0.dist-info/metadata'),
+        ]:
+            dup_wheel_zip, dup_files = self.build_artifact_zip(
+                wheel_name=wheel,
+                init_bytes=init_bytes,
+                extra_wheel_members=[(extra_name, b'Name: duplicate\n')],
+            )
+            dup_wheel_manifest = self.base / f'dup-wheel-manifest-{label}.json'
+            dup_wheel_manifest.write_text(
+                json.dumps(dict(tag=tag, sourceCommit=commit, assets={k: sha_bytes(v) for k, v in dup_files.items()})),
+                encoding='utf-8',
+            )
+            out_dup_wheel = self.base / f'out-dup-wheel-{label}'
+            with self.assertRaisesRegex(ValueError, 'Duplicate wheel member'):
+                self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=dup_wheel_zip, out=out_dup_wheel, manifest=dup_wheel_manifest)
+            self.assertFalse((out_dup_wheel / 'publish-assets.log').exists())
+            self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
+            self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
+
+        # Unexpected top-level package inside wheel rejected pre-publish with zero writes and worktree cleanup.
+        extra_pkg_zip, extra_pkg_files = self.build_artifact_zip(
             wheel_name=wheel,
             init_bytes=init_bytes,
-            extra_wheel_members=[('./instrument_driver_tools-0.dist-info/METADATA', b'Name: duplicate\n')],
+            extra_wheel_members=[('evil/__init__.py', b'x = 1\n')],
         )
-        dup_wheel_manifest = self.base / 'dup-wheel-manifest.json'
-        dup_wheel_manifest.write_text(
-            json.dumps(dict(tag=tag, sourceCommit=commit, assets={k: sha_bytes(v) for k, v in dup_files.items()})),
+        extra_pkg_manifest = self.base / 'extra-pkg-manifest.json'
+        extra_pkg_manifest.write_text(
+            json.dumps(dict(tag=tag, sourceCommit=commit, assets={k: sha_bytes(v) for k, v in extra_pkg_files.items()})),
             encoding='utf-8',
         )
-        out_dup_wheel = self.base / 'out-dup-wheel'
-        with self.assertRaisesRegex(ValueError, 'Duplicate wheel member'):
-            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=dup_wheel_zip, out=out_dup_wheel, manifest=dup_wheel_manifest)
-        self.assertFalse((out_dup_wheel / 'publish-assets.log').exists())
+        out_extra_pkg = self.base / 'out-extra-pkg'
+        with self.assertRaisesRegex(ValueError, 'Unexpected top-level wheel member'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=extra_pkg_zip, out=out_extra_pkg, manifest=extra_pkg_manifest)
+        self.assertFalse((out_extra_pkg / 'publish-assets.log').exists())
         self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
         self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
         # Symlink inside wheel .dist-info rejected pre-publish with zero writes and worktree cleanup.
-        sym_info = zipfile.ZipInfo('instrument_driver_tools-0.dist-info/LINK')
+        sym_info = zipfile.ZipInfo('instrument_driver_tools-0.4.0.dist-info/LINK')
         sym_info.external_attr = (stat.S_IFLNK | 0o777) << 16
         sym_wheel_zip, sym_files = self.build_artifact_zip(
             wheel_name=wheel,
