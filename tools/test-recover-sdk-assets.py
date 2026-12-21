@@ -486,6 +486,24 @@ class EndToEndRecoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'regular stable manifest'):
                 self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=self.base / 'out-symlink', manifest=link)
 
+        # Duplicate JSON key in manifest rejected.
+        dup_manifest = self.base / 'dup-manifest.json'
+        dup_manifest.write_text('{"tag":"a","tag":"b"}', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Duplicate JSON key'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=self.base / 'out-dup-json', manifest=dup_manifest)
+
+        # Manifest placed inside recovery output directory rejected.
+        nested_out = self.base / 'out-nested-manifest'
+        nested_out.mkdir()
+        inner_manifest = nested_out / 'approved.json'
+        inner_manifest.write_text(manifest.read_text(encoding='utf-8'), encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Separate empty recovery output|outside the recovery output'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=nested_out, manifest=inner_manifest)
+
+        # Invalid default branch rejected cleanly.
+        with self.assertRaisesRegex(ValueError, 'Invalid default branch'):
+            MODULE['check_branch']('../bad')
+
         # Missing GITHUB_REPOSITORY fails cleanly before creating output.
         clean_env = {k: v for k, v in os.environ.items() if k != 'GITHUB_REPOSITORY'}
         with patch.dict(os.environ, clean_env, clear=True), \

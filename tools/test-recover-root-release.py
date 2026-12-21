@@ -175,10 +175,11 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
             stderr=subprocess.PIPE,
         ).strip()
 
-    def setup_repo(self, *, tag, version):
-        remote = self.base / f'remote-{tag}.git'
-        seed = self.base / f'seed-{tag}'
-        checkout = self.base / f'checkout-{tag}'
+    def setup_repo(self, *, tag, version, label=None):
+        suffix = label or tag
+        remote = self.base / f'remote-{suffix}.git'
+        seed = self.base / f'seed-{suffix}'
+        checkout = self.base / f'checkout-{suffix}'
         self.git(self.base, 'init', '--bare', remote)
         self.git(self.base, 'init', seed)
         self.git(seed, 'config', 'user.name', 'Recovery Test')
@@ -405,31 +406,38 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
             runpy.run_path(str(checkout / 'tools/recover-root-release.py'), run_name='__main__')
 
     def test_preview_and_stable_qualify_and_assets(self):
-        for tag, version, stable in [
-            ('v0.4.0-alpha.4', '0.4.0-alpha.4', False),
-            ('v0.4.0', '0.4.0', True),
+        for tag, version, stable, tfm in [
+            ('v0.4.0-alpha.4', '0.4.0-alpha.4', False, 'net8.0'),
+            ('v0.4.0', '0.4.0', True, 'net8.0'),
+            ('v0.4.0', '0.4.0', True, 'net10.0'),
         ]:
-            with self.subTest(tag=tag, stable=stable):
-                checkout, commit = self.setup_repo(tag=tag, version=version)
+            with self.subTest(tag=tag, stable=stable, framework=tfm):
+                checkout, commit = self.setup_repo(tag=tag, version=version, label=f'{tag}-{tfm}')
                 zips, tap_name, tap_bytes = self.build_artifacts(version=version)
-                out_q = self.base / f'qualify-{tag}'
-                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='qualify', zips=zips, out=out_q, framework='net8.0', stable_candidate=stable)
+                out_q = self.base / f'qualify-{tag}-{tfm}'
+                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='qualify', zips=zips, out=out_q, framework=tfm, stable_candidate=stable)
                 q_proof = json.loads((out_q / 'root-recovery.json').read_text(encoding='utf-8'))
                 self.assertEqual(q_proof['stage'], 'published-root-consumers-qualified')
                 self.assertEqual(q_proof['channel'], 'stable' if stable else 'preview')
+                self.assertEqual(q_proof['framework'], tfm)
+                self.assertIs(q_proof['hardwareValidated'], False)
+                expected_sdk_dir = f'driver-sdk-{"windows-latest" if os.name == "nt" else "ubuntu-latest"}-{tfm}'
+                self.assertTrue((out_q / expected_sdk_dir).is_dir())
                 self.assertFalse((out_q / 'payload').exists())
 
-                manifest = None
-                if stable:
-                    manifest = self.base / f'root-approved-{tag}.json'
-                    manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={tap_name: sha_bytes(tap_bytes)})), encoding='utf-8')
-                out_a = self.base / f'assets-{tag}'
-                self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=out_a, manifest=manifest)
-                a_proof = json.loads((out_a / 'root-recovery.json').read_text(encoding='utf-8'))
-                self.assertEqual(a_proof['stage'], 'original-tap-published-and-identity-verified')
-                self.assertEqual(a_proof['channel'], 'stable' if stable else 'preview')
-                self.assertEqual(a_proof['assetSha256'], sha_bytes(tap_bytes))
-                self.assertFalse((out_a / 'payload').exists())
+                if tfm == 'net8.0':
+                    manifest = None
+                    if stable:
+                        manifest = self.base / f'root-approved-{tag}.json'
+                        manifest.write_text(json.dumps(dict(tag=tag, sourceCommit=commit, assets={tap_name: sha_bytes(tap_bytes)})), encoding='utf-8')
+                    out_a = self.base / f'assets-{tag}'
+                    self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=out_a, manifest=manifest)
+                    a_proof = json.loads((out_a / 'root-recovery.json').read_text(encoding='utf-8'))
+                    self.assertEqual(a_proof['stage'], 'original-tap-published-and-identity-verified')
+                    self.assertEqual(a_proof['channel'], 'stable' if stable else 'preview')
+                    self.assertIs(a_proof['hardwareValidated'], False)
+                    self.assertEqual(a_proof['assetSha256'], sha_bytes(tap_bytes))
+                    self.assertFalse((out_a / 'payload').exists())
                 self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
     def test_mode_and_channel_negative_controls(self):
@@ -487,6 +495,26 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         missing_dll_zips, _, _ = self.build_artifacts(version=version, missing_dll=True)
         with self.assertRaisesRegex(ValueError, 'installed DLL differs'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=missing_dll_zips, out=self.base / 'neg-dll', manifest=manifest)
+        # Mutually exclusive --stable-candidate and --stable-manifest rejected by CLI parser.
+        err_xor = io.StringIO()
+        with patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-xor'), '--stable-candidate', '--stable-manifest', str(manifest)]), redirect_stderr(err_xor):
+            with self.assertRaises(SystemExit) as cm_xor:
+                runpy.run_path(str(HELPER), run_name='__main__')
+        self.assertEqual(cm_xor.exception.code, 2)
+        # Duplicate JSON key in manifest rejected.
+        dup_manifest = self.base / 'dup-root.json'
+        dup_manifest.write_text('{"tag":"a","tag":"b"}', encoding='utf-8')
+        with self.assertRaisesRegex(ValueError, 'Duplicate JSON key'):
+            self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=self.base / 'neg-dup', manifest=dup_manifest)
+        # Invalid branch name rejected.
+        with self.assertRaisesRegex(ValueError, 'Invalid default branch'):
+            MODULE['check_branch']('../bad')
+        # Missing GITHUB_REPOSITORY rejected cleanly.
+        clean_env = {k: v for k, v in os.environ.items() if k != 'GITHUB_REPOSITORY'}
+        with patch.dict(os.environ, clean_env, clear=True), \
+             patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-no-repo'), '--stable-manifest', str(manifest)]):
+            with self.assertRaisesRegex(ValueError, 'Invalid or missing GITHUB_REPOSITORY'):
+                runpy.run_path(str(HELPER), run_name='__main__')
         # Abbreviated flag rejected.
         err = io.StringIO()
         with patch.object(sys, 'argv', [str(HELPER), '--mode', 'assets', '--tag', tag, '--source', commit, '--producer-run-id', '601', '--output', str(self.base / 'neg-abbr'), '--stable', str(manifest)]), redirect_stderr(err):

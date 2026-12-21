@@ -93,9 +93,15 @@ python3 tools/recover-sdk-assets.py --tag driver-sdk-v0.4.0 \
 ```
 
 For an interrupted stable root release, requalify all four public-registry
-cells with `--stable-candidate` first (in an isolated Python virtual
-environment, since qualification installs `tools/driver-tools`), then publish
-the original TapPackage with `--stable-manifest`:
+cells (`net8.0` and `net10.0` on both Linux and Windows x64) with
+`--stable-candidate` first (in an isolated Python virtual environment, since
+qualification installs `tools/driver-tools`), then publish the original
+TapPackage with `--stable-manifest`. Completing all four qualification cells
+first is an operator prerequisite; `--mode assets` validates the original
+producer run, TapPackage integrity and approved manifest rather than reading
+local qualification directories. The examples below use POSIX shell syntax;
+on Windows set `GITHUB_REPOSITORY` in the environment and pass a fresh output
+directory outside the repository:
 
 ```sh
 GITHUB_REPOSITORY=josh-hemphill/instrument-components \
