@@ -92,3 +92,5 @@ nav:
       - Capability migration: csharp/extended-capability-migration.md
       - Counter and spectrum migration: csharp/counter-spectrum-migration.md
       - VISA: csharp/visa.md
+  - Contributing:
+      - Local CI and PR workflow: local-ci.md
