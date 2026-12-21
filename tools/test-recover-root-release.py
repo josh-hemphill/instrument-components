@@ -88,9 +88,20 @@ class RootRecoveryTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         self.validate()
                     job['conclusion'] = 'skipped'
-        self.jobs[0] = copy.deepcopy(self.jobs[1])
-        with self.assertRaises(ValueError):
-            self.validate()
+        # Missing job (< 40), duplicate job, and running individual job each rejected.
+        original = copy.deepcopy(self.jobs)
+        for change in ['missing', 'duplicate', 'running']:
+            with self.subTest(change=change):
+                self.jobs = copy.deepcopy(original)
+                if change == 'missing':
+                    self.jobs.pop(0)
+                elif change == 'duplicate':
+                    self.jobs[0] = copy.deepcopy(self.jobs[1])
+                else:
+                    self.jobs[0]['status'] = 'in_progress'
+                with self.assertRaises(ValueError):
+                    self.validate()
+        self.jobs = original
 
     def test_wrong_source_event_and_repository_rejected(self):
         for key, value in [
@@ -276,6 +287,8 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         ]
         by_id = {800 + i: data for i, data in enumerate(zips.values())}
         remote_releases = {}
+        gh_calls = []
+        self.last_gh_calls = gh_calls
 
         def fake_run(args, **kwargs):
             cmd = [str(x) for x in args]
@@ -322,6 +335,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
                     kwargs['stdout'].write(buf.getvalue())
                 return subprocess.CompletedProcess(cmd, code, buf.getvalue(), '')
             self.assertEqual(cmd[0], 'gh')
+            gh_calls.append(cmd)
             if cmd[1] == 'api':
                 path = cmd[2]
                 if path == f'repos/{self.repo_name}':
@@ -521,6 +535,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'approved stable manifest'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=zips, out=out_bad_m, manifest=bad_manifest)
         self.assertFalse((out_bad_m / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
         self.assertFalse((out_bad_m / 'payload').exists())
         self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
         # Symlink manifest rejected on Linux.
@@ -559,6 +574,7 @@ class EndToEndRootRecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'installed DLL differs'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, mode='assets', zips=missing_dll_zips, out=out_dll, manifest=manifest)
         self.assertFalse((out_dll / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
         self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
         # Mutually exclusive --stable-candidate and --stable-manifest rejected by CLI parser.
         err_xor = io.StringIO()

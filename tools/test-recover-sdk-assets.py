@@ -265,6 +265,7 @@ class EndToEndRecoveryTests(unittest.TestCase):
         )
         remote_releases = {}
         gh_calls = []
+        self.last_gh_calls = gh_calls
 
         def fake_run(args, **kwargs):
             cmd = [str(x) for x in args]
@@ -454,14 +455,16 @@ class EndToEndRecoveryTests(unittest.TestCase):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=artifact_zip, out=out_bad_manifest, manifest=bad_manifest)
         self.assertFalse((out_bad_manifest / 'payload').exists())
         self.assertFalse((out_bad_manifest / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
         self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
-        # Malformed SHA256SUMS whitespace rejected before publication, and worktree cleaned up.
+        # Malformed SHA256SUMS whitespace rejected before publication, zero writes, and worktree cleaned up.
         bad_sums_zip, _ = self.build_artifact_zip(wheel_name=wheel, init_bytes=init_bytes, sums_override=f'{sha_bytes(files[wheel])} {wheel}\n'.encode('utf-8'))
         out_bad_sums = self.base / 'out-bad-sums'
         with self.assertRaisesRegex(ValueError, 'checksum mismatch'):
             self.run_recovery(checkout=checkout, commit=commit, tag=tag, artifact_zip=bad_sums_zip, out=out_bad_sums, manifest=manifest)
         self.assertFalse((out_bad_sums / 'publish-assets.log').exists())
+        self.assertFalse(any(c[1:3] in (['release', 'create'], ['release', 'upload']) for c in self.last_gh_calls))
         self.assertEqual(len(self.git(checkout, 'worktree', 'list').splitlines()), 1)
 
         # Wrong remote channel on stable release rejected.
