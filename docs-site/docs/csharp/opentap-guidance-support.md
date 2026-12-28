@@ -98,7 +98,7 @@ For interval stop holdoff and unit-aware spectra, see [the migration guide](http
 
 ## Optional pulse-width trigger
 
-The unreleased `OscilloscopeConfigurePulseWidthTriggerStep` requires a
+The `OscilloscopeConfigurePulseWidthTriggerStep` requires a
 procedural driver that explicitly supports this operation. Before programming,
 check support for all steps on the opened resource. Configure in a clean
 session with exclusive ownership, then arm Single and keep the same owner
