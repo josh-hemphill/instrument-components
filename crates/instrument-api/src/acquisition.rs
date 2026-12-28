@@ -218,55 +218,6 @@ pub struct AmplitudeReading {
     pub unit: super::AmplitudeUnit,
 }
 
-#[cfg(test)]
-mod spectrum_capture_tests {
-    use super::*;
-    use crate::catalog::{CatalogReply, CatalogRequest, SpectrumAmplitudeUnit};
-    fn sample() -> SpectrumCapture {
-        SpectrumCapture {
-            frequency_hz: vec![100.0, 200.0],
-            amplitudes: vec![-42.0, -37.0],
-            start_hz: 100.0,
-            stop_hz: 200.0,
-            resolution_bandwidth_hz: 10.0,
-            video_bandwidth_hz: None,
-            video_filter_enabled: None,
-            reference_level: -10.0,
-            db_per_division: 5.0,
-            representation: SpectrumRepresentation::PointSamples,
-            bin_width_hz: None,
-            input_impedance_ohms: Some(50.0),
-            dbm_calibration_impedance_ohms: None,
-            amplitude_unit: SpectrumAmplitudeUnit::Dbv,
-            reported_sweep_time_seconds: Some(1014.0),
-        }
-    }
-    #[test]
-    fn unit_aware_reply_preserves_dimension_and_rejects_false_power_provenance() {
-        let value = sample();
-        assert!(value.is_valid());
-        CatalogReply::SpectrumCapture(value.clone())
-            .validate(&CatalogRequest::SpectrumAnalyzerFetchSpectrum)
-            .unwrap();
-        assert!(CatalogReply::SpectrumCapture(value.clone())
-            .validate(&CatalogRequest::SpectrumAnalyzerFetchTrace)
-            .is_err());
-        let mut bad = value.clone();
-        bad.dbm_calibration_impedance_ohms = Some(50.0);
-        assert!(!bad.is_valid());
-        bad.amplitude_unit = SpectrumAmplitudeUnit::Dbm;
-        assert!(bad.is_valid());
-        for time in [0.0, f64::NAN, f64::INFINITY] {
-            let mut bad = value.clone();
-            bad.reported_sweep_time_seconds = Some(time);
-            assert!(!bad.is_valid());
-        }
-        let mut bad = value;
-        bad.amplitudes[0] = f64::NAN;
-        assert!(!bad.is_valid());
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SpectrumTimeBasis {
     NominalSweepPositions,
@@ -339,5 +290,54 @@ impl SpectrumTimeTrace {
             && self.reference_level.is_finite()
             && self.db_per_division.is_finite()
             && self.db_per_division > 0.0
+    }
+}
+
+#[cfg(test)]
+mod spectrum_capture_tests {
+    use super::*;
+    use crate::catalog::{CatalogReply, CatalogRequest, SpectrumAmplitudeUnit};
+    fn sample() -> SpectrumCapture {
+        SpectrumCapture {
+            frequency_hz: vec![100.0, 200.0],
+            amplitudes: vec![-42.0, -37.0],
+            start_hz: 100.0,
+            stop_hz: 200.0,
+            resolution_bandwidth_hz: 10.0,
+            video_bandwidth_hz: None,
+            video_filter_enabled: None,
+            reference_level: -10.0,
+            db_per_division: 5.0,
+            representation: SpectrumRepresentation::PointSamples,
+            bin_width_hz: None,
+            input_impedance_ohms: Some(50.0),
+            dbm_calibration_impedance_ohms: None,
+            amplitude_unit: SpectrumAmplitudeUnit::Dbv,
+            reported_sweep_time_seconds: Some(1014.0),
+        }
+    }
+    #[test]
+    fn unit_aware_reply_preserves_dimension_and_rejects_false_power_provenance() {
+        let value = sample();
+        assert!(value.is_valid());
+        CatalogReply::SpectrumCapture(value.clone())
+            .validate(&CatalogRequest::SpectrumAnalyzerFetchSpectrum)
+            .unwrap();
+        assert!(CatalogReply::SpectrumCapture(value.clone())
+            .validate(&CatalogRequest::SpectrumAnalyzerFetchTrace)
+            .is_err());
+        let mut bad = value.clone();
+        bad.dbm_calibration_impedance_ohms = Some(50.0);
+        assert!(!bad.is_valid());
+        bad.amplitude_unit = SpectrumAmplitudeUnit::Dbm;
+        assert!(bad.is_valid());
+        for time in [0.0, f64::NAN, f64::INFINITY] {
+            let mut bad = value.clone();
+            bad.reported_sweep_time_seconds = Some(time);
+            assert!(!bad.is_valid());
+        }
+        let mut bad = value;
+        bad.amplitudes[0] = f64::NAN;
+        assert!(!bad.is_valid());
     }
 }

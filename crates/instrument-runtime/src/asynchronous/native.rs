@@ -193,642 +193,6 @@ impl Drop for Lease<'_> {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::{future::Future, sync::mpsc};
-    static INTERRUPTED_CLOSE_TEST_GATE: Mutex<()> = Mutex::new(());
-
-    struct Backend(Arc<AtomicUsize>);
-    impl AsyncDeviceBackend for Backend {
-        fn operations(&self) -> BTreeSet<Operation> {
-            BTreeSet::new()
-        }
-        fn close(&mut self) -> Result<()> {
-            self.0.fetch_add(1, Ordering::SeqCst);
-            Ok(())
-        }
-    }
-    #[test]
-    fn interrupted_close_waits_for_active_lease_resource_release() {
-        let _serial = INTERRUPTED_CLOSE_TEST_GATE.lock().unwrap();
-        let closes = Arc::new(AtomicUsize::new(0));
-        let control = Arc::new(Control::new());
-        let release_evidence = ReleaseEvidence::new(control.clone());
-        let inner = Arc::new(NativeInner {
-            control,
-            release_evidence: release_evidence.clone(),
-            backend: AsyncMutex::new(Some(Resource(
-                Some(Box::new(Backend(closes.clone()))),
-                release_evidence,
-            ))),
-            handoff: Mutex::new(()),
-            #[cfg(test)]
-            before_unlock: Mutex::new(None),
-            abort: AtomicBool::new(false),
-            operations: BTreeSet::new(),
-            evidence: MatchEvidence {
-                driver_id: "test.native".into(),
-                preference: 0,
-                rank: 0,
-                explicit: true,
-            },
-        });
-        assert!(inner.control.begin_close(false));
-        inner.control.active.store(true, Ordering::Release);
-        let slot = inner.backend.blocking_lock();
-        inner.release_evidence.acquired();
-        let lease = Lease {
-            inner: &inner,
-            slot: Some(slot),
-            dirty: false,
-            counted: true,
-            progress: None,
-        };
-        inner.interrupt_close();
-        assert_eq!(inner.control.lifecycle.load(Ordering::Acquire), 1);
-        assert_eq!(closes.load(Ordering::SeqCst), 0);
-        assert!(inner.control.active.load(Ordering::Acquire));
-        drop(lease);
-        assert_eq!(closes.load(Ordering::SeqCst), 1);
-        assert_eq!(inner.control.lifecycle.load(Ordering::Acquire), 2);
-        assert!(!inner.control.active.load(Ordering::Acquire));
-        assert!(inner.backend.try_lock().unwrap().is_none());
-    }
-
-    #[test]
-    fn interrupted_close_cannot_lose_cleanup_at_final_unlock() {
-        let _serial = INTERRUPTED_CLOSE_TEST_GATE.lock().unwrap();
-        let closes = Arc::new(AtomicUsize::new(0));
-        let control = Arc::new(Control::new());
-        let release_evidence = ReleaseEvidence::new(control.clone());
-        let inner = Arc::new(NativeInner {
-            control,
-            release_evidence: release_evidence.clone(),
-            backend: AsyncMutex::new(Some(Resource(
-                Some(Box::new(Backend(closes.clone()))),
-                release_evidence,
-            ))),
-            handoff: Mutex::new(()),
-            #[cfg(test)]
-            before_unlock: Mutex::new(None),
-            abort: AtomicBool::new(false),
-            operations: BTreeSet::new(),
-            evidence: MatchEvidence {
-                driver_id: "test.native".into(),
-                preference: 0,
-                rank: 0,
-                explicit: true,
-            },
-        });
-        let (checked, seen) = mpsc::channel();
-        let (release, proceed) = mpsc::channel();
-        *inner.before_unlock.lock().unwrap() = Some(Box::new(move || {
-            checked.send(()).unwrap();
-            proceed.recv().unwrap();
-        }));
-        let owned = inner.clone();
-        let dropping = std::thread::spawn(move || {
-            let slot = owned.backend.blocking_lock();
-            owned.release_evidence.acquired();
-            drop(Lease {
-                inner: &owned,
-                slot: Some(slot),
-                dirty: false,
-                counted: true,
-                progress: None,
-            });
-        });
-        seen.recv().unwrap();
-        let (attempting, attempted) = mpsc::channel();
-        let owned = inner.clone();
-        let abort = std::thread::spawn(move || {
-            attempting.send(()).unwrap();
-            owned.interrupt_close();
-        });
-        attempted.recv().unwrap();
-        release.send(()).unwrap();
-        dropping.join().unwrap();
-        abort.join().unwrap();
-        assert!(inner.backend.try_lock().unwrap().is_none());
-        assert_eq!(closes.load(Ordering::SeqCst), 1);
-        assert_eq!(inner.control.lifecycle.load(Ordering::Acquire), 2);
-    }
-    fn handle(backend: Box<dyn AsyncDeviceBackend>) -> NativeDeviceHandle {
-        let operations = backend.operations();
-        let control = Arc::new(Control::new());
-        let release_evidence = ReleaseEvidence::new(control.clone());
-        NativeDeviceHandle {
-            inner: Arc::new(NativeInner {
-                control,
-                release_evidence: release_evidence.clone(),
-                backend: AsyncMutex::new(Some(Resource(Some(backend), release_evidence))),
-                handoff: Mutex::new(()),
-                #[cfg(test)]
-                before_unlock: Mutex::new(None),
-                abort: AtomicBool::new(false),
-                operations,
-                evidence: MatchEvidence {
-                    driver_id: "test.native".into(),
-                    preference: 0,
-                    rank: 0,
-                    explicit: true,
-                },
-            }),
-        }
-    }
-    struct SuspendedShutdown {
-        entered: Option<tokio::sync::oneshot::Sender<()>>,
-        closes: Arc<AtomicUsize>,
-    }
-    impl instrument_api::AsyncSafeShutdown for SuspendedShutdown {
-        fn shutdown(&mut self) -> DriverFuture<'_, ()> {
-            Box::pin(async move {
-                let _ = self.entered.take().unwrap().send(());
-                std::future::pending().await
-            })
-        }
-    }
-    impl AsyncDeviceBackend for SuspendedShutdown {
-        fn operations(&self) -> BTreeSet<Operation> {
-            [Operation::Shutdown].into_iter().collect()
-        }
-        fn shutdown(&mut self) -> Option<&mut dyn instrument_api::AsyncSafeShutdown> {
-            Some(self)
-        }
-        fn close(&mut self) -> Result<()> {
-            self.closes.fetch_add(1, Ordering::SeqCst);
-            Err(error(
-                ErrorKind::Transport,
-                "injected detached release failure",
-            ))
-        }
-    }
-    #[test]
-    fn runtime_teardown_after_resource_detach_preserves_release_failure() {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        let (entered, started) = tokio::sync::oneshot::channel();
-        let closes = Arc::new(AtomicUsize::new(0));
-        let handle = handle(Box::new(SuspendedShutdown {
-            entered: Some(entered),
-            closes: closes.clone(),
-        }));
-        let owned = handle.clone();
-        runtime.block_on(async {
-            tokio::spawn(async move {
-                let _ = owned.close(true).await;
-            });
-            started.await.unwrap();
-        });
-        // Shutdown has started after lease.take, but no resource-only release.
-        assert_eq!(closes.load(Ordering::SeqCst), 0);
-        assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 1);
-        drop(runtime);
-        assert_eq!(closes.load(Ordering::SeqCst), 1);
-        assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 2);
-        let failure = handle.inner.control.wait_close_sync(true).unwrap_err();
-        assert!(failure
-            .message
-            .contains("injected detached release failure"));
-        let evidence = handle.inner.release_evidence.state.lock().unwrap();
-        assert_eq!(evidence.leases, 0);
-        assert!(evidence.result.as_ref().unwrap().is_err()); // terminal, release NOT proven
-    }
-    fn immediately_refused(future: impl std::future::Future<Output = Result<()>>) {
-        let waker = std::task::Waker::noop();
-        let mut context = std::task::Context::from_waker(waker);
-        match Box::pin(future).as_mut().poll(&mut context) {
-            std::task::Poll::Ready(Err(failure)) => {
-                assert_eq!(failure.kind, ErrorKind::DriverContractViolation)
-            }
-            _ => panic!("resource release callback must fail immediately"),
-        }
-    }
-    struct ReentrantRelease {
-        owner: Arc<Mutex<Option<std::sync::Weak<NativeInner>>>>,
-        closes: Arc<AtomicUsize>,
-    }
-    impl AsyncDeviceBackend for ReentrantRelease {
-        fn operations(&self) -> BTreeSet<Operation> {
-            BTreeSet::new()
-        }
-        fn close(&mut self) -> Result<()> {
-            self.closes.fetch_add(1, Ordering::SeqCst);
-            let inner = self
-                .owner
-                .lock()
-                .unwrap()
-                .as_ref()
-                .unwrap()
-                .upgrade()
-                .unwrap();
-            assert!(
-                inner.handoff.try_lock().is_ok(),
-                "provider called under handoff"
-            );
-            let handle = NativeDeviceHandle { inner };
-            immediately_refused(handle.close(false));
-            immediately_refused(handle.recover());
-            immediately_refused(handle.run(Operation::Reset, |_| Box::pin(async { Ok(()) })));
-            Ok(())
-        }
-    }
-    #[test]
-    fn release_reentry_is_refused_normal_interrupted_and_detached_drop_outside_tokio() {
-        for mode in 0..3 {
-            let owner = Arc::new(Mutex::new(None));
-            let closes = Arc::new(AtomicUsize::new(0));
-            let handle = handle(Box::new(ReentrantRelease {
-                owner: owner.clone(),
-                closes: closes.clone(),
-            }));
-            *owner.lock().unwrap() = Some(Arc::downgrade(&handle.inner));
-            match mode {
-                0 => {
-                    let runtime = tokio::runtime::Builder::new_current_thread()
-                        .build()
-                        .unwrap();
-                    runtime.block_on(handle.close(false)).unwrap();
-                }
-                1 => {
-                    handle.inner.interrupt_close();
-                }
-                _ => {
-                    let resource = handle.inner.backend.blocking_lock().take().unwrap();
-                    handle.inner.interrupt_close();
-                    assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 0);
-                    drop(resource); // fallback with no Tokio task-local scope
-                }
-            }
-            assert_eq!(closes.load(Ordering::SeqCst), 1);
-            assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 2);
-        }
-    }
-    struct PanickingRelease {
-        closes: Arc<AtomicUsize>,
-        close_panic: bool,
-        close_error: bool,
-    }
-    impl AsyncDeviceBackend for PanickingRelease {
-        fn operations(&self) -> BTreeSet<Operation> {
-            BTreeSet::new()
-        }
-        fn close(&mut self) -> Result<()> {
-            self.closes.fetch_add(1, Ordering::SeqCst);
-            assert!(!self.close_panic, "injected close panic");
-            if self.close_error {
-                Err(error(ErrorKind::Transport, "original close error"))
-            } else {
-                Ok(())
-            }
-        }
-    }
-    impl Drop for PanickingRelease {
-        fn drop(&mut self) {
-            panic!("injected destructor panic");
-        }
-    }
-    #[test]
-    fn close_and_destruction_panics_do_not_abort_or_erase_original_failure() {
-        for (close_panic, close_error) in [(true, false), (false, true), (false, false)] {
-            let closes = Arc::new(AtomicUsize::new(0));
-            let handle = handle(Box::new(PanickingRelease {
-                closes: closes.clone(),
-                close_panic,
-                close_error,
-            }));
-            handle.inner.interrupt_close();
-            assert_eq!(closes.load(Ordering::SeqCst), 1);
-            let snapshot = handle.resource_release_snapshot();
-            assert!(snapshot.resource_terminal);
-            let failure = snapshot.release_result.unwrap().unwrap_err();
-            assert!(failure.message.contains("resource destruction panicked"));
-            if close_panic {
-                assert!(failure.message.contains("resource close panicked"));
-            }
-            if close_error {
-                assert!(failure.message.contains("original close error"));
-            }
-        }
-    }
-    struct HostilePayload;
-    impl Drop for HostilePayload {
-        fn drop(&mut self) {
-            panic!("foreign payload destructor must not run");
-        }
-    }
-    struct PayloadPanic(Arc<AtomicUsize>);
-    impl AsyncDeviceBackend for PayloadPanic {
-        fn operations(&self) -> BTreeSet<Operation> {
-            BTreeSet::new()
-        }
-        fn close(&mut self) -> Result<()> {
-            self.0.fetch_add(1, Ordering::SeqCst);
-            std::panic::panic_any(HostilePayload)
-        }
-    }
-    #[test]
-    fn foreign_panic_payload_cannot_strand_terminal_evidence() {
-        let closes = Arc::new(AtomicUsize::new(0));
-        let handle = handle(Box::new(PayloadPanic(closes.clone())));
-        handle.inner.interrupt_close();
-        assert!(handle.resource_release_snapshot().resource_terminal);
-        assert!(handle
-            .resource_release_snapshot()
-            .release_result
-            .unwrap()
-            .is_err());
-        assert_eq!(closes.load(Ordering::SeqCst), 1);
-    }
-    thread_local! { static TLS_RESOURCE: std::cell::RefCell<Option<Resource>> = const { std::cell::RefCell::new(None) }; }
-    #[test]
-    fn fallback_release_from_tls_destructor_has_reentry_guard() {
-        let owner = Arc::new(Mutex::new(None));
-        let closes = Arc::new(AtomicUsize::new(0));
-        let handle = handle(Box::new(ReentrantRelease {
-            owner: owner.clone(),
-            closes: closes.clone(),
-        }));
-        *owner.lock().unwrap() = Some(Arc::downgrade(&handle.inner));
-        let resource = handle.inner.backend.blocking_lock().take().unwrap();
-        std::thread::spawn(move || {
-            TLS_RESOURCE.with(|slot| *slot.borrow_mut() = Some(resource));
-        })
-        .join()
-        .unwrap();
-        assert_eq!(closes.load(Ordering::SeqCst), 1);
-        assert!(handle.resource_release_snapshot().resource_terminal);
-    }
-    struct CloseWake {
-        inner: std::sync::Weak<NativeInner>,
-        count: AtomicUsize,
-    }
-    impl std::task::Wake for CloseWake {
-        fn wake(self: Arc<Self>) {
-            self.wake_by_ref();
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            let inner = self.inner.upgrade().unwrap();
-            assert!(inner.control.close.try_lock().is_ok());
-            assert!(inner.release_evidence.state.try_lock().is_ok());
-            assert!(inner.handoff.try_lock().is_ok());
-            let handle = NativeDeviceHandle { inner };
-            let waker = std::task::Waker::noop();
-            let mut cx = std::task::Context::from_waker(waker);
-            assert!(matches!(
-                Box::pin(handle.close(false)).as_mut().poll(&mut cx),
-                std::task::Poll::Ready(Ok(()))
-            ));
-            self.count.fetch_add(1, Ordering::SeqCst);
-        }
-    }
-    #[test]
-    fn joined_close_wakes_outside_lifecycle_and_evidence_locks() {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        let handle = handle(Box::new(Backend(Arc::new(AtomicUsize::new(0)))));
-        let wake = Arc::new(CloseWake {
-            inner: Arc::downgrade(&handle.inner),
-            count: AtomicUsize::new(0),
-        });
-        let waker = std::task::Waker::from(wake.clone());
-        let mut cx = std::task::Context::from_waker(&waker);
-        let mut close = Box::pin(handle.close(false));
-        {
-            let _entered = runtime.enter();
-            assert!(close.as_mut().poll(&mut cx).is_pending());
-        }
-        runtime.block_on(async {
-            tokio::task::yield_now().await;
-        });
-        assert_eq!(wake.count.load(Ordering::SeqCst), 1);
-        assert!(matches!(
-            close.as_mut().poll(&mut cx),
-            std::task::Poll::Ready(Ok(()))
-        ));
-    }
-    struct TeardownWake {
-        runtime: Mutex<Option<tokio::runtime::Runtime>>,
-        inner: std::sync::Weak<NativeInner>,
-    }
-    impl std::task::Wake for TeardownWake {
-        fn wake(self: Arc<Self>) {
-            self.wake_by_ref();
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            assert!(self.inner.upgrade().unwrap().handoff.try_lock().is_ok());
-            drop(self.runtime.lock().unwrap().take());
-        }
-    }
-    #[test]
-    fn canceled_granted_waiter_retries_interrupted_cleanup_after_unlock_waker_teardown() {
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        let closes = Arc::new(AtomicUsize::new(0));
-        let handle = handle(Box::new(Backend(closes.clone())));
-        // Private lease admission isolates mutex ownership from capability setup.
-        let noop = std::task::Waker::noop();
-        let mut cx = std::task::Context::from_waker(noop);
-        let mut first = Box::pin(handle.inner.lease());
-        let first = match first.as_mut().poll(&mut cx) {
-            std::task::Poll::Ready(lease) => lease,
-            _ => panic!("first lease"),
-        };
-        let mut close = Box::pin(handle.close(false));
-        {
-            let _entered = runtime.enter();
-            assert!(close.as_mut().poll(&mut cx).is_pending());
-        }
-        let wake = Arc::new(TeardownWake {
-            runtime: Mutex::new(Some(runtime)),
-            inner: Arc::downgrade(&handle.inner),
-        });
-        let waker = std::task::Waker::from(wake);
-        let mut queued = Box::pin(handle.inner.lease());
-        assert!(queued
-            .as_mut()
-            .poll(&mut std::task::Context::from_waker(&waker))
-            .is_pending());
-        drop(first); // grants dormant waiter, which tears down close owner runtime
-        assert_eq!(closes.load(Ordering::SeqCst), 0);
-        assert_eq!(handle.pending_operations(), 1);
-        assert!(!handle.resource_release_snapshot().resource_terminal);
-        drop(queued); // release granted future BEFORE retrying interrupted close
-        assert_eq!(handle.pending_operations(), 0);
-        assert_eq!(closes.load(Ordering::SeqCst), 1);
-        assert!(handle.resource_release_snapshot().resource_terminal);
-        assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 2);
-    }
-    struct PrefixReentry {
-        owner: Arc<Mutex<Option<std::sync::Weak<NativeInner>>>>,
-    }
-    impl PrefixReentry {
-        fn check(&self) {
-            let inner = self
-                .owner
-                .lock()
-                .unwrap()
-                .as_ref()
-                .unwrap()
-                .upgrade()
-                .unwrap();
-            immediately_refused(NativeDeviceHandle { inner }.close(false));
-        }
-    }
-    impl AsyncDeviceBackend for PrefixReentry {
-        fn operations(&self) -> BTreeSet<Operation> {
-            [Operation::Reset].into_iter().collect()
-        }
-        fn provides_dispatch_progress(&self) -> bool {
-            self.check();
-            false
-        }
-        fn recover(&mut self) -> DriverFuture<'_, ()> {
-            self.check();
-            Box::pin(async { Ok(()) })
-        }
-        fn close(&mut self) -> Result<()> {
-            Ok(())
-        }
-    }
-    #[test]
-    fn synchronous_provider_prefixes_and_future_construction_are_guarded() {
-        let owner = Arc::new(Mutex::new(None));
-        let handle = handle(Box::new(PrefixReentry {
-            owner: owner.clone(),
-        }));
-        *owner.lock().unwrap() = Some(Arc::downgrade(&handle.inner));
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        runtime.block_on(async {
-            handle
-                .run(Operation::Reset, |_| {
-                    immediately_refused(handle.close(false));
-                    Box::pin(async { Ok(()) })
-                })
-                .await
-                .unwrap();
-            handle.inner.control.recovery.store(true, Ordering::Release);
-            handle.recover().await.unwrap();
-            handle.close(false).await.unwrap();
-        });
-    }
-    struct PanicWake;
-    impl std::task::Wake for PanicWake {
-        fn wake(self: Arc<Self>) {
-            panic!("foreign waiter wake panic");
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            panic!("foreign waiter wake panic");
-        }
-    }
-    #[test]
-    fn panicking_unlock_waker_cannot_strand_lease_or_terminal_release() {
-        let closes = Arc::new(AtomicUsize::new(0));
-        let handle = handle(Box::new(Backend(closes.clone())));
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        let first = runtime.block_on(handle.inner.lease());
-        let waker = std::task::Waker::from(Arc::new(PanicWake));
-        let mut queued = Box::pin(handle.inner.lease());
-        assert!(queued
-            .as_mut()
-            .poll(&mut std::task::Context::from_waker(&waker))
-            .is_pending());
-        drop(first); // foreign waker panic is contained, bookkeeping still ends
-        assert_eq!(
-            handle.inner.release_evidence.state.lock().unwrap().leases,
-            0
-        );
-        handle.inner.interrupt_close();
-        assert!(!handle.resource_release_snapshot().resource_terminal);
-        drop(queued);
-        assert!(handle.resource_release_snapshot().resource_terminal);
-        assert_eq!(closes.load(Ordering::SeqCst), 1);
-        assert_eq!(handle.pending_operations(), 0);
-    }
-    #[test]
-    fn empty_refused_lease_cannot_hide_latched_resource_terminal() {
-        let handle = handle(Box::new(Backend(Arc::new(AtomicUsize::new(0)))));
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        runtime.block_on(handle.close(false)).unwrap();
-        assert!(handle.resource_release_snapshot().resource_terminal);
-        let empty = runtime.block_on(handle.inner.lease());
-        assert!(empty.is_none());
-        assert!(handle.resource_release_snapshot().resource_terminal);
-        assert!(handle
-            .resource_release_snapshot()
-            .release_result
-            .unwrap()
-            .is_ok());
-        drop(empty);
-        assert!(handle.resource_release_snapshot().resource_terminal);
-    }
-    #[test]
-    fn panicking_close_waker_cannot_unpublish_terminal_record() {
-        let handle = handle(Box::new(Backend(Arc::new(AtomicUsize::new(0)))));
-        let runtime = tokio::runtime::Builder::new_current_thread()
-            .build()
-            .unwrap();
-        let waker = std::task::Waker::from(Arc::new(PanicWake));
-        let mut cx = std::task::Context::from_waker(&waker);
-        let mut close = Box::pin(handle.close(false));
-        {
-            let _entered = runtime.enter();
-            assert!(close.as_mut().poll(&mut cx).is_pending());
-        }
-        runtime.block_on(async {
-            tokio::task::yield_now().await;
-        });
-        assert!(handle.resource_release_snapshot().resource_terminal);
-        assert!(matches!(
-            close.as_mut().poll(&mut cx),
-            std::task::Poll::Ready(Ok(()))
-        ));
-    }
-    struct CountWake(AtomicUsize);
-    impl std::task::Wake for CountWake {
-        fn wake(self: Arc<Self>) {
-            self.0.fetch_add(1, Ordering::SeqCst);
-        }
-        fn wake_by_ref(self: &Arc<Self>) {
-            self.0.fetch_add(1, Ordering::SeqCst);
-        }
-    }
-    #[test]
-    fn one_panicking_join_waker_cannot_abandon_other_joiners() {
-        let control = Control::new();
-        assert!(control.begin_close(false));
-        let panic = std::task::Waker::from(Arc::new(PanicWake));
-        let healthy = Arc::new(CountWake(AtomicUsize::new(0)));
-        let waker = std::task::Waker::from(healthy.clone());
-        let mut bad = Box::pin(control.wait_close(false));
-        let mut good = Box::pin(control.wait_close(false));
-        assert!(bad
-            .as_mut()
-            .poll(&mut std::task::Context::from_waker(&panic))
-            .is_pending());
-        assert!(good
-            .as_mut()
-            .poll(&mut std::task::Context::from_waker(&waker))
-            .is_pending());
-        control.finish_close(Ok(()));
-        assert_eq!(healthy.0.load(Ordering::SeqCst), 1);
-        assert!(matches!(
-            good.as_mut()
-                .poll(&mut std::task::Context::from_waker(&waker)),
-            std::task::Poll::Ready(Ok(()))
-        ));
-    }
-}
 // A fair Tokio mutex can grant its permit to a dormant lock future BEFORE
 // that future constructs a Lease. Dropping that waiter must release the permit
 // before retrying interrupted cleanup, otherwise no Lease Drop will do it.
@@ -1508,5 +872,642 @@ impl instrument_api::catalog::AsyncCatalogExecutor for NativeDeviceHandle {
             })
             .await
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{future::Future, sync::mpsc};
+    static INTERRUPTED_CLOSE_TEST_GATE: Mutex<()> = Mutex::new(());
+
+    struct Backend(Arc<AtomicUsize>);
+    impl AsyncDeviceBackend for Backend {
+        fn operations(&self) -> BTreeSet<Operation> {
+            BTreeSet::new()
+        }
+        fn close(&mut self) -> Result<()> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(())
+        }
+    }
+    #[test]
+    fn interrupted_close_waits_for_active_lease_resource_release() {
+        let _serial = INTERRUPTED_CLOSE_TEST_GATE.lock().unwrap();
+        let closes = Arc::new(AtomicUsize::new(0));
+        let control = Arc::new(Control::new());
+        let release_evidence = ReleaseEvidence::new(control.clone());
+        let inner = Arc::new(NativeInner {
+            control,
+            release_evidence: release_evidence.clone(),
+            backend: AsyncMutex::new(Some(Resource(
+                Some(Box::new(Backend(closes.clone()))),
+                release_evidence,
+            ))),
+            handoff: Mutex::new(()),
+            #[cfg(test)]
+            before_unlock: Mutex::new(None),
+            abort: AtomicBool::new(false),
+            operations: BTreeSet::new(),
+            evidence: MatchEvidence {
+                driver_id: "test.native".into(),
+                preference: 0,
+                rank: 0,
+                explicit: true,
+            },
+        });
+        assert!(inner.control.begin_close(false));
+        inner.control.active.store(true, Ordering::Release);
+        let slot = inner.backend.blocking_lock();
+        inner.release_evidence.acquired();
+        let lease = Lease {
+            inner: &inner,
+            slot: Some(slot),
+            dirty: false,
+            counted: true,
+            progress: None,
+        };
+        inner.interrupt_close();
+        assert_eq!(inner.control.lifecycle.load(Ordering::Acquire), 1);
+        assert_eq!(closes.load(Ordering::SeqCst), 0);
+        assert!(inner.control.active.load(Ordering::Acquire));
+        drop(lease);
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+        assert_eq!(inner.control.lifecycle.load(Ordering::Acquire), 2);
+        assert!(!inner.control.active.load(Ordering::Acquire));
+        assert!(inner.backend.try_lock().unwrap().is_none());
+    }
+
+    #[test]
+    fn interrupted_close_cannot_lose_cleanup_at_final_unlock() {
+        let _serial = INTERRUPTED_CLOSE_TEST_GATE.lock().unwrap();
+        let closes = Arc::new(AtomicUsize::new(0));
+        let control = Arc::new(Control::new());
+        let release_evidence = ReleaseEvidence::new(control.clone());
+        let inner = Arc::new(NativeInner {
+            control,
+            release_evidence: release_evidence.clone(),
+            backend: AsyncMutex::new(Some(Resource(
+                Some(Box::new(Backend(closes.clone()))),
+                release_evidence,
+            ))),
+            handoff: Mutex::new(()),
+            #[cfg(test)]
+            before_unlock: Mutex::new(None),
+            abort: AtomicBool::new(false),
+            operations: BTreeSet::new(),
+            evidence: MatchEvidence {
+                driver_id: "test.native".into(),
+                preference: 0,
+                rank: 0,
+                explicit: true,
+            },
+        });
+        let (checked, seen) = mpsc::channel();
+        let (release, proceed) = mpsc::channel();
+        *inner.before_unlock.lock().unwrap() = Some(Box::new(move || {
+            checked.send(()).unwrap();
+            proceed.recv().unwrap();
+        }));
+        let owned = inner.clone();
+        let dropping = std::thread::spawn(move || {
+            let slot = owned.backend.blocking_lock();
+            owned.release_evidence.acquired();
+            drop(Lease {
+                inner: &owned,
+                slot: Some(slot),
+                dirty: false,
+                counted: true,
+                progress: None,
+            });
+        });
+        seen.recv().unwrap();
+        let (attempting, attempted) = mpsc::channel();
+        let owned = inner.clone();
+        let abort = std::thread::spawn(move || {
+            attempting.send(()).unwrap();
+            owned.interrupt_close();
+        });
+        attempted.recv().unwrap();
+        release.send(()).unwrap();
+        dropping.join().unwrap();
+        abort.join().unwrap();
+        assert!(inner.backend.try_lock().unwrap().is_none());
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+        assert_eq!(inner.control.lifecycle.load(Ordering::Acquire), 2);
+    }
+    fn handle(backend: Box<dyn AsyncDeviceBackend>) -> NativeDeviceHandle {
+        let operations = backend.operations();
+        let control = Arc::new(Control::new());
+        let release_evidence = ReleaseEvidence::new(control.clone());
+        NativeDeviceHandle {
+            inner: Arc::new(NativeInner {
+                control,
+                release_evidence: release_evidence.clone(),
+                backend: AsyncMutex::new(Some(Resource(Some(backend), release_evidence))),
+                handoff: Mutex::new(()),
+                #[cfg(test)]
+                before_unlock: Mutex::new(None),
+                abort: AtomicBool::new(false),
+                operations,
+                evidence: MatchEvidence {
+                    driver_id: "test.native".into(),
+                    preference: 0,
+                    rank: 0,
+                    explicit: true,
+                },
+            }),
+        }
+    }
+    struct SuspendedShutdown {
+        entered: Option<tokio::sync::oneshot::Sender<()>>,
+        closes: Arc<AtomicUsize>,
+    }
+    impl instrument_api::AsyncSafeShutdown for SuspendedShutdown {
+        fn shutdown(&mut self) -> DriverFuture<'_, ()> {
+            Box::pin(async move {
+                let _ = self.entered.take().unwrap().send(());
+                std::future::pending().await
+            })
+        }
+    }
+    impl AsyncDeviceBackend for SuspendedShutdown {
+        fn operations(&self) -> BTreeSet<Operation> {
+            [Operation::Shutdown].into_iter().collect()
+        }
+        fn shutdown(&mut self) -> Option<&mut dyn instrument_api::AsyncSafeShutdown> {
+            Some(self)
+        }
+        fn close(&mut self) -> Result<()> {
+            self.closes.fetch_add(1, Ordering::SeqCst);
+            Err(error(
+                ErrorKind::Transport,
+                "injected detached release failure",
+            ))
+        }
+    }
+    #[test]
+    fn runtime_teardown_after_resource_detach_preserves_release_failure() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let closes = Arc::new(AtomicUsize::new(0));
+        let handle = handle(Box::new(SuspendedShutdown {
+            entered: Some(entered),
+            closes: closes.clone(),
+        }));
+        let owned = handle.clone();
+        runtime.block_on(async {
+            tokio::spawn(async move {
+                let _ = owned.close(true).await;
+            });
+            started.await.unwrap();
+        });
+        // Shutdown has started after lease.take, but no resource-only release.
+        assert_eq!(closes.load(Ordering::SeqCst), 0);
+        assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 1);
+        drop(runtime);
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+        assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 2);
+        let failure = handle.inner.control.wait_close_sync(true).unwrap_err();
+        assert!(failure
+            .message
+            .contains("injected detached release failure"));
+        let evidence = handle.inner.release_evidence.state.lock().unwrap();
+        assert_eq!(evidence.leases, 0);
+        assert!(evidence.result.as_ref().unwrap().is_err()); // terminal, release NOT proven
+    }
+    fn immediately_refused(future: impl std::future::Future<Output = Result<()>>) {
+        let waker = std::task::Waker::noop();
+        let mut context = std::task::Context::from_waker(waker);
+        match std::pin::pin!(future).as_mut().poll(&mut context) {
+            std::task::Poll::Ready(Err(failure)) => {
+                assert_eq!(failure.kind, ErrorKind::DriverContractViolation)
+            }
+            _ => panic!("resource release callback must fail immediately"),
+        }
+    }
+    struct ReentrantRelease {
+        owner: Arc<Mutex<Option<std::sync::Weak<NativeInner>>>>,
+        closes: Arc<AtomicUsize>,
+    }
+    impl AsyncDeviceBackend for ReentrantRelease {
+        fn operations(&self) -> BTreeSet<Operation> {
+            BTreeSet::new()
+        }
+        fn close(&mut self) -> Result<()> {
+            self.closes.fetch_add(1, Ordering::SeqCst);
+            let inner = self
+                .owner
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .upgrade()
+                .unwrap();
+            assert!(
+                inner.handoff.try_lock().is_ok(),
+                "provider called under handoff"
+            );
+            let handle = NativeDeviceHandle { inner };
+            immediately_refused(handle.close(false));
+            immediately_refused(handle.recover());
+            immediately_refused(handle.run(Operation::Reset, |_| Box::pin(async { Ok(()) })));
+            Ok(())
+        }
+    }
+    #[test]
+    fn release_reentry_is_refused_normal_interrupted_and_detached_drop_outside_tokio() {
+        for mode in 0..3 {
+            let owner = Arc::new(Mutex::new(None));
+            let closes = Arc::new(AtomicUsize::new(0));
+            let handle = handle(Box::new(ReentrantRelease {
+                owner: owner.clone(),
+                closes: closes.clone(),
+            }));
+            *owner.lock().unwrap() = Some(Arc::downgrade(&handle.inner));
+            match mode {
+                0 => {
+                    let runtime = tokio::runtime::Builder::new_current_thread()
+                        .build()
+                        .unwrap();
+                    runtime.block_on(handle.close(false)).unwrap();
+                }
+                1 => {
+                    handle.inner.interrupt_close();
+                }
+                _ => {
+                    let resource = handle.inner.backend.blocking_lock().take().unwrap();
+                    handle.inner.interrupt_close();
+                    assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 0);
+                    drop(resource); // fallback with no Tokio task-local scope
+                }
+            }
+            assert_eq!(closes.load(Ordering::SeqCst), 1);
+            assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 2);
+        }
+    }
+    struct PanickingRelease {
+        closes: Arc<AtomicUsize>,
+        close_panic: bool,
+        close_error: bool,
+    }
+    impl AsyncDeviceBackend for PanickingRelease {
+        fn operations(&self) -> BTreeSet<Operation> {
+            BTreeSet::new()
+        }
+        fn close(&mut self) -> Result<()> {
+            self.closes.fetch_add(1, Ordering::SeqCst);
+            assert!(!self.close_panic, "injected close panic");
+            if self.close_error {
+                Err(error(ErrorKind::Transport, "original close error"))
+            } else {
+                Ok(())
+            }
+        }
+    }
+    impl Drop for PanickingRelease {
+        fn drop(&mut self) {
+            panic!("injected destructor panic");
+        }
+    }
+    #[test]
+    fn close_and_destruction_panics_do_not_abort_or_erase_original_failure() {
+        for (close_panic, close_error) in [(true, false), (false, true), (false, false)] {
+            let closes = Arc::new(AtomicUsize::new(0));
+            let handle = handle(Box::new(PanickingRelease {
+                closes: closes.clone(),
+                close_panic,
+                close_error,
+            }));
+            handle.inner.interrupt_close();
+            assert_eq!(closes.load(Ordering::SeqCst), 1);
+            let snapshot = handle.resource_release_snapshot();
+            assert!(snapshot.resource_terminal);
+            let failure = snapshot.release_result.unwrap().unwrap_err();
+            assert!(failure.message.contains("resource destruction panicked"));
+            if close_panic {
+                assert!(failure.message.contains("resource close panicked"));
+            }
+            if close_error {
+                assert!(failure.message.contains("original close error"));
+            }
+        }
+    }
+    struct HostilePayload;
+    impl Drop for HostilePayload {
+        fn drop(&mut self) {
+            panic!("foreign payload destructor must not run");
+        }
+    }
+    struct PayloadPanic(Arc<AtomicUsize>);
+    impl AsyncDeviceBackend for PayloadPanic {
+        fn operations(&self) -> BTreeSet<Operation> {
+            BTreeSet::new()
+        }
+        fn close(&mut self) -> Result<()> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            std::panic::panic_any(HostilePayload)
+        }
+    }
+    #[test]
+    fn foreign_panic_payload_cannot_strand_terminal_evidence() {
+        let closes = Arc::new(AtomicUsize::new(0));
+        let handle = handle(Box::new(PayloadPanic(closes.clone())));
+        handle.inner.interrupt_close();
+        assert!(handle.resource_release_snapshot().resource_terminal);
+        assert!(handle
+            .resource_release_snapshot()
+            .release_result
+            .unwrap()
+            .is_err());
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+    }
+    thread_local! { static TLS_RESOURCE: std::cell::RefCell<Option<Resource>> = const { std::cell::RefCell::new(None) }; }
+    #[test]
+    fn fallback_release_from_tls_destructor_has_reentry_guard() {
+        let owner = Arc::new(Mutex::new(None));
+        let closes = Arc::new(AtomicUsize::new(0));
+        let handle = handle(Box::new(ReentrantRelease {
+            owner: owner.clone(),
+            closes: closes.clone(),
+        }));
+        *owner.lock().unwrap() = Some(Arc::downgrade(&handle.inner));
+        let resource = handle.inner.backend.blocking_lock().take().unwrap();
+        std::thread::spawn(move || {
+            TLS_RESOURCE.with(|slot| *slot.borrow_mut() = Some(resource));
+        })
+        .join()
+        .unwrap();
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+        assert!(handle.resource_release_snapshot().resource_terminal);
+    }
+    struct CloseWake {
+        inner: std::sync::Weak<NativeInner>,
+        count: AtomicUsize,
+    }
+    impl std::task::Wake for CloseWake {
+        fn wake(self: Arc<Self>) {
+            self.wake_by_ref();
+        }
+        fn wake_by_ref(self: &Arc<Self>) {
+            let inner = self.inner.upgrade().unwrap();
+            assert!(inner.control.close.try_lock().is_ok());
+            assert!(inner.release_evidence.state.try_lock().is_ok());
+            assert!(inner.handoff.try_lock().is_ok());
+            let handle = NativeDeviceHandle { inner };
+            let waker = std::task::Waker::noop();
+            let mut cx = std::task::Context::from_waker(waker);
+            assert!(matches!(
+                std::pin::pin!(handle.close(false)).as_mut().poll(&mut cx),
+                std::task::Poll::Ready(Ok(()))
+            ));
+            self.count.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    #[test]
+    fn joined_close_wakes_outside_lifecycle_and_evidence_locks() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let handle = handle(Box::new(Backend(Arc::new(AtomicUsize::new(0)))));
+        let wake = Arc::new(CloseWake {
+            inner: Arc::downgrade(&handle.inner),
+            count: AtomicUsize::new(0),
+        });
+        let waker = std::task::Waker::from(wake.clone());
+        let mut cx = std::task::Context::from_waker(&waker);
+        let mut close = std::pin::pin!(handle.close(false));
+        {
+            let _entered = runtime.enter();
+            assert!(close.as_mut().poll(&mut cx).is_pending());
+        }
+        runtime.block_on(async {
+            tokio::task::yield_now().await;
+        });
+        assert_eq!(wake.count.load(Ordering::SeqCst), 1);
+        assert!(matches!(
+            close.as_mut().poll(&mut cx),
+            std::task::Poll::Ready(Ok(()))
+        ));
+    }
+    struct TeardownWake {
+        runtime: Mutex<Option<tokio::runtime::Runtime>>,
+        inner: std::sync::Weak<NativeInner>,
+    }
+    impl std::task::Wake for TeardownWake {
+        fn wake(self: Arc<Self>) {
+            self.wake_by_ref();
+        }
+        fn wake_by_ref(self: &Arc<Self>) {
+            assert!(self.inner.upgrade().unwrap().handoff.try_lock().is_ok());
+            drop(self.runtime.lock().unwrap().take());
+        }
+    }
+    #[test]
+    fn canceled_granted_waiter_retries_interrupted_cleanup_after_unlock_waker_teardown() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let closes = Arc::new(AtomicUsize::new(0));
+        let handle = handle(Box::new(Backend(closes.clone())));
+        // Private lease admission isolates mutex ownership from capability setup.
+        let noop = std::task::Waker::noop();
+        let mut cx = std::task::Context::from_waker(noop);
+        let mut first = std::pin::pin!(handle.inner.lease());
+        let first = match first.as_mut().poll(&mut cx) {
+            std::task::Poll::Ready(lease) => lease,
+            _ => panic!("first lease"),
+        };
+        let mut close = std::pin::pin!(handle.close(false));
+        {
+            let _entered = runtime.enter();
+            assert!(close.as_mut().poll(&mut cx).is_pending());
+        }
+        let wake = Arc::new(TeardownWake {
+            runtime: Mutex::new(Some(runtime)),
+            inner: Arc::downgrade(&handle.inner),
+        });
+        let waker = std::task::Waker::from(wake);
+        let mut queued = Box::pin(handle.inner.lease());
+        assert!(queued
+            .as_mut()
+            .poll(&mut std::task::Context::from_waker(&waker))
+            .is_pending());
+        drop(first); // grants dormant waiter, which tears down close owner runtime
+        assert_eq!(closes.load(Ordering::SeqCst), 0);
+        assert_eq!(handle.pending_operations(), 1);
+        assert!(!handle.resource_release_snapshot().resource_terminal);
+        drop(queued); // release granted future BEFORE retrying interrupted close
+        assert_eq!(handle.pending_operations(), 0);
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+        assert!(handle.resource_release_snapshot().resource_terminal);
+        assert_eq!(handle.inner.control.lifecycle.load(Ordering::Acquire), 2);
+    }
+    struct PrefixReentry {
+        owner: Arc<Mutex<Option<std::sync::Weak<NativeInner>>>>,
+    }
+    impl PrefixReentry {
+        fn check(&self) {
+            let inner = self
+                .owner
+                .lock()
+                .unwrap()
+                .as_ref()
+                .unwrap()
+                .upgrade()
+                .unwrap();
+            immediately_refused(NativeDeviceHandle { inner }.close(false));
+        }
+    }
+    impl AsyncDeviceBackend for PrefixReentry {
+        fn operations(&self) -> BTreeSet<Operation> {
+            [Operation::Reset].into_iter().collect()
+        }
+        fn provides_dispatch_progress(&self) -> bool {
+            self.check();
+            false
+        }
+        fn recover(&mut self) -> DriverFuture<'_, ()> {
+            self.check();
+            Box::pin(async { Ok(()) })
+        }
+        fn close(&mut self) -> Result<()> {
+            Ok(())
+        }
+    }
+    #[test]
+    fn synchronous_provider_prefixes_and_future_construction_are_guarded() {
+        let owner = Arc::new(Mutex::new(None));
+        let handle = handle(Box::new(PrefixReentry {
+            owner: owner.clone(),
+        }));
+        *owner.lock().unwrap() = Some(Arc::downgrade(&handle.inner));
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            handle
+                .run(Operation::Reset, |_| {
+                    immediately_refused(handle.close(false));
+                    Box::pin(async { Ok(()) })
+                })
+                .await
+                .unwrap();
+            handle.inner.control.recovery.store(true, Ordering::Release);
+            handle.recover().await.unwrap();
+            handle.close(false).await.unwrap();
+        });
+    }
+    struct PanicWake;
+    impl std::task::Wake for PanicWake {
+        fn wake(self: Arc<Self>) {
+            panic!("foreign waiter wake panic");
+        }
+        fn wake_by_ref(self: &Arc<Self>) {
+            panic!("foreign waiter wake panic");
+        }
+    }
+    #[test]
+    fn panicking_unlock_waker_cannot_strand_lease_or_terminal_release() {
+        let closes = Arc::new(AtomicUsize::new(0));
+        let handle = handle(Box::new(Backend(closes.clone())));
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let first = runtime.block_on(handle.inner.lease());
+        let waker = std::task::Waker::from(Arc::new(PanicWake));
+        let mut queued = Box::pin(handle.inner.lease());
+        assert!(queued
+            .as_mut()
+            .poll(&mut std::task::Context::from_waker(&waker))
+            .is_pending());
+        drop(first); // foreign waker panic is contained, bookkeeping still ends
+        assert_eq!(
+            handle.inner.release_evidence.state.lock().unwrap().leases,
+            0
+        );
+        handle.inner.interrupt_close();
+        assert!(!handle.resource_release_snapshot().resource_terminal);
+        drop(queued);
+        assert!(handle.resource_release_snapshot().resource_terminal);
+        assert_eq!(closes.load(Ordering::SeqCst), 1);
+        assert_eq!(handle.pending_operations(), 0);
+    }
+    #[test]
+    fn empty_refused_lease_cannot_hide_latched_resource_terminal() {
+        let handle = handle(Box::new(Backend(Arc::new(AtomicUsize::new(0)))));
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        runtime.block_on(handle.close(false)).unwrap();
+        assert!(handle.resource_release_snapshot().resource_terminal);
+        let empty = runtime.block_on(handle.inner.lease());
+        assert!(empty.is_none());
+        assert!(handle.resource_release_snapshot().resource_terminal);
+        assert!(handle
+            .resource_release_snapshot()
+            .release_result
+            .unwrap()
+            .is_ok());
+        drop(empty);
+        assert!(handle.resource_release_snapshot().resource_terminal);
+    }
+    #[test]
+    fn panicking_close_waker_cannot_unpublish_terminal_record() {
+        let handle = handle(Box::new(Backend(Arc::new(AtomicUsize::new(0)))));
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap();
+        let waker = std::task::Waker::from(Arc::new(PanicWake));
+        let mut cx = std::task::Context::from_waker(&waker);
+        let mut close = std::pin::pin!(handle.close(false));
+        {
+            let _entered = runtime.enter();
+            assert!(close.as_mut().poll(&mut cx).is_pending());
+        }
+        runtime.block_on(async {
+            tokio::task::yield_now().await;
+        });
+        assert!(handle.resource_release_snapshot().resource_terminal);
+        assert!(matches!(
+            close.as_mut().poll(&mut cx),
+            std::task::Poll::Ready(Ok(()))
+        ));
+    }
+    struct CountWake(AtomicUsize);
+    impl std::task::Wake for CountWake {
+        fn wake(self: Arc<Self>) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+        fn wake_by_ref(self: &Arc<Self>) {
+            self.0.fetch_add(1, Ordering::SeqCst);
+        }
+    }
+    #[test]
+    fn one_panicking_join_waker_cannot_abandon_other_joiners() {
+        let control = Control::new();
+        assert!(control.begin_close(false));
+        let panic = std::task::Waker::from(Arc::new(PanicWake));
+        let healthy = Arc::new(CountWake(AtomicUsize::new(0)));
+        let waker = std::task::Waker::from(healthy.clone());
+        let mut bad = std::pin::pin!(control.wait_close(false));
+        let mut good = std::pin::pin!(control.wait_close(false));
+        assert!(bad
+            .as_mut()
+            .poll(&mut std::task::Context::from_waker(&panic))
+            .is_pending());
+        assert!(good
+            .as_mut()
+            .poll(&mut std::task::Context::from_waker(&waker))
+            .is_pending());
+        control.finish_close(Ok(()));
+        assert_eq!(healthy.0.load(Ordering::SeqCst), 1);
+        assert!(matches!(
+            good.as_mut()
+                .poll(&mut std::task::Context::from_waker(&waker)),
+            std::task::Poll::Ready(Ok(()))
+        ));
     }
 }
