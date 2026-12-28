@@ -10,13 +10,13 @@ isolated Python process. Only use candidates you trust.
 
 ```sh
 set -eu
-python3 tools/validate-sdk-release.py --tag driver-sdk-v0.4.0-alpha.4
-python3 tools/validate-helpers-release.py --tag helpers-v0.1.0-alpha.2
+python3 tools/validate-sdk-release.py --tag driver-sdk-v0.4.0-alpha.5
+python3 tools/validate-helpers-release.py --tag helpers-v0.1.0-alpha.3
 ```
 
-Expect `0.4.0-alpha.4` and `0.1.0-alpha.2` on separate lines. The default
+Expect `0.4.0-alpha.5` and `0.1.0-alpha.3` on separate lines. The default
 mode accepts alpha, beta and rc previews. The wheel declaration for the
-current SDK is `0.4.0a4`.
+current SDK is `0.4.0a5`.
 
 ## Stable candidate
 
@@ -101,8 +101,8 @@ and canonical package checks.
 
 The **Stable SDK rehearsal** workflow runs manually or on selected PR paths.
 It stages the committed HEAD in a disposable Git worktree. The explicit list
-in `validation/stable-sdk/paths.txt` targets SDK 0.4.0-alpha.4, Python
-0.4.0a4 and helpers 0.1.0-alpha.2. Review that list and the substitutions
+in `validation/stable-sdk/paths.txt` targets SDK 0.4.0-alpha.5, Python
+0.4.0a5 and helpers 0.1.0-alpha.3. Review that list and the substitutions
 in `rehearse.py` whenever advancing previews. Local uncommitted product
 changes are excluded. Use trusted, clean checkouts only.
 

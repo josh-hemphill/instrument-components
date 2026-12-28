@@ -7,11 +7,11 @@ publish = false
 [workspace]
 
 [dependencies]
-instrument-components = { version = "=0.4.0-alpha.4", default-features = false }
-instrument-api = "=0.4.0-alpha.4"
-instrument-runtime = "=0.4.0-alpha.4"
-instrument-driver-keysight = "=0.4.0-alpha.4"
-instrument-testkit = "=0.4.0-alpha.4"
+instrument-components = { version = "=0.4.0-alpha.5", default-features = false }
+instrument-api = "=0.4.0-alpha.5"
+instrument-runtime = "=0.4.0-alpha.5"
+instrument-driver-keysight = "=0.4.0-alpha.5"
+instrument-testkit = "=0.4.0-alpha.5"
 tokio = { version = "1", features = ["rt"], optional = true }
 
 [features]

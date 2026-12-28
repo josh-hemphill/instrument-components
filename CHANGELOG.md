@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added in 0.4.0-alpha.5
+
+- Verified oscilloscope polling, abort and pulse-width trigger operations in Rust, .NET, Workflows and OpenTAP. These add 11 variants to exhaustive Rust enums. See the [integration guide](docs/releases/0.4.0-alpha.5/INTEGRATION.md).
+
+### Fixed in 0.4.0-alpha.5
+
+- Set and verify GPIB framing in the VISA openers and report clear timeouts as timeouts.
+- Count UTF-8 bytes for bounded replies in the .NET TestKit.
+
 ### Fixed
 
 - Prepare post-alpha.1 corrections for strict SCPI block lengths, invalid C# ownership, retry-count saturation, ASCII catalog identity and retained checked-close outcomes. Published alpha.1 archives remain unchanged; delivery requires a new preview.

@@ -1,6 +1,6 @@
 # Public preview example
 
-This is a hardware-free application targeting the published `0.4.0-alpha.4` packages. Download this directory, then run:
+This is a hardware-free application targeting the published `0.4.0-alpha.5` packages. Download this directory, then run:
 
 ```sh
 cargo run --manifest-path rust/Cargo.toml --release
@@ -42,7 +42,7 @@ The first gate downloads 15 crates and 16 NuGets over HTTPS and compares
 the archive bytes with spec/rust-api-baseline.json and
 validation/nuget-compatibility/archives.sha256. It creates a new JSON
 receipt only after every match. Use a new path on retry. The three helpers
-in each ecosystem use 0.1.0-alpha.2 and the remainder use 0.4.0-alpha.4.
+in each ecosystem use 0.1.0-alpha.3 and the remainder use 0.4.0-alpha.5.
 
 The second gate checks the six crates and six NuGets used by this example
 against those same pins, including cache bytes, Cargo lock entries, NuGet

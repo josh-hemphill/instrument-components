@@ -85,9 +85,11 @@ def stage(repo, rev, dest):
         for f in dest.glob(pattern):
             f.write_bytes(
                 f.read_bytes()
+                .replace(b"0.4.0-alpha.5", b"0.4.0")
+                # The pinned vendor sources still declare the previous preview.
                 .replace(b"0.4.0-alpha.4", b"0.4.0")
-                .replace(b"0.1.0-alpha.2", b"0.1.0")
-                .replace(b"0.4.0a4", b"0.4.0")
+                .replace(b"0.1.0-alpha.3", b"0.1.0")
+                .replace(b"0.4.0a5", b"0.4.0")
             )
 
 
