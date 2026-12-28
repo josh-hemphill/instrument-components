@@ -1,5 +1,5 @@
 """Build-time tooling; no device implementation or runtime dependency."""
-VERSION = "0.4.0-alpha.4"
+VERSION = "0.4.0-alpha.5"
 CONTRACT_MAJOR = 1
 
 
