@@ -1,15 +1,15 @@
 [package]
 name = "instrument-scpi-package-consumer"
-version = "0.4.0-alpha.4"
+version = "0.4.0-alpha.5"
 edition = "2021"
 publish = false
 [workspace]
 [dependencies]
-instrument-components="=0.4.0-alpha.4"
-instrument-api = "=0.4.0-alpha.4"
-instrument-runtime = "=0.4.0-alpha.4"
-instrument-scpi = "=0.4.0-alpha.4"
-instrument-testkit = "=0.4.0-alpha.4"
+instrument-components="=0.4.0-alpha.5"
+instrument-api = "=0.4.0-alpha.5"
+instrument-runtime = "=0.4.0-alpha.5"
+instrument-scpi = "=0.4.0-alpha.5"
+instrument-testkit = "=0.4.0-alpha.5"
 tokio = { version = "1", features = ["rt", "macros"], optional = true }
 [features]
 default = []

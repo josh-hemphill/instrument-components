@@ -23,8 +23,8 @@ def stage(source):
     for name in (HERE / 'paths.txt').read_text().splitlines():
         path = source / name
         old = path.read_bytes()
-        new = (old.replace(b'0.4.0-alpha.4', b'0.4.0')
-               .replace(b'0.1.0-alpha.2', b'0.1.0').replace(b'0.4.0a4', b'0.4.0'))
+        new = (old.replace(b'0.4.0-alpha.5', b'0.4.0')
+               .replace(b'0.1.0-alpha.3', b'0.1.0').replace(b'0.4.0a5', b'0.4.0'))
         if new == old or name in changes:
             raise ValueError(f'Stale substitution list: {name}')
         changes[name] = new

@@ -39,7 +39,7 @@ at a time.
 Existing workflows use preview mode. For example, the SDK preview uses
 
 ```sh
-python3 tools/release-assets.py --tag driver-sdk-v0.4.0-alpha.4 --assets assets
+python3 tools/release-assets.py --tag driver-sdk-v0.4.0-alpha.5 --assets assets
 ```
 
 Root preview tags use `v` plus a SemVer prerelease. SDK previews use
