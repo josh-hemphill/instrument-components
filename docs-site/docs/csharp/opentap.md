@@ -1,6 +1,6 @@
 # OpenTAP integration
 
-The 0.4.0-alpha.4 preview supplies 13 resource types and 196 typed steps covering 186 SDK operation IDs. The unreleased source adds `OscilloscopePollSingleStep`, `OscilloscopeAbortAcquisitionStep` and `OscilloscopeConfigurePulseWidthTriggerStep` for a total of 199 steps and 189 operation IDs. These steps require an explicitly capable driver and a matching SDK. A pending poll leaves the single acquisition active. Read the [scope guidance](opentap-guidance-support.md) before using these steps.
+The 0.4.0-alpha.5 preview supplies 13 resource types and 199 typed steps covering 189 SDK operation IDs. It adds `OscilloscopePollSingleStep`, `OscilloscopeAbortAcquisitionStep` and `OscilloscopeConfigurePulseWidthTriggerStep`. The new steps require an explicitly capable driver and a matching SDK. A pending poll leaves the single acquisition active. Read the [scope guidance](opentap-guidance-support.md) before using these steps.
 
 Resources derive from `DeviceInstrument` and use protocol-neutral handles. The host either calls `AttachDevice(handle, ownsHandle: false)` before Open or sets the session-local `OpenTapDevices.Provider` to an explicitly composed provider. The provider owns handles it opens. Resource Close disposes only owned handles.
 

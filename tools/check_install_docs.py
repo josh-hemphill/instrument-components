@@ -28,12 +28,10 @@ def check(root=ROOT):
         f'dotnet add package InstrumentComponents.Drivers.Keysight --version "[{sdk}]"',
     ]
     history = f"[Historical stable v0.1.1 source README]({REPO}/blob/v0.1.1/README.md)"
-    framing = ("The default branch also includes [GPIB framing changes]"
-               "(docs/visa-session-framing.md) made after this release.")
     required = {
         "README.md": [
             f"**{sdk}** is the published", f"published at **{helpers}**", f"[integration guide](docs/{handoff})",
-            history, framing,
+            history,
             "[Install and run the public preview](docs-site/docs/getting-started.md)",
             f"[Main prerelease]({REPO}/releases/tag/v{sdk})",
             f"[SDK and helpers prerelease]({REPO}/releases/tag/driver-sdk-v{sdk})",
@@ -69,14 +67,6 @@ def check(root=ROOT):
                 errors.append(f"{path}: expected install commands {commands}")
         if path.startswith("docs/releases/"):
             continue  # Immutable handoff links back to earlier releases.
-        # A Markdown soft break renders as whitespace within the same paragraph.
-        prose = text.replace(framing, "") if path == "README.md" else text
-        for paragraph in re.split(r"\n[ \t]*\n", prose):
-            words = " ".join(paragraph.lower().split())
-            gpib = "gpib" in words and re.search(r"\bfram(?:e[ds]?|ing)\b", words)
-            visa = re.search(r"\bvisa[ -](?:session[ -])?framing\b", words)
-            if gpib or visa:
-                errors.append(f"{path}: keep GPIB/VISA framing notes in the source-only guide")
         for number, line in enumerate(text.splitlines(), 1):
             if path == GUIDE:
                 line = line.replace("--upgrade-from 0.2.0-alpha.1", "")

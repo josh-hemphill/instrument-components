@@ -1,8 +1,8 @@
 # Instrument Components
 
-**0.4.0-alpha.4** is the published software preview for the main libraries, driver SDK and all five vendor packages. The optional IO, Analysis and Workflows packages are published at **0.1.0-alpha.2** and target that SDK. Physical hardware verification is pending. [Main prerelease](https://github.com/josh-hemphill/instrument-components/releases/tag/v0.4.0-alpha.4) · [SDK and helpers prerelease](https://github.com/josh-hemphill/instrument-components/releases/tag/driver-sdk-v0.4.0-alpha.4)
+**0.4.0-alpha.5** is the published software preview for the main libraries, driver SDK and all five vendor packages. The optional IO, Analysis and Workflows packages are published at **0.1.0-alpha.3** and target that SDK. Physical hardware verification is pending. [Main prerelease](https://github.com/josh-hemphill/instrument-components/releases/tag/v0.4.0-alpha.5) · [SDK and helpers prerelease](https://github.com/josh-hemphill/instrument-components/releases/tag/driver-sdk-v0.4.0-alpha.5)
 
-See the [integration guide](docs/releases/0.4.0-alpha.4/INTEGRATION.md) for HP 3585B marker units and Tektronix AFG commissioning. The default branch also includes [GPIB framing changes](docs/visa-session-framing.md) made after this release.
+See the [integration guide](docs/releases/0.4.0-alpha.5/INTEGRATION.md) for scope polling and abort, pulse-width triggering, [GPIB framing](docs/visa-session-framing.md) and the Rust enum changes in this release.
 
 Rust and C# applications explicitly register independently packaged driver factories. The main libraries supply vendor-neutral contracts, serialized sessions, standards transports and managed OpenTAP integration. Core builds are independent of vendor packages. The neutral Rust SDK, facade and core support Rust 1.85. The optional Rust VISA provider requires Rust 1.93. Both minimum toolchains are checked in CI.
 
